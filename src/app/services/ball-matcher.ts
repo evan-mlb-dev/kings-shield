@@ -10,6 +10,8 @@ import {
 import { BALLS } from '../shared/balls';
 import type { ParsedPokemon } from './save-file-parser';
 
+/** Gold and blue, the Beast Ball would be given to most brown Pokémon */
+const PERFECT_ONLY = [BALLS.indexOf('Beast Ball')];
 const normalize = (name: string) =>
   name
     .normalize('NFD')
@@ -34,7 +36,7 @@ export class BallMatcher {
     await Promise.all(
       mons.map(async (mon) => {
         const colours = await this.spriteColours(mon);
-        const ball = bestBall(colours, balls);
+        const ball = bestBall(colours, balls, PERFECT_ONLY);
         if (ball !== null) result.set(key(mon), ball);
       }),
     );

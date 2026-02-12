@@ -31,4 +31,16 @@ describe('ball colours', () => {
     expect(bestBall(palette(fill([90, 190, 80], 80)), balls)).toBe(2);
     expect(bestBall([], balls)).toBeNull();
   });
+
+  it('holds a ball back for the Pokémon that have all its colours', () => {
+    const gold: Rgb = [123, 105, 60];
+    const blue: Rgb = [64, 100, 213];
+    const beast = ballColours([...fill(gold, 50), ...fill(blue, 50)]);
+    const brown = ballColours(fill([150, 90, 60], 50));
+    const goldOnly = palette(fill(gold, 80));
+    const both = palette([...fill(gold, 50), ...fill(blue, 40)]);
+    expect(bestBall(goldOnly, [beast, brown])).toBe(0);
+    expect(bestBall(goldOnly, [beast, brown], [0])).toBe(1);
+    expect(bestBall(both, [beast, brown], [0])).toBe(0);
+  });
 });
