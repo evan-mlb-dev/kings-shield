@@ -4,7 +4,6 @@ import { Pokemon } from '../../services/pokemon.models';
 import { ParsedPokemon } from '../../services/save-file-parser';
 import { EndRun } from '../../components/end-run/end-run';
 import { PokemonSprite } from '../../shared/icons/pokemon-sprite';
-import { metLocationName } from '../../shared/met-locations';
 import { GameStateService, pokemonKey } from '../../states/game-state';
 import { SoulLinkPair, SoulLinkService } from '../../states/soul-link';
 
@@ -106,7 +105,7 @@ export class SoulLinkPage {
       key: pokemonKey(parsed),
       parsed,
       mon: Pokemon.fromParsed(parsed, this.db),
-      location: metLocationName(parsed.metLocation),
+      location: this.db.locationName(parsed.metLocation),
     };
   }
 }

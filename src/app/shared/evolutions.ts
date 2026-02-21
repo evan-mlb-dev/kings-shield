@@ -1,7 +1,8 @@
 import evolutionsJson from '../data/evolutions.json';
 import type { PokemonLookup } from '../services/pokemon.models';
 
-const LEVEL_METHODS = new Set([4, 8, 9, 10, 11, 12, 13, 22, 23, 28]);
+// 101 / 102: Elite Redux, one gender only
+const LEVEL_METHODS = new Set([4, 8, 9, 10, 11, 12, 13, 22, 23, 28, 101, 102]);
 const FRIENDSHIP_METHODS = new Set([1, 2, 3]);
 const ITEM_METHOD = 7;
 const MOVE_METHOD = 26;
@@ -12,6 +13,8 @@ const LEVEL_NOTES: Readonly<Record<number, string>> = {
   22: ' (night)',
   23: ' (day)',
   28: ' (dusk)',
+  101: ' (male)',
+  102: ' (female)',
 };
 
 const RADICAL_RED = evolutionsJson as unknown as Record<string, [number, number, number][]>;

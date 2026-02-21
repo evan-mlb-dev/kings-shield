@@ -79,6 +79,8 @@ type ChangedFields = Pick<
 export const ABILITY_ITEMS: Readonly<Record<GameId, { pill: string; patch: string | null }>> = {
   'radical-red': { pill: 'Ability Pill', patch: 'Dream Patch' },
   unbound: { pill: 'Ability Capsule', patch: null },
+  // Never asked for: the game lets the player switch freely between the three abilities
+  'elite-redux': { pill: 'Ability Capsule', patch: null },
 };
 
 @Injectable({
