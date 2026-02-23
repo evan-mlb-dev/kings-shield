@@ -7,11 +7,13 @@ import {
   palette,
   type PaletteColour,
 } from '../shared/ball-colors';
+import { spriteUrl } from '../shared/icons/pokemon-sprite';
 import { BALLS } from '../shared/balls';
 import type { ParsedPokemon } from './save-file-parser';
 
 /** Gold and blue, the Beast Ball would be given to most brown Pokémon */
 const PERFECT_ONLY = [BALLS.indexOf('Beast Ball')];
+
 const normalize = (name: string) =>
   name
     .normalize('NFD')
@@ -62,9 +64,8 @@ export class BallMatcher {
   }
 
   private spriteColours(mon: ParsedPokemon): Promise<PaletteColour[]> {
-    const id = this.db.spriteId(mon.speciesId);
-    const normal = `images/pokemon/${id}.png`;
-    const src = mon.isShiny ? `images/pokemon/shiny/${id}.png` : normal;
+    const normal = spriteUrl(this.db, mon.speciesId, false);
+    const src = spriteUrl(this.db, mon.speciesId, mon.isShiny, mon.shinyTier);
     let colours = this.sprites.get(src);
     if (!colours) {
       colours = (async () => {

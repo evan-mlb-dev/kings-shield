@@ -145,6 +145,8 @@
                 [speciesId]="entry.mon.speciesId"
                 [name]="entry.mon.speciesName"
                 [shiny]="entry.mon.isShiny"
+                [shinyTier]="entry.mon.shinyTier"
+                [tint]="entry.mon.tint"
               />
               <span class="row-text">
                 <span class="row-name">
@@ -179,6 +181,7 @@
               [speciesId]="preview?.id ?? entry.mon.speciesId"
               [name]="preview?.name ?? entry.mon.speciesName"
               [shiny]="shiny()"
+              [tint]="entry.mon.tint"
             />
             <div class="identity">
               <h2 [title]="entry.mon.nickname">{{ entry.mon.nickname }}</h2>
