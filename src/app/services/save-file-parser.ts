@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import type { ParsedPokemon, Stats } from '../models/pokemon/pokemon';
+import { eliteReduxData, eliteReduxSections, parseEliteRedux } from './elite-redux-parser';
 import { TEXT_SYMBOLS } from './gen3-text';
 import type { AbilityRandomizer } from '../shared/ability-randomizer';
 
@@ -32,6 +33,10 @@ export interface ParsedSave {
   tmCase?: number[];
   bagItems?: number[];
   bagBerries?: number[];
+  /** Elite Redux: every Pokémon has its own tint (option of the run) */
+  individualColors?: boolean;
+  /** Elite Redux: EVs are turned off in the options */
+  evsDisabled?: boolean;
   /** In-game randomizer options of the run */
   randomizer?: RandomizerOptions;
 }
@@ -41,6 +46,9 @@ export interface RandomizerOptions {
   learnsets: boolean;
   abilities: boolean;
   restricted: boolean;
+  /** Elite Redux only */
+  innates?: boolean;
+  types?: boolean;
 }
 
 // RR save = FireRed layout, except:
@@ -134,6 +142,12 @@ export class SaveFileParser {
 
     const bytes = new Uint8Array(arrayBuffer);
     const view = new DataView(arrayBuffer);
+    // First: some Elite Redux saves also look like a complete Radical Red block
+    const eliteRedux = eliteReduxSections(view);
+    if (eliteRedux) {
+      return parseEliteRedux(eliteReduxData(view, eliteRedux), (text) => this.decodeText(text));
+    }
+
     const sections = this.findActiveSections(view);
 
     if (!sections) {

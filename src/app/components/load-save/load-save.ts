@@ -35,7 +35,9 @@ export class LoadSave {
           console.debug(parseResult);
 
           if (!parseResult) {
-            alert(`${file.name} is not a Radical Red save. Pick the .sav file of your emulator.`);
+            alert(
+              `${file.name} is not a Radical Red, Unbound or Elite Redux save. Pick the .sav file of your emulator.`,
+            );
             return;
           }
           // The game's data first: everything shown next reads it

@@ -1,3 +1,4 @@
+import { DATA_SIZE, eliteReduxSections } from './elite-redux-parser';
 import { GAME_SIGNATURES } from './save-file-parser';
 const SECTION_SIZE = 0x1000;
 const SECTIONS_PER_BLOCK = 14;
@@ -44,6 +45,7 @@ export class SaveFileWriter {
     /** Section ID -> offset in the file, for the active block */
     readonly sections: ReadonlyMap<number, number>,
     private readonly checksumSizes: ReadonlyMap<number, number>,
+    readonly isEliteRedux: boolean,
   ) {
     this.bytes = bytes;
     this.view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -56,7 +58,8 @@ export class SaveFileWriter {
     const bytes = original.slice();
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
 
-    const sections = activeSections(view);
+    const eliteRedux = eliteReduxSections(view);
+    const sections = eliteRedux ?? activeSections(view);
     if (!sections) {
       return { ok: false, reason: 'No complete save block found in this file.' };
     }
@@ -64,7 +67,7 @@ export class SaveFileWriter {
     const sizes = new Map<number, number>();
     for (const [id, offset] of sections) {
       const stored = view.getUint16(offset + CHECKSUM_OFFSET, true);
-      const size = (CHECKSUM_SIZES[id] ?? []).find(
+      const size = (eliteRedux ? [DATA_SIZE] : (CHECKSUM_SIZES[id] ?? [])).find(
         (s) => sectionChecksum(view, offset, s) === stored,
       );
       if (size === undefined) {
@@ -75,7 +78,7 @@ export class SaveFileWriter {
       }
       sizes.set(id, size);
     }
-    return { ok: true, editor: new SaveFileWriter(bytes, sections, sizes) };
+    return { ok: true, editor: new SaveFileWriter(bytes, sections, sizes, !!eliteRedux) };
   }
 
   /** Offset in the file of a section of the active block */
