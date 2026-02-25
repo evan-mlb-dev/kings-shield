@@ -103,13 +103,18 @@ export function computeStats(
 
 export class SaveEditError extends Error {}
 
+/** Elite Redux stores the nature; elsewhere the personality decides it */
+export function natureOf(mon: ParsedPokemon): number {
+  return mon.nature ?? mon.personality % 25;
+}
+
 /** 0 = ability 1, 1 = ability 2, 2 = hidden ability */
 export type AbilityChoice = 0 | 1 | 2;
 
 export class SaveEditor {
   constructor(
     readonly writer: SaveFileWriter,
-    private readonly lookup: PokemonLookup,
+    protected readonly lookup: PokemonLookup,
   ) {}
 
   /** Party as saved, used to work out curves missing from the data */
@@ -143,7 +148,7 @@ export class SaveEditor {
 
   setNatureAndShiny(
     mon: ParsedPokemon,
-    change: { nature?: number; shiny?: boolean },
+    change: { nature?: number; shiny?: boolean; shinyTier?: number },
   ): ParsedPokemon {
     const nature = change.nature ?? mon.personality % 25;
     const shiny = change.shiny ?? mon.isShiny;
@@ -213,6 +218,11 @@ export class SaveEditor {
     if (name === mon.nickname) return mon;
     encoded.forEach((b, i) => bytes.setU8(NICKNAME + i, b));
     return { ...mon, nickname: name };
+  }
+
+  /** Elite Redux only: elsewhere the nature, shininess and ability come from it */
+  setPersonality(_mon: ParsedPokemon, _personality: number): ParsedPokemon {
+    throw new SaveEditError('This game does not have individual colors.');
   }
 
   /** Friendship (0-255). Returns the updated Pokémon. */
@@ -378,7 +388,7 @@ export class SaveEditor {
     for (const offset of this.byteOffsets(mon)) this.writer.bytes[offset] = original[offset];
   }
 
-  private locate(mon: ParsedPokemon): MonBytes {
+  protected locate(mon: ParsedPokemon): MonBytes {
     const offsets = this.byteOffsets(mon);
     const bytes = new MonBytes(this.writer.view, offsets);
     if (bytes.getU32(0) !== mon.personality >>> 0) {
@@ -432,7 +442,7 @@ export class SaveEditor {
     );
   }
 
-  private read(bytes: MonBytes, size: number): Uint8Array {
+  protected read(bytes: MonBytes, size: number): Uint8Array {
     return Uint8Array.from(range(size), (i) => bytes.getU8(i));
   }
 
@@ -512,7 +522,7 @@ export class SaveEditor {
   }
 
   /** File offset of every byte of the Pokémon */
-  private byteOffsets(mon: ParsedPokemon): number[] {
+  protected byteOffsets(mon: ParsedPokemon): number[] {
     if (mon.location === 'party') {
       const start =
         this.writer.sectionOffset(1) + PARTY_LIST_OFFSET + (mon.slot - 1) * PARTY_MON_SIZE;
@@ -536,7 +546,7 @@ export class SaveEditor {
 }
 
 /** Little-endian access to a Pokémon's bytes, wherever they are in the file */
-class MonBytes {
+export class MonBytes {
   constructor(
     private readonly view: DataView,
     private readonly offsets: readonly number[],
@@ -674,7 +684,7 @@ export function sameGenderByte(byte: number, parity: number): number {
   return byte;
 }
 
-function encodeText(text: string, length: number): number[] | null {
+export function encodeText(text: string, length: number): number[] | null {
   if (text.length > length) return null;
   const out: number[] = [];
   for (const c of text) {
@@ -696,6 +706,6 @@ function readBoxMoves(bytes: MonBytes): number[] {
   return [0, 1, 2, 3].map((i) => Number((packed >> BigInt(10 * i)) & 0x3ffn));
 }
 
-function range(n: number): number[] {
+export function range(n: number): number[] {
   return Array.from({ length: n }, (_, i) => i);
 }

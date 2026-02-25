@@ -22,7 +22,9 @@
             >
           }
           @if (session.playerIdChanged()) {
-            <span title="Your trainer ID changed (randomizer seed)">· new trainer ID</span>
+            <span [title]="'Your trainer ID changed' + (isEliteRedux() ? '' : ' (randomizer seed)')"
+              >· new trainer ID</span
+            >
           }
           · not saved
         } @else if (saveBytes.edited()) {
@@ -47,14 +49,21 @@
             maxlength="5"
             autocomplete="off"
             [value]="trainerIdLabel(otForAll())"
-            title="Your trainer ID (the randomizer seed of the run): your Pokémon follow it, shininess kept"
+            [title]="
+              isEliteRedux()
+                ? 'Your trainer ID: your Pokémon follow it, shininess kept'
+                : 'Your trainer ID (the randomizer seed of the run): your Pokémon follow it, shininess kept'
+            "
             (change)="setOtForAll($any($event.target))"
             (keydown.enter)="$any($event.target).blur()"
           />
           <button
             type="button"
             class="cap-button"
-            title="A new random trainer ID and secret ID for you: a new randomizer seed"
+            [title]="
+              'A new random trainer ID and secret ID for you' +
+              (isEliteRedux() ? '' : ': a new randomizer seed')
+            "
             (click)="randomOtForAll()"
           >
             Random
@@ -287,10 +296,13 @@
                       id="edit-nickname"
                       class="text-input nickname-input"
                       type="text"
-                      maxlength="10"
+                      [maxLength]="isEliteRedux() ? 12 : 10"
                       autocomplete="off"
                       spellcheck="false"
-                      title="10 characters max: letters, digits, spaces and simple symbols"
+                      [title]="
+                        (isEliteRedux() ? 12 : 10) +
+                        ' characters max: letters, digits, spaces and simple symbols'
+                      "
                       [value]="entry.parsed.nickname"
                       (change)="rename($any($event.target))"
                       (keydown.enter)="$any($event.target).blur()"

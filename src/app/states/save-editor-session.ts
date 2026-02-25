@@ -1,7 +1,14 @@
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { PokemonDb } from '../models/pokemon/pokemon-db';
 import { Analytics } from '../services/analytics';
-import { AbilityChoice, MAX_FRIENDSHIP, SaveEditError, SaveEditor } from '../services/save-editor';
+import { createSaveEditor } from '../services/elite-redux-editor';
+import {
+  AbilityChoice,
+  MAX_FRIENDSHIP,
+  natureOf,
+  SaveEditError,
+  SaveEditor,
+} from '../services/save-editor';
 import {
   type GameId,
   ParsedPokemon,
@@ -28,6 +35,10 @@ export interface PokemonEdit {
   level?: number;
   nature?: number;
   shiny?: boolean;
+  /** Elite Redux: 0 not shiny, 1 shiny, 2 rare, 3 legendary */
+  shinyTier?: number;
+  /** Elite Redux: new personality value, for its individual colors */
+  color?: { name: string; personality: number };
   /** 0 = ability 1, 1 = ability 2, 2 = hidden */
   ability?: AbilityChoice;
   /** Held item ID (0: none) */
@@ -50,6 +61,9 @@ export interface PendingChange {
   level?: number;
   nature?: string;
   shiny?: boolean;
+  /** Elite Redux */
+  shinyTier?: number;
+  color?: string;
   ability?: string;
   /** Held item name ("None" when taken off) */
   item?: string;
@@ -67,6 +81,8 @@ type ChangedFields = Pick<
   | 'level'
   | 'nature'
   | 'shiny'
+  | 'shinyTier'
+  | 'color'
   | 'ability'
   | 'item'
   | 'ball'
@@ -156,6 +172,11 @@ export class SaveEditorSession {
   readonly holdableItems = computed<{ items: number[]; berries: number[] } | null>(() => {
     const save = this.save();
     if (!save?.bagItems) return null;
+    if (save.game === 'elite-redux') {
+      const inPocket = (pocket: string) =>
+        save.bagItems!.filter((id) => this.db.items.get(id)?.pocket === pocket);
+      return { items: inPocket('hold'), berries: inPocket('berry') };
+    }
     return { items: save.bagItems, berries: save.bagBerries ?? [] };
   });
 
@@ -208,7 +229,7 @@ export class SaveEditorSession {
       return;
     }
     this.unavailable.set(null);
-    this.editor = new SaveEditor(opened.editor, this.db);
+    this.editor = createSaveEditor(opened.editor, this.db);
     this.original = bytes.slice();
     this.reparse();
     const first = this.save();
@@ -243,13 +264,24 @@ export class SaveEditorSession {
           fields.trainerId = String(edit.trainerId).padStart(5, '0');
         }
       }
-      if (edit.nature !== undefined || edit.shiny !== undefined) {
+      if (edit.color) {
+        current = editor.setPersonality(current, edit.color.personality);
+        fields.color = edit.color.name;
+      }
+      if (edit.nature !== undefined || edit.shiny !== undefined || edit.shinyTier !== undefined) {
         const before = current;
-        current = editor.setNatureAndShiny(current, { nature: edit.nature, shiny: edit.shiny });
-        if (current.personality % 25 !== before.personality % 25) {
-          fields.nature = this.db.natures[current.personality % 25]?.name;
+        current = editor.setNatureAndShiny(current, {
+          nature: edit.nature,
+          shiny: edit.shiny,
+          shinyTier: edit.shinyTier,
+        });
+        if (natureOf(current) !== natureOf(before)) {
+          fields.nature = this.db.natures[natureOf(current)]?.name;
         }
-        if (current.isShiny !== before.isShiny) fields.shiny = current.isShiny;
+        if (current.isShiny !== before.isShiny || current.shinyTier !== before.shinyTier) {
+          fields.shiny = current.isShiny;
+          fields.shinyTier = current.shinyTier;
+        }
       }
       if (edit.ability !== undefined) {
         const before = current;
@@ -536,7 +568,7 @@ export class SaveEditorSession {
     if (!team || !save || !this.partyChanged()) return bytes;
     const opened = SaveFileWriter.open(bytes);
     if (!opened.ok) throw new SaveEditError(opened.reason);
-    new SaveEditor(opened.editor, this.db).setParty(team, save);
+    createSaveEditor(opened.editor, this.db).setParty(team, save);
     return opened.editor.toBytes();
   }
 

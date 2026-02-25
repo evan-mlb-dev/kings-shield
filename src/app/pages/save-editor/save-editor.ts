@@ -86,6 +86,9 @@ export class SaveEditorPage {
   protected readonly saveBytes = inject(SaveBytesState);
   private readonly ballMatcher = inject(BallMatcher);
 
+  /** Forms, innates and free ability changes exist in this game only */
+  protected readonly isEliteRedux = computed(() => this.db.game() === 'elite-redux');
+
   protected readonly search = signal('');
 
   private readonly levelCapState = inject(LevelCapState);
@@ -213,7 +216,7 @@ export class SaveEditorPage {
       const changed = this.session.setPlayerTrainerId(id, secretId);
       const options = this.session.save()?.randomizer;
       const seed =
-        options?.abilities || options?.learnsets
+        !this.isEliteRedux() && (options?.abilities || options?.learnsets)
           ? ' Random abilities and learnsets follow the new seed.'
           : '';
       this.message.set({

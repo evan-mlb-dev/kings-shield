@@ -1,4 +1,5 @@
 import { Component, input } from '@angular/core';
+import { SHINY_TIERS } from '../../shared/shiny-tiers';
 import { PendingChange } from '../../states/save-editor-session';
 
 @Component({
@@ -30,11 +31,18 @@ import { PendingChange } from '../../states/save-editor-session';
           @if (change.evolvedFrom) {
             <span class="evolved">(was {{ change.evolvedFrom }})</span>
           }
+          @if (change.color) {
+            <span class="evolved">({{ change.color }} color)</span>
+          }
         </span>
         <span role="cell">{{ change.level ?? '—' }}</span>
         <span role="cell">{{ change.nature ?? '—' }}</span>
         <span role="cell">{{
-          change.shiny === undefined ? '—' : change.shiny ? '★ Shiny' : 'Not shiny'
+          change.shiny === undefined
+            ? '—'
+            : change.shiny
+              ? '★ ' + tiers[change.shinyTier ?? 1].label
+              : 'Not shiny'
         }}</span>
         <span role="cell">{{ change.ability ?? '—' }}</span>
         <span role="cell">{{ change.item ?? '—' }}</span>
@@ -89,5 +97,6 @@ import { PendingChange } from '../../states/save-editor-session';
   `,
 })
 export class ChangesTable {
+  protected readonly tiers = SHINY_TIERS;
   readonly changes = input.required<readonly PendingChange[]>();
 }
