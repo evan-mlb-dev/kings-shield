@@ -10,6 +10,10 @@ import {
 import { PokemonDb } from '../../models/pokemon/pokemon-db';
 import { type MoveCategory, Pokemon } from '../../services/pokemon.models';
 import { ParsedPokemon } from '../../services/save-file-parser';
+import {
+  type AbilityChoiceOption,
+  AbilityPanel,
+} from '../../components/ability-panel/ability-panel';
 import { AbilityPicker } from '../../components/ability-picker/ability-picker';
 import { ItemPicker } from '../../components/item-picker/item-picker';
 import { ChangesTable } from '../../components/changes-table/changes-table';
@@ -73,6 +77,7 @@ interface Entry {
     MoveFilters,
     ChangesTable,
     AbilityPicker,
+    AbilityPanel,
     ItemPicker,
     MonCoverage,
   ],
@@ -463,6 +468,35 @@ export class SaveEditorPage {
       });
   });
 
+  /** Elite Redux: the three abilities, free to change */
+  protected readonly abilityChoices = computed<AbilityChoiceOption[]>(() => {
+    const entry = this.selected();
+    if (!entry) return [];
+    const ids = this.db.species.get(this.evolveTo() ?? entry.parsed.speciesId)?.abilityIds ?? [];
+    const hidden = !!entry.parsed.unknown?.abilities;
+    const current = this.ability();
+    const order = [ids[1], ids[2], ids[0]];
+    return order.flatMap((id, choice) => {
+      // Some species have the same ability twice: shown once, the current choice first
+      const repeated = order.some(
+        (o, i) => o === id && (i === current || i < choice) && i !== choice,
+      );
+      if (!id || (!hidden && choice !== current && repeated)) return [];
+      const ability = this.db.abilities.get(id);
+      return hidden
+        ? { choice, name: `Ability ${choice + 1}`, description: 'Randomized: see it in the game' }
+        : { choice, name: ability?.name ?? `#${id}`, description: ability?.description ?? '' };
+    });
+  });
+
+  /** Elite Redux: the Pokémon with the level and species of the form */
+  protected readonly previewMon = computed(() => {
+    const entry = this.selected();
+    if (!entry || !this.isEliteRedux()) return null;
+    const speciesId = this.evolveTo() ?? entry.parsed.speciesId;
+    return Pokemon.fromParsed({ ...entry.parsed, speciesId, level: this.level() }, this.db);
+  });
+
   protected readonly abilityLock = computed(() => {
     const missing = new Set(
       this.abilityOptions()
@@ -476,6 +510,10 @@ export class SaveEditorPage {
   });
 
   protected chooseAbility(value: number): void {
+    if (this.isEliteRedux()) {
+      this.ability.set(value as AbilityChoice);
+      return;
+    }
     const option = this.abilityOptions().find((o) => o.choice === value);
     if (option?.allowed) this.ability.set(option.choice);
   }
