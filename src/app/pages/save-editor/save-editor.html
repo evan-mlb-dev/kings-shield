@@ -214,6 +214,7 @@
               class="head-coverage"
               [types]="preview?.types ?? entry.mon.types"
               [moves]="slotMoves()"
+              [mon]="previewMon()"
             />
             @if (smogonLink(); as link) {
               <a

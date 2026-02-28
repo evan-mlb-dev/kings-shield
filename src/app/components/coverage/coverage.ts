@@ -63,6 +63,9 @@ export class Coverage {
     this.pcFilters.showEffectiveAgainst(type);
   }
 
+  /** Only Elite Redux's data says what abilities do to type matchups */
+  protected readonly countsAbilities = computed(() => this.db.game() === 'elite-redux');
+
   protected readonly tab = signal<CoverageTab>('defensive');
 
   protected readonly collapsed = signal(readCollapsed());
@@ -214,10 +217,10 @@ export class Coverage {
 }
 
 function defensiveCell(attacker: PokemonType, mon: Pokemon): Cell {
-  const m = mon.types.reduce((acc, t) => acc * attacker.effectivenessAgainst(t.name), 1);
+  const m = mon.damageTakenFrom(attacker);
   const title = `${mon.nickname} takes ×${format(m)} from ${attacker.name} moves`;
   if (m === 0) return { multiplier: m, label: '0', tone: 'immune', title };
-  if (m >= 4) return { multiplier: m, label: '4', tone: 'awful', title };
+  if (m >= 4) return { multiplier: m, label: m >= 8 ? '8' : '4', tone: 'awful', title };
   if (m > 1) return { multiplier: m, label: '2', tone: 'bad', title };
   if (m <= 0.25) return { multiplier: m, label: '¼', tone: 'great', title };
   if (m < 1) return { multiplier: m, label: '½', tone: 'good', title };
@@ -236,7 +239,7 @@ function offensiveCell(defender: PokemonType, mon: Pokemon): Cell {
   }
   const best = damaging.reduce(
     (top, move) => {
-      const m = move.type.effectivenessAgainst(defender.name);
+      const m = mon.moveType(move).effectivenessAgainst(defender.name);
       return m > top.m ? { m, move } : top;
     },
     { m: -1, move: damaging[0] },
@@ -249,7 +252,5 @@ function offensiveCell(defender: PokemonType, mon: Pokemon): Cell {
 }
 
 function format(m: number): string {
-  if (m === 0.5) return '0.5';
-  if (m === 0.25) return '0.25';
-  return String(m);
+  return String(Math.round(m * 100) / 100);
 }

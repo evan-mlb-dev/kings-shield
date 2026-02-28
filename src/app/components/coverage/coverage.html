@@ -286,7 +286,13 @@
               <li><span class="swatch immune">0</span> No effect</li>
               <li><span class="swatch none">—</span> No damaging move</li>
             }
-            <li class="legend-note">Abilities are not taken into account.</li>
+            <li class="legend-note">
+              {{
+                countsAbilities()
+                  ? 'Abilities and unlocked innates that change types are counted.'
+                  : 'Abilities are not taken into account.'
+              }}
+            </li>
           </ul>
         }
       </div>
