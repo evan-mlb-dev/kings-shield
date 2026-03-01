@@ -595,7 +595,10 @@ app-move-learner {
 .shiny-section {
   align-self: stretch;
   display: flex;
+  flex-direction: column;
+  gap: 6px;
   align-items: center;
+  justify-content: center;
   padding-left: 14px;
   margin-left: 6px;
   border-left: 1px solid rgb(255 255 255 / 10%);

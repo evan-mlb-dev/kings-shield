@@ -26,6 +26,7 @@ import {
   MassActionMenu,
 } from '../../components/mass-action-menu/mass-action-menu';
 import { NaturePicker } from '../../components/nature-picker/nature-picker';
+import { type FormOption, FormToggle } from '../../components/form-toggle/form-toggle';
 import { ShinyToggle } from '../../components/shiny-toggle/shiny-toggle';
 import { NumberStepper } from '../../components/number-stepper/number-stepper';
 import { Evolution, evolutionsOf } from '../../shared/evolutions';
@@ -74,6 +75,7 @@ interface Entry {
     MoveLearner,
     MoveRow,
     ShinyToggle,
+    FormToggle,
     MoveFilters,
     ChangesTable,
     AbilityPicker,
@@ -495,6 +497,15 @@ export class SaveEditorPage {
     if (!entry || !this.isEliteRedux()) return null;
     const speciesId = this.evolveTo() ?? entry.parsed.speciesId;
     return Pokemon.fromParsed({ ...entry.parsed, speciesId, level: this.level() }, this.db);
+  });
+
+  protected readonly forms = computed<FormOption[]>(() => {
+    const id = this.selected()?.parsed.speciesId;
+    if (id === undefined || !this.isEliteRedux()) return [];
+    return (this.db.forms.get(id) ?? []).map((speciesId) => ({
+      speciesId,
+      name: this.db.species.get(speciesId)?.name ?? `#${speciesId}`,
+    }));
   });
 
   protected readonly abilityLock = computed(() => {

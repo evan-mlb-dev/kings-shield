@@ -209,6 +209,13 @@
             </div>
             <div class="shiny-section">
               <app-shiny-toggle [(value)]="shiny" />
+              @if (forms().length > 1) {
+                <app-form-toggle
+                  [forms]="forms()"
+                  [value]="entry.parsed.speciesId"
+                  [shiny]="shiny()"
+                />
+              }
             </div>
             <app-mon-coverage
               class="head-coverage"
