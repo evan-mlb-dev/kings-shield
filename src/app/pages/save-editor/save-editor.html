@@ -219,6 +219,16 @@
               } @else {
                 <app-shiny-toggle [(value)]="shiny" />
               }
+              @if (isEliteRedux()) {
+                <app-color-toggle
+                  [speciesId]="entry.parsed.speciesId"
+                  [shiny]="shiny()"
+                  [shinyTier]="shinyTier()"
+                  [colors]="colors()"
+                  [note]="colorNote()"
+                  (colorChange)="pickColor($event)"
+                />
+              }
               @if (forms().length > 1) {
                 <app-form-toggle
                   [forms]="forms()"

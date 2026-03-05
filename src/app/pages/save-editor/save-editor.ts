@@ -26,10 +26,12 @@ import {
   MassActionMenu,
 } from '../../components/mass-action-menu/mass-action-menu';
 import { NaturePicker } from '../../components/nature-picker/nature-picker';
+import { type ColorOption, ColorToggle } from '../../components/color-toggle/color-toggle';
 import { type FormOption, FormToggle } from '../../components/form-toggle/form-toggle';
 import { ShinyTierToggle } from '../../components/shiny-tier-toggle/shiny-tier-toggle';
 import { ShinyToggle } from '../../components/shiny-toggle/shiny-toggle';
 import { NumberStepper } from '../../components/number-stepper/number-stepper';
+import { COLOR_TARGETS, personalityForColor, tintOf } from '../../shared/individual-colors';
 import { SHINY_TIERS } from '../../shared/shiny-tiers';
 import { Evolution, evolutionsOf } from '../../shared/evolutions';
 import { LearnableMove, learnableMoves, progressStage } from '../../shared/learnset';
@@ -77,6 +79,7 @@ interface Entry {
     MoveLearner,
     MoveRow,
     ShinyToggle,
+    ColorToggle,
     FormToggle,
     ShinyTierToggle,
     MoveFilters,
@@ -434,6 +437,38 @@ export class SaveEditorPage {
     if (!own?.length) return null;
     return SHINY_TIERS.flatMap((t, i) => (!t.sprites || own.includes(t.sprites) ? [i] : []));
   });
+
+  /** The colours follow the personality, which also decides what these randomizers give */
+  private readonly colorsLocked = computed(() => !!this.selected()?.parsed.unknown);
+
+  protected readonly colors = computed<ColorOption[]>(() => {
+    const parsed = this.selected()?.parsed;
+    if (!parsed || !this.isEliteRedux() || parsed.isAlpha || this.colorsLocked()) return [];
+    return COLOR_TARGETS.map(({ name, target }) => {
+      const personality = personalityForColor(parsed.personality, target);
+      return {
+        name,
+        personality,
+        tint: tintOf(personality, true, false)!,
+        current: personality === parsed.personality,
+      };
+    });
+  });
+
+  protected readonly colorNote = computed(() => {
+    if (this.selected()?.parsed.isAlpha) return 'Alpha Pokémon are always red.';
+    if (this.colorsLocked()) {
+      return 'Locked: it would change the random abilities, innates or types of this Pokémon.';
+    }
+    return this.session.save()?.individualColors
+      ? null
+      : 'Individual Colors is off in this save: turn it on in the options of the game to see them.';
+  });
+
+  protected pickColor({ name, personality }: ColorOption): void {
+    const entry = this.selected();
+    if (entry) this.applyEdit(entry, { color: { name, personality } });
+  }
 
   /** Held item (0: none) */
   protected readonly heldItem = linkedSignal(() => this.selected()?.parsed.heldItem ?? 0);
