@@ -32,6 +32,26 @@ const BOX_NAME_SIZE = 9;
 const ITEM_FLAGS = 2 * DATA_SIZE + 0x40a;
 const MAX_ITEM_ID = 2047;
 
+/** Event flags, one bit each */
+const FLAGS = 3 * DATA_SIZE + 0x984;
+const FLAG_GAME_CLEAR = 2885;
+/** Badges 1 to 8 follow */
+const FLAG_FIRST_BADGE = 2889;
+/** Level cap by option (Easy, More, Elite), then by highest badge; the League counts as the 9th */
+const LEVEL_CAPS = [
+  [20, 28, 44, 55, 65, 80, 90, 100, 100, 100],
+  [18, 25, 40, 50, 55, 70, 85, 92, 95, 100],
+  [16, 23, 36, 45, 50, 55, 60, 70, 80, 100],
+];
+
+function levelCap(data: Uint8Array, option: number): number {
+  const flag = (id: number) => ((data[FLAGS + (id >>> 3)] >>> (id & 7)) & 1) === 1;
+  let badge = flag(FLAG_GAME_CLEAR) ? 9 : 8;
+  while (badge > 0 && badge < 9 && !flag(FLAG_FIRST_BADGE + badge - 1)) badge--;
+  // The fourth option turns the cap off
+  return LEVEL_CAPS[option]?.[badge] ?? 100;
+}
+
 /** Balls in the game's order (enum BALL_*) */
 const BALL_ORDER = [
   ...['Poké', 'Great', 'Safari', 'Ultra', 'Master', 'Net', 'Dive', 'Nest', 'Repeat', 'Timer'],
@@ -220,6 +240,7 @@ export function parseEliteRedux(
     tmCase: owned,
     bagItems: owned,
     individualColors,
+    levelCap: levelCap(data, flags & 0x7),
     evsDisabled: (view.getUint16(OPTIONS + 4, true) & 0x4) === 0,
     randomizer,
   };

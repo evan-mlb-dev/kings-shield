@@ -165,6 +165,22 @@ describe.skipIf(!existsSync(SAVE))('Pokémon Elite Redux save', () => {
     expect(tintChannel(0, 31, 5)).toBe(72);
   });
 
+  it('reads the level cap from the option of the run and the badges', () => {
+    const { writer } = open();
+    const cap = () => parse(writer.toBytes()).levelCap;
+    const setFlag = (id: number) => {
+      const position = 0x984 + (id >>> 3);
+      writer.bytes[writer.sectionOffset(3) + position] |= 1 << (id & 7);
+    };
+    expect(cap()).toBe(18); // "More", no badge
+    setFlag(2889);
+    expect(cap()).toBe(25);
+    setFlag(2891); // Third badge, the second one skipped
+    expect(cap()).toBe(50);
+    setFlag(2885);
+    expect(cap()).toBe(100);
+  });
+
   it('moves Pokémon between the team and the PC', () => {
     const { writer, editor } = open();
     const before = parse(bytes());
