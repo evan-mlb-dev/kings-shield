@@ -174,11 +174,13 @@ const unescape = (s) =>
 const POCKETS = {
   POCKET_BERRIES: 'berry',
   POCKET_ITEMS: 'hold',
+  // Single-use held items (Throat Spray, herbs, seeds...): the game has no potions there
+  POCKET_MEDICINE: 'hold',
   POCKET_BATTLE: 'hold',
   POCKET_MEGA_STONES: 'hold',
 };
 const itemConfig = new Map();
-for (const file of ['Battle', 'Berries', 'Items', 'MegaStones']) {
+for (const file of ['Battle', 'Berries', 'Items', 'Medicine', 'MegaStones']) {
   for (const block of blocks(
     await (await get(`${CONFIG}items/${file}List.textproto`)).text(),
     'item',
