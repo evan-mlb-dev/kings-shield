@@ -165,6 +165,14 @@ describe.skipIf(!existsSync(SAVE))('Pokémon Elite Redux save', () => {
     expect(tintChannel(0, 31, 5)).toBe(72);
   });
 
+  it('links the official Pokémon to Smogon, not the original ones', async () => {
+    const { default: data } = await import('../data/elite-redux/game-data.json');
+    const smogon = data.smogon as Record<string, { path: string }>;
+    expect(smogon['849'].path).toContain('/toxtricity/');
+    expect(smogon['1556'].path).toContain('/vulpix-alola/');
+    expect(smogon['2609']).toBeUndefined(); // Toxtricity Redux
+  });
+
   it('reads the level cap from the option of the run and the badges', () => {
     const { writer } = open();
     const cap = () => parse(writer.toBytes()).levelCap;
