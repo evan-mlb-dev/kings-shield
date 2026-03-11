@@ -4,7 +4,7 @@ All notable changes to King's Shield. Versions follow [Semantic Versioning](http
 **major** for breaking changes (old saves or runs no longer read), **minor** for new features,
 **patch** for fixes.
 
-## [Unreleased]
+## [1.4.0] - 2026-03-11
 
 ### Added
 
@@ -18,11 +18,23 @@ All notable changes to King's Shield. Versions follow [Semantic Versioning](http
 - Soul Link: the other player's dead Pokémon are no longer shown in their PC.
 - Save Editor: rename a Pokémon, and change the ball it was caught in (with its icon).
 - Save Editor mass action: max friendship for every Pokémon.
-- Save Editor mass action: give every Pokémon the ball that matches its sprite colours.
+- Save Editor mass action: give every Pokémon the ball that matches its sprite colours; the
+  Beast Ball is kept for the few that match it perfectly.
 - Pokémon Unbound saves: recognised automatically, with Unbound's own species, forms, moves,
   abilities, items, learnsets and evolutions; Team Building, coverage and the Save Editor work on
   them. Soul Link needs both players on the same game.
-
+- Pokémon Elite Redux saves (2.65): recognised automatically, with its own species (Redux forms,
+  original Pokémon), sprites, moves, abilities and learnsets. Innates show on the cards, and
+  abilities and unlocked innates that change types count in the coverage.
+- Save Editor, Elite Redux only: a Colors button changes the colors of a Pokémon (Individual
+  Colors), a Form button shows its other forms (view only), and the three abilities are shown with
+  the innates.
+- Elite Redux: Smogon builds for the Pokémon of the official games, as a hint (stats and abilities
+  differ).
+- Elite Redux: the level cap is read from the save (option of the run and badges); a cap typed by
+  hand stays until the next badge.
+- Elite Redux: sprites in the colors of each Pokémon when the Individual Colors option is on, red
+  Alpha Pokémon, and rare shinies for the species that have one (legendary ones are read and kept).
 - Save Editor mass action: name every Pokémon after where it was caught ("R.3", "Viridian"…).
   The starter, trades and events keep their name; the old name shows in the Changes table.
 
@@ -105,6 +117,7 @@ First public release.
   history and fainted box.
 - Deployment on GitHub Pages.
 
+[1.4.0]: https://github.com/evan-mlb-dev/kings-shield/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/evan-mlb-dev/kings-shield/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/evan-mlb-dev/kings-shield/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/evan-mlb-dev/kings-shield/compare/v1.0.0...v1.1.0
