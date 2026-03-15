@@ -108,6 +108,9 @@ async function loadGameData(game: GameId): Promise<GameData> {
       return (await import('../../data/unbound/game-data.json')).default as unknown as GameData;
     case 'elite-redux':
       return (await import('../../data/elite-redux/game-data.json')).default as unknown as GameData;
+    case 'renegade-platinum':
+      return (await import('../../data/renegade-platinum/game-data.json'))
+        .default as unknown as GameData;
     default:
       return RADICAL_RED;
   }

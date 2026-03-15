@@ -15,6 +15,7 @@ import {
   SLOTS_PER_BOX,
 } from './elite-redux-parser';
 import { SHINY_TIERS } from '../shared/shiny-tiers';
+import { PlatinumEditor } from './platinum-editor';
 import type { PokemonLookup } from './pokemon.models';
 import {
   type AbilityChoice,
@@ -66,6 +67,7 @@ const BATTLE_STATS = ['atk', 'def', 'spe', 'spa', 'spd'] as const;
 const NO_STATS: Stats = { hp: 0, atk: 0, def: 0, spe: 0, spa: 0, spd: 0 };
 
 export function createSaveEditor(writer: SaveFileWriter, lookup: PokemonLookup): SaveEditor {
+  if (writer.isPlatinum) return new PlatinumEditor(writer, lookup);
   return writer.isEliteRedux
     ? new EliteReduxEditor(writer, lookup)
     : new SaveEditor(writer, lookup);

@@ -36,7 +36,7 @@ export class LoadSave {
 
           if (!parseResult) {
             alert(
-              `${file.name} is not a Radical Red, Unbound or Elite Redux save. Pick the .sav file of your emulator.`,
+              `${file.name} is not a Radical Red, Unbound, Elite Redux or Renegade Platinum save. Pick the .sav file of your emulator.`,
             );
             return;
           }

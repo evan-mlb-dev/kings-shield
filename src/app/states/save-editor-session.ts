@@ -92,11 +92,15 @@ type ChangedFields = Pick<
 >;
 
 /** Items that change the ability: other slot (pill), hidden ability (patch, none in Unbound) */
-export const ABILITY_ITEMS: Readonly<Record<GameId, { pill: string; patch: string | null }>> = {
+export const ABILITY_ITEMS: Readonly<
+  Record<GameId, { pill: string | null; patch: string | null }>
+> = {
   'radical-red': { pill: 'Ability Pill', patch: 'Dream Patch' },
   unbound: { pill: 'Ability Capsule', patch: null },
   // Never asked for: the game lets the player switch freely between the three abilities
   'elite-redux': { pill: 'Ability Capsule', patch: null },
+  // Generation 4: no item changes an ability
+  'renegade-platinum': { pill: null, patch: null },
 };
 
 @Injectable({
@@ -164,7 +168,7 @@ export class SaveEditorSession {
     const names = new Set(bag.map((id) => this.db.items.get(id)?.name));
     const items = ABILITY_ITEMS[this.db.game()];
     return {
-      pill: names.has(items.pill),
+      pill: items.pill !== null && names.has(items.pill),
       patch: items.patch !== null && names.has(items.patch),
     };
   });
@@ -574,7 +578,9 @@ export class SaveEditorSession {
 
   private reparse(): void {
     const editor = this.editor;
-    const save = editor ? this.parser.parseSaveFile(editor.writer.bytes.slice().buffer) : null;
+    const save = editor
+      ? this.parser.parseSaveFile(editor.writer.toBytes().buffer as ArrayBuffer)
+      : null;
     if (editor) editor.party = save?.team ?? [];
     this.save.set(save);
   }
@@ -619,6 +625,9 @@ export class SaveEditorSession {
 }
 
 function editedFileName(saveName: string | null): string {
-  const base = (saveName ?? 'radical-red.sav').replace(/\.sav$/i, '').replace(/-edited$/, '');
-  return `${base}-edited.sav`;
+  const name = saveName ?? 'radical-red.sav';
+  // .dsv: the DeSmuME emulator (Nintendo DS)
+  const extension = /\.dsv$/i.test(name) ? '.dsv' : '.sav';
+  const base = name.replace(/\.(sav|dsv)$/i, '').replace(/-edited$/, '');
+  return `${base}-edited${extension}`;
 }

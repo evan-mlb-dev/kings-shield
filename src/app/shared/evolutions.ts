@@ -4,7 +4,8 @@ import type { PokemonLookup } from '../services/pokemon.models';
 // 101 / 102: Elite Redux, one gender only
 const LEVEL_METHODS = new Set([4, 8, 9, 10, 11, 12, 13, 22, 23, 28, 101, 102]);
 const FRIENDSHIP_METHODS = new Set([1, 2, 3]);
-const ITEM_METHOD = 7;
+// 103 / 104: Platinum, an item for one gender only
+const ITEM_METHODS = new Set([7, 103, 104]);
 const MOVE_METHOD = 26;
 const LEVEL_NOTES: Readonly<Record<number, string>> = {
   8: ' (Atk > Def)',
@@ -77,12 +78,12 @@ function directEvolutionsOf(speciesId: number, lookup: PokemonLookup): Evolution
         ? ('level' as const)
         : FRIENDSHIP_METHODS.has(method)
           ? ('friendship' as const)
-          : method === ITEM_METHOD
+          : ITEM_METHODS.has(method)
             ? ('item' as const)
             : method === MOVE_METHOD
               ? ('move' as const)
               : ('other' as const),
-      items: method === ITEM_METHOD ? [param] : [],
+      items: ITEM_METHODS.has(method) ? [param] : [],
       moves: method === MOVE_METHOD ? [param] : [],
     }));
 }
@@ -100,6 +101,16 @@ function describe(method: number, param: number, lookup: PokemonLookup): string 
       return 'Trade';
     case MOVE_METHOD:
       return `Knows ${lookup.moves.get(param)?.name ?? 'a move'}`;
+    case 103:
+    case 104:
+      return `Use ${lookup.items.get(param)?.name ?? 'an item'} (${method === 103 ? 'male' : 'female'})`;
+    case 105:
+    case 106:
+      return `Level up holding ${lookup.items.get(param)?.name ?? 'an item'} (${method === 105 ? 'day' : 'night'})`;
+    case 107:
+      return `Level up with ${lookup.species.get(param)?.name ?? 'a Pokémon'} in the party`;
+    case 108:
+      return 'Level up in a special place';
     case 6:
     case 7:
       return `${method === 6 ? 'Trade holding' : 'Use'} ${lookup.items.get(param)?.name ?? 'an item'}`;

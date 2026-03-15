@@ -3,7 +3,7 @@
 [![Version](https://img.shields.io/github/package-json/v/evan-mlb-dev/kings-shield?label=version&color=8774f5)](CHANGELOG.md)
 [![Deploy](https://github.com/evan-mlb-dev/kings-shield/actions/workflows/deploy.yml/badge.svg)](https://github.com/evan-mlb-dev/kings-shield/actions/workflows/deploy.yml)
 
-A team builder for **Pokémon Radical Red**, **Pokémon Unbound** and **Pokémon Elite Redux** (Nuzlocke friendly). Load your `.sav` file, build a team from your party and PC, and check its type coverage.
+A team builder for **Pokémon Radical Red**, **Pokémon Unbound**, **Pokémon Elite Redux** and **Pokémon Renegade Platinum** (Nuzlocke friendly). Load your `.sav` file, build a team from your party and PC, and check its type coverage.
 
 **Live site:** https://evan-mlb-dev.github.io/kings-shield/
 
@@ -40,18 +40,19 @@ Then open http://localhost:4200/.
 
 The Pokémon data lives in `src/app/data/`. Scripts to refresh it:
 
-| Script                                            | Output                                                                                                                               |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `node src/app/data/build-pokemon-db.mjs <rawDir>` | Species, moves, abilities, items, natures and types from the Radical Red dex export                                                  |
-| `node src/app/data/fetch-growth-rates.mjs`        | `growth-rates.json`: experience curves (used to compute PC levels)                                                                   |
-| `node src/app/data/fetch-smogon-data.mjs`         | `smogon.json`: Smogon tiers and dex links                                                                                            |
-| `node src/app/data/fetch-evolutions.mjs`          | `evolutions.json`: evolutions of every species (Save Editor)                                                                         |
-| `node src/app/data/fetch-shiny-sprites.mjs`       | `public/images/pokemon/shiny/`: shiny front sprites                                                                                  |
-| `node src/app/data/fetch-learnsets.mjs`           | `learnsets.json`: level-up moves, TMs and move tutors (with where and when they are reached) of every species (Save Editor)          |
-| `node src/app/data/fetch-move-descriptions.mjs`   | Move descriptions from Smogon in `moves.json` (run after `build-pokemon-db.mjs`)                                                     |
-| `node src/app/data/build-unbound-data.mjs`        | `unbound/game-data.json`: Pokémon Unbound species, moves, abilities, items, learnsets and evolutions (loaded only for Unbound saves) |
-| `node src/app/data/build-elite-redux-data.mjs`    | `elite-redux/game-data.json` and the sprites only Elite Redux has (loaded only for Elite Redux saves)                                |
-| `node src/app/data/fetch-move-targets.mjs`        | Spread moves (everyone / both foes) and priorities in `moves.json` (run after `build-pokemon-db.mjs`)                                |
+| Script                                                         | Output                                                                                                                               |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `node src/app/data/build-pokemon-db.mjs <rawDir>`              | Species, moves, abilities, items, natures and types from the Radical Red dex export                                                  |
+| `node src/app/data/fetch-growth-rates.mjs`                     | `growth-rates.json`: experience curves (used to compute PC levels)                                                                   |
+| `node src/app/data/fetch-smogon-data.mjs`                      | `smogon.json`: Smogon tiers and dex links                                                                                            |
+| `node src/app/data/fetch-evolutions.mjs`                       | `evolutions.json`: evolutions of every species (Save Editor)                                                                         |
+| `node src/app/data/fetch-shiny-sprites.mjs`                    | `public/images/pokemon/shiny/`: shiny front sprites                                                                                  |
+| `node src/app/data/fetch-learnsets.mjs`                        | `learnsets.json`: level-up moves, TMs and move tutors (with where and when they are reached) of every species (Save Editor)          |
+| `node src/app/data/fetch-move-descriptions.mjs`                | Move descriptions from Smogon in `moves.json` (run after `build-pokemon-db.mjs`)                                                     |
+| `node src/app/data/build-unbound-data.mjs`                     | `unbound/game-data.json`: Pokémon Unbound species, moves, abilities, items, learnsets and evolutions (loaded only for Unbound saves) |
+| `node src/app/data/build-elite-redux-data.mjs`                 | `elite-redux/game-data.json` and the sprites only Elite Redux has (loaded only for Elite Redux saves)                                |
+| `node src/app/data/build-renegade-platinum-data.mjs <rom.nds>` | `renegade-platinum/game-data.json`, read from your own ROM of the hack, not randomized (loaded only for Renegade Platinum saves)     |
+| `node src/app/data/fetch-move-targets.mjs`                     | Spread moves (everyone / both foes) and priorities in `moves.json` (run after `build-pokemon-db.mjs`)                                |
 
 ## Versioning
 
@@ -73,6 +74,7 @@ Every push to `main` builds the app and publishes it on GitHub Pages (`.github/w
 - Random abilities and learnsets (in-game randomizer options, formulas and ROM tables): [sangvo1991's Radical Red Pokédex](https://github.com/sangvo1991/Radical-Red-Pokedex)
 - Pokémon Elite Redux data and sprites: [ForwardFeed/ER-nextdex](https://github.com/ForwardFeed/ER-nextdex) (GPL-3.0) and [er-config](https://github.com/mattfleu99/er-config) (forms, bag pockets); rare shiny palettes from [eliteredux-source](https://github.com/uepoch/eliteredux-source)
 - Pokémon Unbound data: [Skeli789/Dynamic-Pokemon-Expansion](https://github.com/Skeli789/Dynamic-Pokemon-Expansion/tree/Unbound) (Unbound branch, WTFPL) and [Skeli789/Complete-Fire-Red-Upgrade](https://github.com/Skeli789/Complete-Fire-Red-Upgrade) (move stats, move and ability names)
+- Pokémon Renegade Platinum by Drayano: species, moves, learnsets and evolutions read from the hack
 - Smogon tiers and some sprites: [Pokémon Showdown](https://play.pokemonshowdown.com/)
 - Smogon analyses (dex links to the highest tier): [data.pkmn.cc](https://data.pkmn.cc/)
 - Item sprites and growth rates: [PokeAPI](https://pokeapi.co/)

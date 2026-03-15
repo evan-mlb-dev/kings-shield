@@ -102,6 +102,11 @@ export class SaveEditorPage {
   /** Forms, innates and free ability changes exist in this game only */
   protected readonly isEliteRedux = computed(() => this.db.game() === 'elite-redux');
 
+  /** The trainer ID is also the seed of the in-game randomizer */
+  protected readonly idIsSeed = computed(
+    () => !['elite-redux', 'renegade-platinum'].includes(this.db.game()),
+  );
+
   protected readonly search = signal('');
 
   private readonly levelCapState = inject(LevelCapState);
@@ -238,7 +243,7 @@ export class SaveEditorPage {
       const changed = this.session.setPlayerTrainerId(id, secretId);
       const options = this.session.save()?.randomizer;
       const seed =
-        !this.isEliteRedux() && (options?.abilities || options?.learnsets)
+        this.idIsSeed() && (options?.abilities || options?.learnsets)
           ? ' Random abilities and learnsets follow the new seed.'
           : '';
       this.message.set({
@@ -515,7 +520,9 @@ export class SaveEditorPage {
         if ((choice === 2) !== (current === 2)) {
           needed.push(items.patch ?? 'an item this game does not have');
         }
-        if (choice !== 2 && choice !== entry.parsed.abilitySlot) needed.push(items.pill);
+        if (choice !== 2 && choice !== entry.parsed.abilitySlot) {
+          needed.push(items.pill ?? 'an item this game does not have');
+        }
         const missing = needed.filter((item) =>
           item === items.pill ? !owned?.pill : !owned?.patch,
         );
@@ -574,6 +581,8 @@ export class SaveEditorPage {
         .flatMap((o) => o.missing),
     );
     if (!missing.size) return null;
+    const items = ABILITY_ITEMS[this.db.game()];
+    if (!items.pill && !items.patch) return 'No item of this game changes abilities.';
     return this.session.abilityItems()
       ? `Needs ${[...missing].join(' / ')} in the bag.`
       : 'The bag could not be read: abilities stay as they are.';
