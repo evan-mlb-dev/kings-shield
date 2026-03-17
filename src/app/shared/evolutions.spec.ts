@@ -61,4 +61,13 @@ describe('evolutionsOf', () => {
     expect(farigiraf.how).toBe('Knows Twin Beam');
     expect(farigiraf.moves.map((id) => db().moves.get(id)!.name)).toEqual(['Twin Beam']);
   });
+
+  it('keeps Elite Redux evolutions in their own line', async () => {
+    await db().useGame('elite-redux');
+    const names = (name: string) => evolutionsOf(idOf(name), db()).map((e) => e.name);
+    expect(names('Arbok')).toEqual(['Asudem']);
+    expect(names('Onix')).toEqual(['Steelix', 'Carbonix']);
+    expect(names('Cubone')).toEqual(['Marowak', 'Marowak Alolan']);
+    await db().useGame('radical-red');
+  });
 });
