@@ -88,7 +88,7 @@
 
     <dl class="details">
       <dt>Ability</dt>
-      <dd [title]="mon.ability?.description ?? ''">{{ mon.ability?.name ?? '?' }}</dd>
+      <dd [title]="mon.ability?.fullDescription ?? ''">{{ mon.ability?.name ?? '?' }}</dd>
       @if (mon.innates.length) {
         <dt>Innates</dt>
         <dd class="innates">
@@ -97,7 +97,7 @@
               [class.locked]="!innate.unlocked"
               [title]="
                 (innate.unlocked ? '' : 'Unlocked at level ' + innate.level + ' — ') +
-                innate.ability.description
+                innate.ability.fullDescription
               "
               >{{ innate.ability.name
               }}{{ innate.unlocked ? '' : ' (Lv ' + innate.level + ')' }}</span

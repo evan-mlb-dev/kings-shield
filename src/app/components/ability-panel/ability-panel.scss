@@ -79,6 +79,21 @@
   -webkit-box-orient: vertical;
 }
 
+.part {
+  padding-left: 8px;
+  margin-top: 2px;
+  font-size: 0.7rem;
+  line-height: 1.3;
+  color: rgb(255 255 255 / 60%);
+  border-left: 2px solid rgb(240 213 140 / 45%);
+
+  i {
+    font-style: normal;
+    font-weight: 600;
+    color: rgb(255 255 255 / 90%);
+  }
+}
+
 .none {
   padding-top: 6px;
   font-size: 0.75rem;

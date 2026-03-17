@@ -24,6 +24,7 @@ import growthRatesJson from '../../data/growth-rates.json';
 import growthRateOverridesJson from '../../data/growth-rate-overrides.json';
 import smogonJson from '../../data/smogon.json';
 import typesJson from '../../data/types.json';
+import { abilitiesByName, abilityParts } from '../../shared/ability-parts';
 import type { GrowthRate } from '../../shared/experience';
 import type { ShinyTierName } from '../../shared/shiny-tiers';
 import { metLocationName, metLocationNickname } from '../../shared/met-locations';
@@ -233,8 +234,15 @@ export class PokemonDb implements PokemonLookup {
     }
 
     this.abilities.clear();
-    for (const a of data.abilities)
-      this.abilities.set(a.id, new Ability(a.id, a.name, a.description, a.effect));
+    const plain = data.abilities.map((a) => new Ability(a.id, a.name, a.description, a.effect));
+    const byName = abilitiesByName(plain);
+    for (const a of plain) {
+      const parts = abilityParts(a, byName);
+      this.abilities.set(
+        a.id,
+        parts.length ? new Ability(a.id, a.name, a.description, a.effect, parts) : a,
+      );
+    }
     this.items.clear();
     for (const i of data.items)
       this.items.set(i.id, new Item(i.id, i.name, i.description, i.pocket));
