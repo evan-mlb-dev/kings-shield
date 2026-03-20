@@ -52,6 +52,8 @@ interface RawMove {
   description: string;
   spread?: string;
   priority?: number;
+  /** Other moves than Hidden Power that take its type */
+  hiddenPower?: boolean;
 }
 
 interface RawNamed {
@@ -229,6 +231,7 @@ export class PokemonDb implements PokemonLookup {
           m.description,
           (m.spread as MoveSpread | undefined) ?? null,
           m.priority ?? 0,
+          { hiddenPower: m.hiddenPower || m.name === 'Hidden Power' },
         ),
       );
     }

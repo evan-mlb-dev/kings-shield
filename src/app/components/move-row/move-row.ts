@@ -1,8 +1,9 @@
 import { ConnectedPosition, OverlayModule } from '@angular/cdk/overlay';
 import { Component, computed, ElementRef, inject, input, OnDestroy, signal } from '@angular/core';
-import type { Move, MoveSpread } from '../../services/pokemon.models';
+import type { Move, MoveSpread, Pokemon } from '../../services/pokemon.models';
 import { MoveCategoryIcon } from '../../shared/icons/move-category-icon';
 import { TypeIcon } from '../../shared/icons/type-icon';
+import { moveInsight } from '../../shared/move-insight';
 import { typeColor } from '../../shared/type-colors';
 
 @Component({
@@ -11,7 +12,7 @@ import { typeColor } from '../../shared/type-colors';
   template: `
     @if (move(); as move) {
       <app-move-category-icon [category]="move.category" />
-      <app-type-icon class="type" [name]="move.type.name" variant="square" />
+      <app-type-icon class="type" [name]="type()" variant="square" />
       <span class="name">{{ move.name }}</span>
       <span class="spread-slot">
         @if (move.spread; as spread) {
@@ -40,8 +41,8 @@ import { typeColor } from '../../shared/type-colors';
         class="power"
         [class.excellent]="excellent()"
         [style.color]="powerColor()"
-        [attr.data-power]="move.power ?? '—'"
-        >{{ move.power ?? '—' }}</span
+        [attr.data-power]="power() ?? '—'"
+        >{{ power() ?? '—' }}</span
       >
     } @else {
       <span class="placeholder">{{ placeholder() }}</span>
@@ -63,12 +64,12 @@ import { typeColor } from '../../shared/type-colors';
           <div class="tooltip-head">
             <app-move-category-icon [category]="move.category" />
             <b>{{ move.name }}</b>
-            <span class="tooltip-type">{{ move.type.name }}</span>
+            <span class="tooltip-type">{{ type() }}</span>
           </div>
           <dl class="tooltip-stats">
             <div>
               <dt>Power</dt>
-              <dd>{{ move.power ?? '—' }}</dd>
+              <dd>{{ power() ?? '—' }}</dd>
             </div>
             <div>
               <dt>Accuracy</dt>
@@ -91,6 +92,9 @@ import { typeColor } from '../../shared/type-colors';
           </dl>
           @if (move.description) {
             <p class="tooltip-text">{{ move.description }}</p>
+          }
+          @for (note of insight()?.notes; track note) {
+            <p class="tooltip-note">{{ note }}</p>
           }
           @if (move.spread; as spread) {
             <p class="tooltip-spread" [class.all]="spread === 'all'">{{ spreadLabel(spread) }}</p>
@@ -285,6 +289,12 @@ import { typeColor } from '../../shared/type-colors';
       opacity: 0.85;
     }
 
+    .tooltip-note {
+      margin: 0;
+      font-weight: 600;
+      color: #a8d8ff;
+    }
+
     .tooltip-hint {
       padding-top: 6px;
       margin: 0;
@@ -350,6 +360,8 @@ import { typeColor } from '../../shared/type-colors';
 })
 export class MoveRow implements OnDestroy {
   readonly move = input<Move | null>(null);
+  /** Who uses it: changes the type and power of some moves */
+  readonly mon = input<Pokemon | null>(null);
   /** Shown when there is no move */
   readonly placeholder = input('—');
   readonly hint = input<string | null>(null);
@@ -378,8 +390,16 @@ export class MoveRow implements OnDestroy {
     clearTimeout(this.timer);
   }
 
+  protected readonly insight = computed(() => {
+    const move = this.move();
+    const mon = this.mon();
+    return move && mon ? moveInsight(move, mon) : null;
+  });
+  protected readonly type = computed(() => (this.insight()?.type ?? this.move()?.type)?.name ?? '');
+  protected readonly power = computed(() => this.insight()?.power ?? this.move()?.power ?? null);
+
   protected readonly powerColor = computed(() => {
-    const power = this.move()?.power;
+    const power = this.power();
     if (!power) return null;
     const strength = Math.round(Math.max(0, Math.min(1, (power - 40) / 80)) * 100);
     return `color-mix(in srgb, #ffc93c ${strength}%, #ffffff)`;
@@ -390,10 +410,9 @@ export class MoveRow implements OnDestroy {
   }
 
   /** Excellent move (power 100+): animated */
-  protected readonly excellent = computed(() => (this.move()?.power ?? 0) >= 100);
+  protected readonly excellent = computed(() => (this.power() ?? 0) >= 100);
 
   protected readonly color = computed(() => {
-    const move = this.move();
-    return move ? typeColor(move.type.name) : null;
+    return this.move() ? typeColor(this.type()) : null;
   });
 }

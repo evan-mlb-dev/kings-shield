@@ -131,7 +131,7 @@ export function parseEliteRedux(
     const monOtId = view.getUint32(offset + 0x04, true);
     const first = view.getUint32(offset + 0x08, true); // move 1 (11 bits), experience (21)
     const second = view.getUint32(offset + 0x0c, true); // moves 2-3, friendship (8)
-    const third = view.getUint32(offset + 0x10, true); // species (16), move 4
+    const third = view.getUint32(offset + 0x10, true); // species (16), move 4, Hidden Power type (5)
     const misc = view.getUint32(offset + 0x14, true);
     const last = data[offset + 0x32];
     const moves = [first & 0x7ff, second & 0x7ff, (second >>> 11) & 0x7ff, (third >>> 16) & 0x7ff];
@@ -173,6 +173,7 @@ export function parseEliteRedux(
       },
       ivs,
       nature: (misc >>> 10) & 0x1f,
+      hiddenPower: third >>> 27,
       isEgg: ((misc >>> 15) & 1) === 1,
       // Third choice: what the app calls the hidden ability
       abilitySlot: ability === 1 ? 1 : 0,

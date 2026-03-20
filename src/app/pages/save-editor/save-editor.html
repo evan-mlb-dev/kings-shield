@@ -241,7 +241,7 @@
               class="head-coverage"
               [types]="preview?.types ?? entry.mon.types"
               [moves]="slotMoves()"
-              [mon]="previewMon()"
+              [mon]="moveUser()"
             />
             @if (smogonLink(); as link) {
               <a
@@ -309,6 +309,7 @@
               <app-move-learner
                 [(slots)]="moveSlots"
                 [learnables]="learnables()"
+                [mon]="moveUser()"
                 [allowed]="allowedMoves()"
                 [level]="level()"
                 [tmsKnown]="!!session.ownedTms()"
@@ -486,7 +487,7 @@
                   <h3 class="details-title">Moves</h3>
                   @for (move of slotMoves(); track $index; let i = $index) {
                     @if (move) {
-                      <app-move-row [move]="move">
+                      <app-move-row [move]="move" [mon]="moveUser()">
                         <button
                           type="button"
                           class="clear-move"

@@ -153,16 +153,21 @@
       </div>
       <ul class="moves">
         @for (m of mon.moves; track m.id) {
+          @let use = moveInsight(m, mon);
           <li
             class="move"
-            [style.--move-color]="typeColor(m.type.name)"
+            [style.--move-color]="typeColor(use.type.name)"
             [title]="
-              m.type.name + ' · ' + m.category + (m.description ? ' — ' + m.description : '')
+              use.type.name +
+              ' · ' +
+              m.category +
+              (m.description ? ' — ' + m.description : '') +
+              (use.notes.length ? '\n' + use.notes.join('\n') : '')
             "
           >
             <app-move-category-icon [category]="m.category" />
             <span class="move-name">{{ m.name }}</span>
-            <span class="move-power" [title]="'Power'">{{ m.power ?? '—' }}</span>
+            <span class="move-power" [title]="'Power'">{{ use.power ?? '—' }}</span>
           </li>
         }
         @for (i of emptyMoveRows(); track i) {

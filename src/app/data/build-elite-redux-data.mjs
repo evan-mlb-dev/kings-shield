@@ -156,6 +156,7 @@ const moves = er.moves
       ...(target === 'FOES_AND_ALLY' ? { spread: 'all' } : {}),
       ...(target === 'BOTH' ? { spread: 'foes' } : {}),
       ...(m.prio ? { priority: m.prio } : {}),
+      ...(m.usesHpType ? { hiddenPower: true } : {}),
     };
   });
 

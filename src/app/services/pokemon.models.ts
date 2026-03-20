@@ -2,6 +2,7 @@ import type { AbilityPart } from '../shared/ability-parts';
 import type { SpriteTint } from '../shared/individual-colors';
 import { randomizedAbilityIds } from '../shared/ability-randomizer';
 import { type GrowthRate, levelFromExperience } from '../shared/experience';
+import { hiddenPowerType } from '../shared/hidden-power';
 import type { ParsedPokemon, Stats } from './save-file-parser';
 
 export class PokemonType {
@@ -96,6 +97,12 @@ export type MoveCategory = 'physical' | 'special' | 'status';
 /** A move (attack). Immutable once created. */
 export type MoveSpread = 'all' | 'foes';
 
+/** What other rules need to know about a move */
+export interface MoveTraits {
+  /** Takes the Hidden Power type of its user */
+  hiddenPower?: boolean;
+}
+
 export class Move {
   constructor(
     /** Radical Red internal move ID, as found in the save file */
@@ -110,6 +117,7 @@ export class Move {
     public readonly description = '',
     public readonly spread: MoveSpread | null = null,
     public readonly priority = 0,
+    public readonly traits: MoveTraits = {},
   ) {
     Object.freeze(this);
   }
@@ -186,6 +194,8 @@ export class Pokemon {
     public readonly shinyTier: number = isShiny ? 1 : 0,
     /** Colours of its own (Elite Redux) */
     public readonly tint: SpriteTint | null = null,
+    /** Type of its Hidden Power */
+    public readonly hiddenPower: PokemonType | null = null,
   ) {
     Object.freeze(this.types);
     Object.freeze(this.moves);
@@ -210,8 +220,10 @@ export class Pokemon {
     return this.effects.reduce((m, e) => m * (e.takes?.[attacker.name] ?? 1), byTypes);
   }
 
-  /** Type of one of its moves once its abilities are applied */
+  /** Type of one of its moves for this Pokémon, its abilities applied */
   moveType(move: Move): PokemonType {
+    // Abilities leave it alone
+    if (move.traits.hiddenPower && this.hiddenPower) return this.hiddenPower;
     for (const { converts } of this.effects) {
       if (converts?.[0] === move.type.name) {
         return this.typeTable?.get(converts[1]) ?? move.type;
@@ -271,6 +283,10 @@ export class Pokemon {
       lookup.types ?? null,
       parsed.shinyTier,
       parsed.tint,
+      // An Elite Redux save cached before this was read: not known
+      parsed.innateLevels && parsed.hiddenPower === undefined
+        ? null
+        : (lookup.types?.get(hiddenPowerType(parsed.ivs, parsed.hiddenPower) ?? '') ?? null),
     );
   }
 
