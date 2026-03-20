@@ -167,7 +167,9 @@
           >
             <app-move-category-icon [category]="m.category" />
             <span class="move-name">{{ m.name }}</span>
-            <span class="move-power" [title]="'Power'">{{ use.power ?? '—' }}</span>
+            <span class="move-power" [title]="'Power'"
+              >{{ use.approximate ? '~' : '' }}{{ use.power ?? '—' }}</span
+            >
           </li>
         }
         @for (i of emptyMoveRows(); track i) {

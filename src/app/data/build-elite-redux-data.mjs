@@ -227,6 +227,8 @@ for (const s of er.species) {
     // The app lists the third choice (hidden ability) first
     abilityIds: [third, first, second],
     innateIds: s.stats.inns,
+    // In the Pokédex in hectograms; 0: not filled in yet
+    ...(s.dex.hw[1] ? { weight: s.dex.hw[1] / 10 } : {}),
     // Elite Redux uses one experience curve for every species
     growthRate: 'slow',
   };

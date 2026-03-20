@@ -57,4 +57,32 @@ describe('moveInsight', () => {
       expect((await user('renegade-platinum', 'Tauros'))('Hidden Power').power).toBe(70);
     });
   });
+
+  describe('Heavy Slam', () => {
+    it('depends on the weight of its user', async () => {
+      // 360 kg against 50 kg
+      const aggron = await user('elite-redux', 'Aggron');
+      expect(aggron('Heavy Slam')).toMatchObject({ power: 120, approximate: true });
+      expect(aggron('Heat Crash').power).toBe(120);
+      const tauros = await user('radical-red', 'Tauros');
+      expect(tauros('Heavy Slam').power).toBe(40);
+      expect(tauros('Heavy Slam').notes[1]).toBe(
+        '120 up to 17.7 kg · 100 up to 22.1 kg · 80 up to 29.5 kg · 60 up to 44.2 kg · 40 above',
+      );
+    });
+
+    it('counts abilities and items that change the weight', async () => {
+      const bronzong = (more = {}) => user('radical-red', 'Bronzong', more);
+      const heavy = db.species
+        .get(named(db.species, 'Bronzong'))!
+        .abilityIds.findIndex((id) => db.abilities.get(id)?.name === 'Heavy Metal');
+      expect((await bronzong({ abilitySlot: 0 }))('Heavy Slam').power).toBe(80);
+      const ability = heavy === 0 ? { hiddenAbility: true } : { abilitySlot: heavy - 1 };
+      const slam = (await bronzong(ability))('Heavy Slam');
+      expect(slam.power).toBe(120);
+      expect(slam.notes[0]).toContain('Weighs 374 kg (Heavy Metal ×2)');
+      const heldItem = named(db.items, 'Float Stone');
+      expect((await bronzong({ ...ability, heldItem }))('Heavy Slam').power).toBe(80);
+    });
+  });
 });
