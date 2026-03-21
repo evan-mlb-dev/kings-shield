@@ -373,6 +373,16 @@
   overflow-wrap: anywhere;
 }
 
+.move-boost {
+  flex-shrink: 0;
+  font-size: 0.55rem;
+  color: #7ee08a;
+
+  &.conditional {
+    opacity: 0.5;
+  }
+}
+
 .move-power {
   flex-shrink: 0;
   min-width: 22px;

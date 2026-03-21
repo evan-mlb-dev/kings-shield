@@ -162,11 +162,20 @@
               ' · ' +
               m.category +
               (m.description ? ' — ' + m.description : '') +
-              (use.notes.length ? '\n' + use.notes.join('\n') : '')
+              (use.notes.length ? '\n' + use.notes.join('\n') : '') +
+              boostLines(use)
             "
           >
             <app-move-category-icon [category]="m.category" />
             <span class="move-name">{{ m.name }}</span>
+            @if (use.boosts.length) {
+              <span
+                class="move-boost"
+                [class.conditional]="use.multiplier <= 1"
+                aria-label="Boosted"
+                >▲</span
+              >
+            }
             <span class="move-power" [title]="'Power'"
               >{{ use.approximate ? '~' : '' }}{{ use.power ?? '—' }}</span
             >
