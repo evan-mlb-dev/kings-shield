@@ -1,7 +1,7 @@
 import { CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
-import { Component, computed, inject, input, model } from '@angular/core';
+import { Component, computed, inject, input, model, output } from '@angular/core';
 import { PokemonDb } from '../../models/pokemon/pokemon-db';
-import type { MoveCategory, Pokemon } from '../../services/pokemon.models';
+import type { Move, MoveCategory, Pokemon } from '../../services/pokemon.models';
 import { LearnableMove } from '../../shared/learnset';
 import { MoveRow } from '../move-row/move-row';
 
@@ -25,6 +25,8 @@ export class MoveLearner {
   readonly level = input.required<number>();
   /** Who learns them */
   readonly mon = input<Pokemon | null>(null);
+  /** Move under the pointer (null: none) */
+  readonly hovered = output<Move | null>();
   /** The TM case could be read */
   readonly tmsKnown = input(true);
 

@@ -242,6 +242,7 @@
               [types]="preview?.types ?? entry.mon.types"
               [moves]="slotMoves()"
               [mon]="moveUser()"
+              [preview]="hoveredMove()"
             />
             @if (smogonLink(); as link) {
               <a
@@ -310,6 +311,7 @@
                 [(slots)]="moveSlots"
                 [learnables]="learnables()"
                 [mon]="moveUser()"
+                (hovered)="hoveredMove.set($event)"
                 [allowed]="allowedMoves()"
                 [level]="level()"
                 [tmsKnown]="!!session.ownedTms()"
@@ -487,7 +489,12 @@
                   <h3 class="details-title">Moves</h3>
                   @for (move of slotMoves(); track $index; let i = $index) {
                     @if (move) {
-                      <app-move-row [move]="move" [mon]="moveUser()">
+                      <app-move-row
+                        [move]="move"
+                        [mon]="moveUser()"
+                        (mouseenter)="hoveredMove.set(move)"
+                        (mouseleave)="hoveredMove.set(null)"
+                      >
                         <button
                           type="button"
                           class="clear-move"

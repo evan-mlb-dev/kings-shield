@@ -18,6 +18,8 @@
               cdkDrag
               [cdkDragData]="{ kind: 'slot', slot: i }"
               hint="Double-click to forget it"
+              (mouseenter)="hovered.emit(move)"
+              (mouseleave)="hovered.emit(null)"
               (dblclick)="clearSlot(i)"
             >
               <button
@@ -76,6 +78,8 @@
                   learnable.note +
                   (learnable.tutorPlace ? ' (' + learnable.tutorPlace + ')' : '')
           "
+          (mouseenter)="hovered.emit(learnable.move)"
+          (mouseleave)="hovered.emit(null)"
           (dblclick)="toggleMove(learnable)"
         >
           <span class="known-slot">

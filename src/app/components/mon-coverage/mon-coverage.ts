@@ -9,6 +9,10 @@ interface TypeMark {
   stab?: boolean;
   /** Takes no damage from it */
   immune?: boolean;
+  /** Hit by the previewed move */
+  previewed?: boolean;
+  /** Hit by the previewed move only */
+  added?: boolean;
 }
 
 @Component({
@@ -16,7 +20,7 @@ interface TypeMark {
   imports: [TypeIcon],
   template: `
     @for (row of rows(); track row.label) {
-      <div class="row" [class]="row.kind">
+      <div class="row" [class]="row.kind" [class.previewing]="row.kind === 'hits' && previewing()">
         <span class="label">{{ row.label }}</span>
         <span class="types">
           @for (t of row.types; track t.name) {
@@ -24,6 +28,8 @@ interface TypeMark {
               class="type"
               [class.stab]="t.stab"
               [class.immune]="t.immune"
+              [class.previewed]="t.previewed"
+              [class.added]="t.added"
               [title]="t.name + (t.stab ? ' (STAB)' : '') + (t.immune ? ' (immune)' : '')"
             >
               <app-type-icon [name]="t.name" variant="square" />
@@ -44,8 +50,16 @@ export class MonCoverage {
   /** Its moves (null: empty slot) */
   readonly moves = input.required<readonly (Move | null)[]>();
 
-  /** Elite Redux: its abilities count too */
+  /** A move to try on: counted with the others, what it hits stands out */
+  readonly preview = input<Move | null>(null);
+
+  /** Its abilities count too */
   readonly mon = input<Pokemon | null>(null);
+
+  protected readonly previewing = computed(() => {
+    const move = this.preview();
+    return !!move && move.category !== 'status';
+  });
 
   private readonly allTypes = computed(() =>
     TYPE_ORDER.map((name) => this.db.types.get(name)).filter((t): t is PokemonType => !!t),
@@ -61,12 +75,19 @@ export class MonCoverage {
     const mon = this.mon();
     const own = new Set((mon?.battleTypes ?? this.types()).map((t) => t.name));
     const typeOf = (move: Move) => mon?.moveType(move) ?? move.type;
-    const attacks = this.moves().filter((m): m is Move => !!m && m.category !== 'status');
+    const known = this.moves().filter((m): m is Move => !!m && m.category !== 'status');
+    const preview = this.previewing() ? this.preview() : null;
+    const attacks = preview && !known.includes(preview) ? [...known, preview] : known;
     const hits: TypeMark[] = [];
     for (const defender of this.allTypes()) {
       const se = attacks.filter((m) => typeOf(m).effectivenessAgainst(defender.name) >= 2);
       if (se.length)
-        hits.push({ name: defender.name, stab: se.some((m) => own.has(typeOf(m).name)) });
+        hits.push({
+          name: defender.name,
+          stab: se.some((m) => own.has(typeOf(m).name)),
+          previewed: !!preview && se.includes(preview),
+          added: !!preview && se.every((m) => m === preview),
+        });
     }
     hits.sort((a, b) => Number(!!b.stab) - Number(!!a.stab));
 

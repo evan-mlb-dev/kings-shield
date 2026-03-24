@@ -75,9 +75,6 @@ app-move-row.known {
 .known-slot {
   display: flex;
   flex-shrink: 0;
-  justify-content: flex-end;
-  width: 64px;
-  margin-right: 8px;
 }
 
 .known-badge {
@@ -96,8 +93,8 @@ app-move-row.known {
 
 .note {
   flex-shrink: 0;
-  width: 112px;
-  margin-right: 14px;
+  width: 88px;
+  margin-right: 8px;
   overflow: hidden;
   font-size: 0.62rem;
   text-align: right;
@@ -110,11 +107,6 @@ app-move-row.known {
   .note,
   .known-word {
     display: none;
-  }
-
-  .known-slot {
-    width: auto;
-    margin-right: 0;
   }
 }
 
