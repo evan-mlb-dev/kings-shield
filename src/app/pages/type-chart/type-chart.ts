@@ -12,7 +12,7 @@ interface Cell {
 }
 
 interface TypeDetails {
-  /** 1 or 2 selected types (empty when nothing is selected) */
+  /** The selected types (empty when nothing is selected) */
   names: string[];
   offense: MatchupGroup[];
   defense: MatchupGroup[];
@@ -40,14 +40,20 @@ export class TypeChartPage {
   private db = inject(PokemonDb);
 
   /** Types in the official order ("???" left out) */
-  protected readonly types: PokemonType[] = TYPE_ORDER.map((name) =>
-    this.db.types.get(name),
-  ).filter((t): t is PokemonType => !!t);
+  protected readonly types = computed<PokemonType[]>(() => {
+    this.db.game(); // Each game has its own chart
+    return TYPE_ORDER.map((name) => this.db.types.get(name)).filter((t): t is PokemonType => !!t);
+  });
 
-  protected readonly rows: Row[] = this.types.map((attacker) => ({
-    attacker,
-    cells: this.types.map((defender) => toCell(attacker, defender.name)),
-  }));
+  protected readonly rows = computed<Row[]>(() =>
+    this.types().map((attacker) => ({
+      attacker,
+      cells: this.types().map((defender) => toCell(attacker, defender.name)),
+    })),
+  );
+
+  /** Elite Redux: an ability can add a third type */
+  protected readonly maxTypes = computed(() => (this.db.game() === 'elite-redux' ? 3 : 2));
 
   protected readonly hoveredRow = signal<number | null>(null);
   protected readonly hoveredCol = signal<number | null>(null);
@@ -56,53 +62,61 @@ export class TypeChartPage {
     const r = this.hoveredRow();
     const c = this.hoveredCol();
     if (r === null || c === null) return null;
-    const cell = this.rows[r].cells[c];
-    return `${this.rows[r].attacker.name} → ${cell.defender}: ×${formatMultiplier(cell.multiplier)}`;
+    const row = this.rows()[r];
+    const cell = row.cells[c];
+    return `${row.attacker.name} → ${cell.defender}: ×${formatMultiplier(cell.multiplier)}`;
   });
 
-  protected readonly selected = signal<string[]>([]);
+  private readonly picked = signal<string[]>([]);
+  /** The last types clicked, as many as the game allows */
+  protected readonly selected = computed(() => this.picked().slice(-this.maxTypes()));
 
   protected isSelected(name: string): boolean {
     return this.selected().includes(name);
   }
 
   protected select(name: string): void {
-    this.selected.update((current) =>
-      current.includes(name) ? current.filter((t) => t !== name) : [...current, name].slice(-2),
+    const current = this.selected();
+    this.picked.set(
+      current.includes(name) ? current.filter((t) => t !== name) : [...current, name],
     );
   }
 
   protected clearSelection(): void {
-    this.selected.set([]);
+    this.picked.set([]);
   }
 
-  private readonly scoreRange = computeScoreRange(this.types);
+  private readonly scoreRange = computed(() => computeScoreRange(this.types(), this.maxTypes()));
 
-  protected readonly tierLists: { title: string; tiers: { tier: string; types: string[] }[] }[] = [
-    { title: 'Offensive', tiers: buildTiers(this.types, (t) => rawOffense([t], this.types)) },
-    { title: 'Defensive', tiers: buildTiers(this.types, (t) => rawDefense([t], this.types)) },
-  ];
+  protected readonly tierLists = computed(() => {
+    const all = this.types();
+    return [
+      { title: 'Offensive', tiers: buildTiers(all, (t) => rawOffense([t], all)) },
+      { title: 'Defensive', tiers: buildTiers(all, (t) => rawDefense([t], all)) },
+    ];
+  });
 
   protected readonly typeScores = computed(() => {
     const types = this.selected()
       .map((n) => this.db.types.get(n))
       .filter((t): t is PokemonType => !!t);
     if (types.length === 0) return null;
-    const { def, off } = this.scoreRange;
+    const { def, off } = this.scoreRange();
+    const combos = this.maxTypes() === 3 ? 'set of 1 to 3 types' : 'single and dual type';
     const scale = (raw: number, r: { min: number; max: number }) =>
       Math.round(((raw - r.min) / (r.max - r.min)) * 100);
-    const defense = scale(rawDefense(types, this.types), def);
-    const offense = scale(rawOffense(types, this.types), off);
+    const defense = scale(rawDefense(types, this.types()), def);
+    const offense = scale(rawOffense(types, this.types()), off);
     return [
       {
         label: 'Defense',
         value: defense,
-        help: 'Immunities and resistances minus weaknesses, compared with every single and dual type (100 = best)',
+        help: `Immunities and resistances minus weaknesses, compared with every ${combos} (100 = best)`,
       },
       {
         label: 'Offense',
         value: offense,
-        help: 'Types hit super effectively (best of the two types) minus resisted / immune ones, compared with every type (100 = best)',
+        help: `Types hit super effectively (best of the selected types) minus resisted / immune ones, compared with every ${combos} (100 = best)`,
       },
     ];
   });
@@ -117,11 +131,20 @@ export class TypeChartPage {
     if (types.length === 0) return null;
 
     const list = (m: (t: PokemonType) => number, wanted: (x: number) => boolean) =>
-      this.types.filter((t) => wanted(m(t))).map((t) => t.name);
+      this.types()
+        .filter((t) => wanted(m(t)))
+        .map((t) => t.name);
     const attacking = (t: PokemonType) =>
       Math.max(...types.map((a) => a.effectivenessAgainst(t.name)));
     const defending = (t: PokemonType) =>
       types.reduce((m, d) => m * t.effectivenessAgainst(d.name), 1);
+    const triple = types.length === 3;
+    const group = (
+      label: string,
+      hint: string,
+      wanted: (x: number) => boolean,
+      tone: MatchupGroup['tone'],
+    ): MatchupGroup => ({ label, hint, types: list(defending, wanted), tone });
 
     return {
       names: types.map((t) => t.name),
@@ -141,7 +164,8 @@ export class TypeChartPage {
         { label: 'No effect on', hint: '×0', types: list(attacking, (x) => x === 0), tone: 'none' },
       ],
       defense: [
-        { label: 'Very weak to', hint: '×4', types: list(defending, (x) => x >= 4), tone: 'bad' },
+        ...(triple ? [group('Extremely weak to', '×8', (x) => x >= 8, 'bad')] : []),
+        group('Very weak to', '×4', (x) => x >= 4 && x < 8, 'bad'),
         {
           label: 'Weak to',
           hint: '×2',
@@ -154,12 +178,8 @@ export class TypeChartPage {
           types: list(defending, (x) => x > 0.25 && x < 1),
           tone: 'good',
         },
-        {
-          label: 'Strongly resists',
-          hint: '×¼',
-          types: list(defending, (x) => x > 0 && x <= 0.25),
-          tone: 'good',
-        },
+        group('Strongly resists', '×¼', (x) => x > 0.125 && x <= 0.25, 'good'),
+        ...(triple ? [group('Barely hurt by', '×⅛', (x) => x > 0 && x <= 0.125, 'good')] : []),
         { label: 'Immune to', hint: '×0', types: list(defending, (x) => x === 0), tone: 'good' },
       ],
     };
@@ -173,7 +193,7 @@ export class TypeChartPage {
   }
 
   protected cellTitle(row: Row, cell: Cell): string {
-    return `${row.attacker.name} → ${cell.defender}: ×${formatMultiplier(cell.multiplier)} · click: select ${row.attacker.name} (2 types = dual type)`;
+    return `${row.attacker.name} → ${cell.defender}: ×${formatMultiplier(cell.multiplier)} · click: select ${row.attacker.name} (up to ${this.maxTypes()} types)`;
   }
 }
 
@@ -252,20 +272,23 @@ function buildTiers(types: readonly PokemonType[], raw: (t: PokemonType) => numb
   });
 }
 
-function computeScoreRange(all: readonly PokemonType[]) {
+/** Worst and best scores of every set of types, up to this many */
+function computeScoreRange(all: readonly PokemonType[], maxTypes: number) {
   const def = { min: Infinity, max: -Infinity };
   const off = { min: Infinity, max: -Infinity };
-  for (let i = 0; i < all.length; i++) {
-    for (let j = i; j < all.length; j++) {
-      const combo = i === j ? [all[i]] : [all[i], all[j]];
-      const d = rawDefense(combo, all),
-        o = rawOffense(combo, all);
+  const visit = (combo: readonly PokemonType[], from: number) => {
+    if (combo.length) {
+      const d = rawDefense(combo, all);
+      const o = rawOffense(combo, all);
       def.min = Math.min(def.min, d);
       def.max = Math.max(def.max, d);
       off.min = Math.min(off.min, o);
       off.max = Math.max(off.max, o);
     }
-  }
+    if (combo.length === maxTypes) return;
+    for (let i = from; i < all.length; i++) visit([...combo, all[i]], i + 1);
+  };
+  visit([], 0);
   return { def, off };
 }
 
