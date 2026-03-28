@@ -82,14 +82,12 @@
           (mouseleave)="hovered.emit(null)"
           (dblclick)="toggleMove(learnable)"
         >
-          <span class="known-slot">
+          <span class="note">{{ learnable.note }}</span>
+          <span rowEnd class="known-slot">
             @if (slots().includes(learnable.move.id)) {
-              <span class="known-badge" title="Already known"
-                >✓<span class="known-word"> Known</span></span
-              >
+              <span class="known-badge" role="img" aria-label="Already known">✓</span>
             }
           </span>
-          <span class="note">{{ learnable.note }}</span>
         </app-move-row>
       } @empty {
         <li class="hint">

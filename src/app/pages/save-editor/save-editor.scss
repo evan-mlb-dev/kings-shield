@@ -378,7 +378,7 @@ app-move-learner {
 
 .tabs-row.with-filters {
   display: grid;
-  grid-template-columns: minmax(260px, 380px) minmax(0, 560px);
+  grid-template-columns: minmax(260px, 400px) minmax(0, 560px);
   gap: 24px;
   align-items: end;
   justify-items: start;
@@ -520,7 +520,7 @@ app-move-learner {
 
 .details {
   display: grid;
-  grid-template-columns: max-content minmax(240px, 340px);
+  grid-template-columns: max-content minmax(240px, 420px);
   gap: 40px;
   align-items: start;
   justify-content: start;
