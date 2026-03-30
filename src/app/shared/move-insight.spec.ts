@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { PokemonDb } from '../models/pokemon/pokemon-db';
 import { Pokemon } from '../services/pokemon.models';
 import type { GameId, ParsedPokemon, Stats } from '../services/save-file-parser';
-import { moveInsight } from './move-insight';
+import { type MoveInsight, moveInsight } from './move-insight';
 
 const MAX: Stats = { hp: 31, atk: 31, def: 31, spe: 31, spa: 31, spd: 31 };
 
@@ -38,7 +38,7 @@ describe('moveInsight', () => {
       const use = await user('elite-redux', 'Tauros', { hiddenPower: 16 });
       expect(use('Hidden Power').type.name).toBe('Dragon');
       expect(use('Secret Power').type.name).toBe('Dragon');
-      expect(use('Hidden Power').notes).toHaveLength(1);
+      expect(use('Hidden Power').notes).toContain('Dragon type for this Pokémon');
       expect(use('Return').type.name).toBe('Normal');
     });
 
@@ -116,7 +116,7 @@ describe('moveInsight', () => {
         const use = await withAbility(game, 'Iron Fist');
         expect(use('Fire Punch')).toMatchObject({
           multiplier: 1.3,
-          boosts: [{ ability: 'Iron Fist', text: '×1.3' }],
+          boosts: [{ source: 'Iron Fist', text: '×1.3' }],
         });
         expect(use('Flamethrower').boosts).toEqual([]);
       }
@@ -141,15 +141,17 @@ describe('moveInsight', () => {
       const redux = await withAbility('elite-redux', 'Refrigerate');
       expect(redux('Body Slam')).toMatchObject({ type: { name: 'Ice' }, multiplier: 1.5 });
       // Already Ice: the ability still brings the same-type bonus
-      expect(redux('Ice Beam').boosts).toEqual([{ ability: 'Refrigerate', text: 'STAB (×1.5)' }]);
+      expect(redux('Ice Beam').boosts).toEqual([{ source: 'Refrigerate', text: 'STAB (×1.5)' }]);
       expect(redux('Hidden Power').boosts).toEqual([]);
     });
 
     it('looks at the power of the move, when it has one', async () => {
-      const use = await withAbility('radical-red', 'Technician');
-      expect(use('Quick Attack').multiplier).toBe(1.5);
-      expect(use('Earthquake').boosts).toEqual([]);
-      expect(use('Seismic Toss').boosts).toEqual([]);
+      for (const game of ['radical-red', 'unbound', 'elite-redux', 'renegade-platinum'] as const) {
+        const use = await withAbility(game, 'Technician');
+        expect(use('Quick Attack').multiplier).toBe(1.5);
+        expect(use('Earthquake').boosts).toEqual([]);
+        expect(use('Seismic Toss').boosts).toEqual([]);
+      }
     });
 
     it('counts the abilities another one combines', async () => {
@@ -161,9 +163,71 @@ describe('moveInsight', () => {
       const boosts = async (level: number) =>
         (await user('elite-redux', 'Toxtricity', { level, innateLevels: [10, 17, 24] }))(
           'Boomburst',
-        ).boosts.map((b) => b.ability);
+        ).boosts.map((b) => b.source);
       expect(await boosts(5)).not.toContain('Punk Rock');
       expect(await boosts(50)).toContain('Punk Rock');
+    });
+  });
+
+  describe('held items that boost moves', () => {
+    const holding = async (game: GameId, species: string, item: string) => {
+      await db.useGame(game);
+      return user(game, species, { heldItem: named(db.items, item) });
+    };
+    const boost = (insight: MoveInsight, item: string) =>
+      insight.boosts.find((b) => b.source === item)?.text;
+
+    it('follows the values of each game', async () => {
+      for (const [game, text] of [
+        ['radical-red', '×1.2'],
+        ['unbound', '×1.2'],
+        ['renegade-platinum', '×1.2'],
+        ['elite-redux', '×1.3'],
+      ] as const) {
+        const use = await holding(game, 'Luxray', 'Magnet');
+        expect(boost(use('Thunderbolt'), 'Magnet')).toBe(text);
+        expect(boost(use('Crunch'), 'Magnet')).toBeUndefined();
+        expect(boost(use('Thunder Wave'), 'Magnet')).toBeUndefined();
+      }
+    });
+
+    it('knows an item for every type, whatever the spelling of the game', async () => {
+      const count = async (game: GameId) => {
+        await db.useGame(game);
+        const always = [...db.items.values()].flatMap((i) => i.rules).filter((r) => !r.when);
+        return new Set(always.filter((r) => !r.species).flatMap((r) => r.types ?? [])).size;
+      };
+      expect(await count('radical-red')).toBe(18);
+      expect(await count('unbound')).toBe(18);
+      expect(await count('elite-redux')).toBe(18);
+      expect(await count('renegade-platinum')).toBe(17);
+    });
+
+    it('multiplies with the abilities', async () => {
+      const use = await holding('elite-redux', 'Luxray', 'Magnet');
+      // Short Circuit ×1.2 and Magnet ×1.3
+      expect(use('Thunderbolt').multiplier).toBe(1.56);
+    });
+
+    it('looks at the category, and at the holder', async () => {
+      const band = await holding('radical-red', 'Tauros', 'Choice Band');
+      expect(boost(band('Earthquake'), 'Choice Band')).toBe('×1.5');
+      expect(boost(band('Surf'), 'Choice Band')).toBeUndefined();
+      const club = await holding('elite-redux', 'Cubone', 'Thick Club');
+      expect(boost(club('Bone Club'), 'Thick Club')).toBe('×2');
+      const other = await holding('elite-redux', 'Tauros', 'Thick Club');
+      expect(boost(other('Earthquake'), 'Thick Club')).toBeUndefined();
+    });
+
+    it('does not count what happens once or not always', async () => {
+      const gem = (await holding('elite-redux', 'Tauros', 'Normal Gem'))('Return');
+      expect(boost(gem, 'Normal Gem')).toBe('×1.5 once');
+      expect(gem.multiplier).toBe(1);
+    });
+
+    it('leaves moves alone when the item only changes Speed', async () => {
+      const scarf = await holding('radical-red', 'Tauros', 'Choice Scarf');
+      expect(boost(scarf('Earthquake'), 'Choice Scarf')).toBeUndefined();
     });
   });
 });

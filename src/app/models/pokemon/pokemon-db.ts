@@ -28,6 +28,7 @@ import typesJson from '../../data/types.json';
 import weightsJson from '../../data/weights.json';
 import { abilitiesByName, abilityParts } from '../../shared/ability-parts';
 import type { GrowthRate } from '../../shared/experience';
+import { itemRules } from '../../shared/item-rules';
 import { FIXED_TYPE, type MoveRule, officialRules } from '../../shared/move-rules';
 import type { ShinyTierName } from '../../shared/shiny-tiers';
 import { metLocationName, metLocationNickname } from '../../shared/met-locations';
@@ -273,7 +274,7 @@ export class PokemonDb implements PokemonLookup {
     }
     this.items.clear();
     for (const i of data.items)
-      this.items.set(i.id, new Item(i.id, i.name, i.description, i.pocket));
+      this.items.set(i.id, new Item(i.id, i.name, i.description, i.pocket, itemRules(i.name, game)));
 
     this.shinyTiers.clear();
     for (const [id, tiers] of Object.entries(data.shinyTiers ?? {})) {

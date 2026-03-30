@@ -4,7 +4,7 @@ import type { MoveCategory } from '../services/pokemon.models';
 export type MoveFlag = string;
 
 /**
- * What an ability does to some moves of its owner. The first fields say which moves, the last ones
+ * What an ability or a held item does to some moves of a Pokémon. The first fields say which moves, the last ones
  * what happens to them.
  */
 export interface MoveRule {
@@ -25,6 +25,10 @@ export interface MoveRule {
   own?: boolean;
   /** This move only */
   move?: string;
+  /** These Pokémon only, with their other forms ("Marowak" is also "Marowak Alolan") */
+  species?: readonly string[];
+  /** …or without them */
+  exactSpecies?: boolean;
 
   /** Not always: "at full HP" */
   when?: string;
@@ -42,6 +46,8 @@ export interface MoveRule {
 
 /** A move as the rules see it */
 export interface RuledMove {
+  /** Species of the user */
+  user: string;
   name: string;
   type: string;
   category: MoveCategory;
@@ -63,7 +69,11 @@ export function ruleApplies(rule: MoveRule, move: RuledMove): boolean {
     (!rule.priority || move.priority > 0) &&
     (!rule.converted || move.converted) &&
     (!rule.own || move.own) &&
-    (!rule.move || rule.move === move.name)
+    (!rule.move || rule.move === move.name) &&
+    (!rule.species ||
+      rule.species.some(
+        (s) => move.user === s || (!rule.exactSpecies && move.user.startsWith(`${s} `)),
+      ))
   );
 }
 
