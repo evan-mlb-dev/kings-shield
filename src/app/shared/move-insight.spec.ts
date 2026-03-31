@@ -230,4 +230,54 @@ describe('moveInsight', () => {
       expect(boost(scarf('Earthquake'), 'Choice Scarf')).toBeUndefined();
     });
   });
+
+  describe('power with the boosts and the hits', () => {
+    it('applies the boosts to the power', async () => {
+      const use = await user('radical-red', 'Luxray', {
+        heldItem: named(db.items, 'Magnet'),
+      });
+      expect(use('Thunderbolt')).toMatchObject({ power: 108, hits: '', total: 108 });
+      expect(use('Crunch')).toMatchObject({ power: 80, total: 80 });
+      expect(use('Thunder Wave')).toMatchObject({ power: null, total: null });
+    });
+
+    it('counts the moves that hit several times', async () => {
+      for (const game of ['radical-red', 'unbound', 'elite-redux', 'renegade-platinum'] as const) {
+        await db.useGame(game);
+        const use = await user(game, 'Magikarp');
+        const each = use('Double Kick').power!;
+        expect(use('Double Kick')).toMatchObject({ hits: '×2', total: each * 2 });
+        const seeds = use('Bullet Seed');
+        expect(seeds).toMatchObject({ hits: '×2-5', total: seeds.power! * 3 });
+        const kicks = use('Triple Kick');
+        expect(kicks).toMatchObject({ hits: '×6', total: kicks.power! * 6 });
+        expect(use('Tackle').hits).toBe('');
+      }
+    });
+
+    it('counts the abilities that hit again', async () => {
+      const bond = named(db.abilities, 'Parental Bond');
+      const [speciesId] = [...db.species].find(([, x]) => x.abilityIds[1] === bond)!;
+      const use = await user('radical-red', 'Kangaskhan', { speciesId });
+      const slam = use('Body Slam');
+      expect(slam.hits).toBe('×1.25');
+      expect(slam.total).toBe(Math.round(slam.power! * 1.25));
+      // Already several hits, two turns, or a set damage
+      expect(use('Double Kick').hits).toBe('×2');
+      expect(use('Fly').hits).toBe('');
+      expect(use('Seismic Toss').hits).toBe('');
+      expect(use('Growl').hits).toBe('');
+    });
+
+    it('hits once per head with Multi-Headed', async () => {
+      expect((await user('elite-redux', 'Doduo'))('Return').hits).toBe('×1.25');
+      expect((await user('elite-redux', 'Dodrio'))('Return').hits).toBe('×1.35');
+    });
+
+    it('always gets 5 hits with Skill Link', async () => {
+      const use = await user('radical-red', 'Cloyster', { abilitySlot: 1 });
+      expect(use('Icicle Spear')).toMatchObject({ hits: '×5' });
+      expect(use('Surging Strikes').hits).toBe('×3');
+    });
+  });
 });

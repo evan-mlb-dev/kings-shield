@@ -5,7 +5,7 @@
 // Radical Red's data gives the sprites, item icons and item descriptions both games share.
 // Which species are forms of another, and the bag pocket of each item, come from the game's
 // configuration: https://github.com/mattfleu99/er-config
-// move-rules.json says which moves abilities boost (punches, bites…): worked out by hand from the
+// move-rules.json says which moves abilities boost (punches, bites…) and which hit several times: worked out by hand from the
 // source code of the game, https://github.com/uepoch/eliteredux-source (commit 800646c).
 // Sprites only Elite Redux has are saved in public/images/pokemon/elite-redux/.
 
@@ -158,6 +158,8 @@ const moves = er.moves
       ...(m.prio ? { priority: m.prio } : {}),
       ...(m.usesHpType ? { hiddenPower: true } : {}),
       ...(moveRules.moves[m.id] ? { flags: moveRules.moves[m.id] } : {}),
+      ...(moveRules.hits[m.id] ? { hits: moveRules.hits[m.id] } : {}),
+      ...(moveRules.single.includes(m.id) ? { single: true } : {}),
     };
   });
 
@@ -323,6 +325,9 @@ for (const block of blocks(await (await get(`${CONFIG}SpeciesList.textproto`)).t
   if (/^ {2}(mega|primal|battle_form) \{/m.test(block))
     battleOnly.add(/^ {2}id: (\w+)/m.exec(block)?.[1]);
   const id = speciesId.get(/^ {2}id: (\w+)/m.exec(block)?.[1]);
+  // Multi-Headed: one hit per head
+  const heads = /^ {2}heads: (\d)/m.exec(block)?.[1];
+  if (heads && species[id]) species[id].heads = Number(heads);
   ['rare', 'legendary'].forEach((tier) => {
     const palette = new RegExp(`^ {4}${tier}: "(.*)"`, 'm').exec(block)?.[1];
     if (!palette || !species[id]) return;

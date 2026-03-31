@@ -1,3 +1,4 @@
+import type { MoveHits } from './move-hits';
 import type { MoveCategory } from '../services/pokemon.models';
 
 /** Categories of moves that abilities look at */
@@ -29,6 +30,8 @@ export interface MoveRule {
   species?: readonly string[];
   /** …or without them */
   exactSpecies?: boolean;
+  /** Elite Redux: Pokémon with this many heads */
+  heads?: number;
 
   /** Not always: "at full HP" */
   when?: string;
@@ -40,6 +43,12 @@ export interface MoveRule {
   becomes?: string;
   /** Categories the moves also count as */
   adds?: readonly MoveFlag[];
+  /** Hits again: power of all the hits together (1.25: a 2nd hit at 25%) */
+  extraHits?: number;
+  /** Hits of the moves that hit 2 to 5 times */
+  strikes?: MoveHits;
+  /** Hits only once, at this power */
+  single?: number;
   /** Any other effect, in words */
   text?: string;
 }
@@ -48,6 +57,7 @@ export interface MoveRule {
 export interface RuledMove {
   /** Species of the user */
   user: string;
+  heads: number;
   name: string;
   type: string;
   category: MoveCategory;
@@ -70,6 +80,7 @@ export function ruleApplies(rule: MoveRule, move: RuledMove): boolean {
     (!rule.converted || move.converted) &&
     (!rule.own || move.own) &&
     (!rule.move || rule.move === move.name) &&
+    (!rule.heads || rule.heads === move.heads) &&
     (!rule.species ||
       rule.species.some(
         (s) => move.user === s || (!rule.exactSpecies && move.user.startsWith(`${s} `)),
@@ -98,7 +109,7 @@ const EVERYWHERE: Readonly<Record<string, readonly MoveRule[]>> = {
   Technician: [{ maxPower: 60, x: 1.5 }],
   Reckless: [{ flags: ['reckless'], x: 1.2 }],
   Adaptability: [{ own: true, text: 'STAB ×2 instead of ×1.5' }],
-  'Skill Link': [{ flags: ['multiHit'], text: 'always hits 5 times' }],
+  'Skill Link': [{ flags: ['multiHit'], strikes: 5, text: 'always hits 5 times' }],
 };
 
 const PLATINUM: typeof EVERYWHERE = {
@@ -137,7 +148,8 @@ const FIRE_RED: typeof EVERYWHERE = {
     { flags: ['sound'], becomes: 'Water' },
     { flags: ['sound'], x: 1.2 },
   ],
-  'ORAORAORAORA!': [{ flags: ['punch'], text: 'hits twice, the 2nd time at 50%' }],
+  'Parental Bond': [{ extraHits: 1.25, text: 'hits twice, the 2nd time at 25%' }],
+  'ORAORAORAORA!': [{ flags: ['punch'], extraHits: 1.5, text: 'hits twice, the 2nd time at 50%' }],
   Prankster: [{ category: 'status', text: '+1 priority' }],
   Triage: [{ flags: ['heal'], text: '+3 priority' }],
   'Gale Wings': [{ types: ['Flying'], text: '+1 priority', when: FULL_HP }],

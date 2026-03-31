@@ -899,7 +899,7 @@ export class SaveEditorPage {
     // Sorted again: some powers depend on the Pokémon
     const user = this.moveUser();
     const power = (l: LearnableMove) =>
-      (user ? moveInsight(l.move, user).power : l.move.power) ?? 0;
+      (user ? moveInsight(l.move, user).total : l.move.power) ?? 0;
     return moves.sort((a, b) => Number(b.available) - Number(a.available) || power(b) - power(a));
   });
 

@@ -177,7 +177,8 @@
               >
             }
             <span class="move-power" [title]="'Power'"
-              >{{ use.approximate ? '~' : '' }}{{ use.power ?? '—' }}</span
+              >{{ use.approximate ? '~' : '' }}{{ use.power ?? '—'
+              }}{{ use.hits ? ' ' + use.hits : '' }}</span
             >
           </li>
         }
