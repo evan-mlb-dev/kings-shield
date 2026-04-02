@@ -101,6 +101,11 @@ export function moveInsight(move: Move, mon: Pokemon): MoveInsight {
   };
 }
 
+/** Radical Red writes a power of 1 when there is none */
+function dealsFixedDamage(move: { name: string; power: number | null }): boolean {
+  return FIXED_DAMAGE.has(move.name) && (move.power ?? 0) <= 1;
+}
+
 function hitsDetail(hits: MoveHits): string {
   if (hits === 'rising') return ': 3 hits, the 2nd twice and the 3rd three times as strong';
   if (hits === '2-5') return ' on average: 2 to 5 hits';
@@ -117,7 +122,7 @@ function effectsOn(
   hasStab: boolean,
   traits: MoveTraits,
 ): MoveRule[] {
-  const damages = move.category !== 'status' && !FIXED_DAMAGE.has(move.name);
+  const damages = move.category !== 'status' && !dealsFixedDamage(move);
   return rules
     .filter((rule) => {
       if (!ruleApplies(rule, move)) return false;

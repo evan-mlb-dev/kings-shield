@@ -109,6 +109,9 @@ const EVERYWHERE: Readonly<Record<string, readonly MoveRule[]>> = {
   Technician: [{ maxPower: 60, x: 1.5 }],
   Reckless: [{ flags: ['reckless'], x: 1.2 }],
   Adaptability: [{ own: true, text: 'STAB ×2 instead of ×1.5' }],
+  'Huge Power': [{ category: 'physical', x: 2 }],
+  'Pure Power': [{ category: 'physical', x: 2 }],
+  Hustle: [{ category: 'physical', x: 1.5 }],
   'Skill Link': [{ flags: ['multiHit'], strikes: 5, text: 'always hits 5 times' }],
 };
 
@@ -122,6 +125,7 @@ const PLATINUM: typeof EVERYWHERE = {
 const FIRE_RED: typeof EVERYWHERE = {
   ...EVERYWHERE,
   'Iron Fist': [{ flags: ['punch'], x: 1.3 }],
+  'Gorilla Tactics': [{ category: 'physical', x: 1.5 }],
   Striker: [{ flags: ['kick'], x: 1.3 }],
   'Tough Claws': [{ flags: ['contact'], x: 1.3 }],
   'Strong Jaw': [{ flags: ['bite'], x: 1.5 }],
@@ -172,7 +176,10 @@ export const FIXED_TYPE: ReadonlySet<string> = new Set([
   ...['Techno Blast', 'Terrain Pulse', 'Weather Ball'],
 ]);
 
-/** Moves that take a set amount of HP: nothing makes them stronger */
+/**
+ * Moves that take a set amount of HP: nothing makes them stronger. Elite Redux gives some of them
+ * a power: they are like any other move there.
+ */
 export const FIXED_DAMAGE: ReadonlySet<string> = new Set([
   ...['Seismic Toss', 'Night Shade', 'Sonic Boom', 'Sonicboom', 'Dragon Rage', 'Psywave'],
   ...['Super Fang', "Nature's Madness", 'Ruination', 'Final Gambit', 'Endeavor', 'Counter'],

@@ -154,6 +154,21 @@ describe('moveInsight', () => {
       }
     });
 
+    it('counts the abilities that raise an attacking stat', async () => {
+      for (const game of ['radical-red', 'unbound', 'elite-redux', 'renegade-platinum'] as const) {
+        await db.useGame(game);
+        const power = [...db.abilities.values()].find((x) => x.name.startsWith('Huge Power'))!;
+        expect(power.rules).toContainEqual({ category: 'physical', x: 2 });
+      }
+    });
+
+    it('boosts the moves Elite Redux gives a power instead of a set damage', async () => {
+      const redux = await withAbility('elite-redux', 'Technician');
+      expect(redux('Psywave').multiplier).toBe(1.5);
+      const red = await withAbility('radical-red', 'Technician');
+      expect(red('Psywave').boosts).toEqual([]);
+    });
+
     it('counts the abilities another one combines', async () => {
       const use = await withAbility('elite-redux', 'Nika');
       expect(use('Fire Punch').multiplier).toBe(1.3);
