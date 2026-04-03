@@ -160,6 +160,8 @@ const moves = er.moves
       ...(moveRules.moves[m.id] ? { flags: moveRules.moves[m.id] } : {}),
       ...(moveRules.hits[m.id] ? { hits: moveRules.hits[m.id] } : {}),
       ...(moveRules.single.includes(m.id) ? { single: true } : {}),
+      ...(/^USE_HIGHEST/.test(er.splitT[m.split]) ? { bestAttack: true } : {}),
+      ...(m.flags.some((f) => er.flagsT[f] === 'Always Crits') ? { crits: true } : {}),
     };
   });
 

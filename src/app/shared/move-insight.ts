@@ -1,6 +1,6 @@
 import type { Move, MoveTraits, Pokemon, PokemonType } from '../services/pokemon.models';
 import { hiddenPowerStrength } from './hidden-power';
-import { type MoveHits, hitsFactor, hitsLabel } from './move-hits';
+import { type MoveHits, hitsFactor, hitsLabel, hitsRange } from './move-hits';
 import { FIXED_DAMAGE, type MoveRule, type RuledMove, ruleApplies } from './move-rules';
 import { TYPICAL_WEIGHT, battleWeight, weightPower, weightPowerSteps } from './weight-power';
 
@@ -18,6 +18,8 @@ export interface MoveInsight {
   power: number | null;
   /** "×2", "×2-5", "×1.25": what all the hits make of it (empty: a single hit) */
   hits: string;
+  /** Damage of one use, in hits: fewest and most */
+  hitRange: readonly [number, number];
   /** Power of all the hits together (their average when the number is random) */
   total: number | null;
   /** The power depends on the target: this one is against a typical one */
@@ -93,6 +95,7 @@ export function moveInsight(move: Move, mon: Pokemon): MoveInsight {
     type,
     power,
     hits: factor === 1 || !power ? '' : hits ? hitsLabel(hits) : `×${extraHits}`,
+    hitRange: hits ? hitsRange(hits) : [extraHits, extraHits],
     total,
     approximate: !!weight,
     notes,
@@ -102,7 +105,7 @@ export function moveInsight(move: Move, mon: Pokemon): MoveInsight {
 }
 
 /** Radical Red writes a power of 1 when there is none */
-function dealsFixedDamage(move: { name: string; power: number | null }): boolean {
+export function dealsFixedDamage(move: { name: string; power: number | null }): boolean {
   return FIXED_DAMAGE.has(move.name) && (move.power ?? 0) <= 1;
 }
 

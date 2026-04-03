@@ -518,6 +518,13 @@
                   <button type="button" class="link-button" (click)="tab.set('moves')">
                     Change moves →
                   </button>
+                  @if (moveUser(); as mon) {
+                    <app-move-damage-panel
+                      [moves]="slotMoves()"
+                      [mon]="mon"
+                      [averageDefense]="averageDefense()"
+                    />
+                  }
                 </aside>
               </div>
             }

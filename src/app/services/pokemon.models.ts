@@ -1,3 +1,4 @@
+import { computeStats } from '../shared/battle-stats';
 import type { AbilityPart } from '../shared/ability-parts';
 import type { SpriteTint } from '../shared/individual-colors';
 import { randomizedAbilityIds } from '../shared/ability-randomizer';
@@ -115,6 +116,10 @@ export interface MoveTraits {
   hits?: MoveHits;
   /** No ability makes it hit again */
   single?: boolean;
+  /** Physical or special, whichever is better for its user */
+  bestAttack?: boolean;
+  /** Always a critical hit */
+  crits?: boolean;
 }
 
 export class Move {
@@ -238,6 +243,17 @@ export class Pokemon {
     Object.freeze(this);
   }
 
+  /** Its stats in battle; null when the species or the level is unknown */
+  get stats(): Stats | null {
+    if (!this.baseStats || !this.level) return null;
+    return computeStats(this.baseStats, this.ivs, this.evs, this.level, this.nature);
+  }
+
+  private prefersAttack(): boolean {
+    const stats = this.stats;
+    return !!stats && stats.atk > stats.spa;
+  }
+
   /** Multiplier of the damage it takes from moves of a type */
   damageTakenFrom(attacker: PokemonType): number {
     const byTypes = this.battleTypes.reduce((m, t) => m * attacker.effectivenessAgainst(t.name), 1);
@@ -251,7 +267,7 @@ export class Pokemon {
       heads: this.heads,
       name: move.name,
       type: move.type.name,
-      category: move.category,
+      category: move.traits.bestAttack && this.prefersAttack() ? 'physical' : move.category,
       power: move.traits.byWeight ? null : move.power,
       priority: move.priority,
       flags: new Set(move.traits.flags),

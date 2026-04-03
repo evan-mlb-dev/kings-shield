@@ -49,3 +49,11 @@ const SINGLE = new Set(
 export function neverHitsAgain(move: string): boolean {
   return SINGLE.has(key(move));
 }
+
+/** Fewest and most hits of one use, counted in hits of the first one's strength */
+export function hitsRange(hits: MoveHits): [number, number] {
+  if (hits === '2-5') return [2, 5];
+  if (hits === '4-5') return [4, 5];
+  const factor = hitsFactor(hits);
+  return [factor, factor];
+}
