@@ -4,6 +4,32 @@ All notable changes to King's Shield. Versions follow [Semantic Versioning](http
 **major** for breaking changes (old saves or runs no longer read), **minor** for new features,
 **patch** for fixes.
 
+## [1.4.1] - 2026-04-05
+
+### Added
+
+- Pokémon Renegade Platinum saves: read and edited, with the game's own species, moves, learnsets
+  and evolutions.
+- Moves take the abilities and the held item into account: a badge shows the multiplier (Technician,
+  Iron Fist, Magnet, Choice Band, Thick Club…), and the power shown includes it.
+- Moves that hit several times show it next to their power (×2, ×2-5, ×1.25 for an ability that hits
+  again), and the Save Editor sorts the moves by their total power.
+- Save Editor: the Details tab shows the flat damage of each move, in HP, against an average Pokémon
+  at the level cap.
+- Move powers above 120 go from gold to fire red, with flames.
+- Save Editor: the coverage updates live with the hovered move.
+- Save Editor: the description of each item shows in the item dropdown.
+- Type Chart: up to three types with an Elite Redux save.
+- Hidden Power and Secret Power show their real type for each Pokémon.
+- Heavy Slam and Heat Crash show their power from the weight of the Pokémon.
+- Elite Redux: combined abilities also describe the abilities they combine.
+
+### Fixed
+
+- Elite Redux evolutions that pointed to unrelated Pokémon.
+- Moves already known show a small check, and the columns of the move lists line up.
+- Elite Redux: moves such as Sonic Boom or Sheer Cold, which have a power there, get their boosts.
+
 ## [1.4.0] - 2026-03-11
 
 ### Added
@@ -117,6 +143,7 @@ First public release.
   history and fainted box.
 - Deployment on GitHub Pages.
 
+[1.4.1]: https://github.com/evan-mlb-dev/kings-shield/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/evan-mlb-dev/kings-shield/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/evan-mlb-dev/kings-shield/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/evan-mlb-dev/kings-shield/compare/v1.1.0...v1.2.0
