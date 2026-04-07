@@ -10,7 +10,7 @@ import { typeColor } from '../../shared/type-colors';
   imports: [TypeIcon],
   template: `
     @if (rows().length) {
-      <h3>Flat Damage</h3>
+      <h3>Estimated Damage</h3>
       <ul>
         @for (row of rows(); track $index) {
           <li [title]="row.detail" [style.--type-color]="row.color">
@@ -26,6 +26,7 @@ import { typeColor } from '../../shared/type-colors';
           </li>
         }
       </ul>
+      <p>Against an average Pokémon at level {{ levelCap() }}, neutral hit.</p>
     }
   `,
   styles: `
@@ -42,7 +43,8 @@ import { typeColor } from '../../shared/type-colors';
 
     .stat,
     .reason,
-    small {
+    small,
+    p {
       font-size: 0.68rem;
       color: rgb(255 255 255 / 60%);
     }
@@ -100,6 +102,11 @@ import { typeColor } from '../../shared/type-colors';
       }
     }
 
+    p {
+      margin-top: 8px;
+      line-height: 1.4;
+    }
+
     @media (prefers-reduced-motion: reduce) {
       .bar span {
         transition: none;
@@ -111,6 +118,7 @@ export class MoveDamagePanel {
   readonly moves = input.required<readonly (Move | null)[]>();
   readonly mon = input.required<Pokemon>();
 
+  readonly levelCap = input.required<number>();
   /** Average Def / Sp. Def at the level cap */
   readonly averageDefense = input.required<number>();
 
