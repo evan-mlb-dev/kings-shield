@@ -99,6 +99,9 @@ export class Nature {
 
 export type MoveCategory = 'physical' | 'special' | 'status';
 
+/** What the moves are filtered by: a category, or those that go first */
+export type MoveKind = MoveCategory | 'priority';
+
 /** A move (attack). Immutable once created. */
 export type MoveSpread = 'all' | 'foes';
 

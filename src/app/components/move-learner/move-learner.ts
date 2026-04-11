@@ -1,8 +1,9 @@
 import { CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
 import { Component, computed, inject, input, model, output } from '@angular/core';
 import { PokemonDb } from '../../models/pokemon/pokemon-db';
-import type { Move, MoveCategory, Pokemon } from '../../services/pokemon.models';
+import type { Move, MoveKind, Pokemon } from '../../services/pokemon.models';
 import { LearnableMove } from '../../shared/learnset';
+import { moveInsight } from '../../shared/move-insight';
 import { MoveRow } from '../move-row/move-row';
 
 /** What is dragged: a learnable move, or a move slot */
@@ -35,16 +36,22 @@ export class MoveLearner {
   );
 
   readonly typeFilter = input<string | null>(null);
-  readonly categoryFilter = input<MoveCategory | null>(null);
+  readonly categoryFilter = input<MoveKind | null>(null);
 
   protected readonly visible = computed(() =>
     this.learnables().filter(
       (l) =>
         (!this.typeFilter() ||
           (this.mon()?.moveType(l.move) ?? l.move.type).name === this.typeFilter()) &&
-        (!this.categoryFilter() || l.move.category === this.categoryFilter()),
+        this.ofKind(l.move, this.categoryFilter()),
     ),
   );
+
+  private ofKind(move: Move, kind: MoveKind | null): boolean {
+    if (kind !== 'priority') return !kind || move.category === kind;
+    const mon = this.mon();
+    return (mon ? moveInsight(move, mon).priority : move.priority) > 0;
+  }
 
   protected placeMove(moveId: number, slot: number): void {
     if (!this.allowed().has(moveId)) return;

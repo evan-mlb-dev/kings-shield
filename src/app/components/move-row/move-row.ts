@@ -23,8 +23,10 @@ import { typeColor } from '../../shared/type-colors';
           >{{ boost.text }}</span
         >
       }
-      <span class="spread-slot">
-        @if (move.spread; as spread) {
+      <span class="reach-slot">
+        @if (priority() > 0) {
+          <span class="priority-badge" [title]="'Priority +' + priority()">+{{ priority() }}</span>
+        } @else if (move.spread; as spread) {
           <svg
             class="spread"
             [class.all]="spread === 'all'"
@@ -71,7 +73,7 @@ import { typeColor } from '../../shared/type-colors';
         <div
           class="move-tooltip"
           role="tooltip"
-          [class.with-priority]="!!move.priority"
+          [class.with-priority]="!!priority()"
           [style.--move-color]="color()"
         >
           <div class="tooltip-head">
@@ -96,10 +98,10 @@ import { typeColor } from '../../shared/type-colors';
               <dt>Category</dt>
               <dd>{{ move.category }}</dd>
             </div>
-            @if (move.priority) {
-              <div class="priority" [class.negative]="move.priority < 0">
+            @if (priority(); as priority) {
+              <div class="priority" [class.negative]="priority < 0">
                 <dt>Priority</dt>
-                <dd>{{ move.priority > 0 ? '+' : '' }}{{ move.priority }}</dd>
+                <dd>{{ priority > 0 ? '+' : '' }}{{ priority }}</dd>
               </div>
             }
           </dl>
@@ -163,10 +165,26 @@ import { typeColor } from '../../shared/type-colors';
       width: 32px;
     }
 
-    .spread-slot {
+    /* Priority or targets: no move has both. Always there, so that the rows line up */
+    .reach-slot {
       display: flex;
       flex-shrink: 0;
+      justify-content: center;
       width: 18px;
+    }
+
+    .priority-badge {
+      box-sizing: border-box;
+      /* Wider than its column: the gaps around take it, not the name */
+      flex-shrink: 0;
+      width: 24px;
+      padding: 1px 0;
+      font-size: 0.64rem;
+      font-weight: 700;
+      color: white;
+      text-align: center;
+      background: #12808f;
+      border-radius: 3px;
     }
 
     .spread {
@@ -265,7 +283,7 @@ import { typeColor } from '../../shared/type-colors';
       }
 
       .hits:empty,
-      .spread-slot:empty {
+      .reach-slot:not(:has(*)) {
         display: none;
       }
     }
@@ -519,6 +537,10 @@ export class MoveRow implements OnDestroy {
     if (insight) return insight.hits;
     return hitsOf(this.move());
   });
+  /** Above 0: goes first */
+  protected readonly priority = computed(
+    () => this.insight()?.priority ?? this.move()?.priority ?? 0,
+  );
   /** Badge of the moves an ability or the item boosts */
   protected readonly boost = computed(() => {
     const insight = this.insight();

@@ -33,6 +33,20 @@ describe('moveInsight', () => {
     return (move: string) => moveInsight(db.moves.get(named(db.moves, move))!, mon);
   }
 
+  describe('priority', () => {
+    it('is the one of the move in each game', async () => {
+      expect((await user('radical-red', 'Tauros'))('Quick Attack').priority).toBe(1);
+      expect((await user('elite-redux', 'Tauros'))('Quick Attack').priority).toBe(2);
+      expect((await user('unbound', 'Tauros'))('Trick Room').priority).toBe(-7);
+    });
+
+    it('counts Prankster, on status moves only', async () => {
+      const use = await user('unbound', 'Sableye', { hiddenAbility: true });
+      expect(use('Will-O-Wisp').priority).toBe(1);
+      expect(use('Shadow Claw').priority).toBe(0);
+    });
+  });
+
   describe('Hidden Power', () => {
     it('has the type stored in an Elite Redux save', async () => {
       const use = await user('elite-redux', 'Tauros', { hiddenPower: 16 });

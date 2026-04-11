@@ -24,6 +24,8 @@ export interface MoveInsight {
   total: number | null;
   /** The power depends on the target: this one is against a typical one */
   approximate: boolean;
+  /** Above 0: goes first. With the abilities that always raise it */
+  priority: number;
   /** Why the type or the power is not the one of the move */
   notes: string[];
   boosts: MoveBoost[];
@@ -62,6 +64,7 @@ export function moveInsight(move: Move, mon: Pokemon): MoveInsight {
   let multiplier = 1;
   let hits = move.traits.hits;
   let extraHits = 1;
+  let priority = move.priority;
   let single = 0;
   let stab = ruled.own;
   const item = mon.workingItem;
@@ -72,6 +75,7 @@ export function moveInsight(move: Move, mon: Pokemon): MoveInsight {
     for (const rule of effects) {
       if (rule.stab) stab = true;
       if (rule.when) continue;
+      priority += addedPriority(rule);
       multiplier *= rule.stab ? STAB : (rule.x ?? 1);
       if (rule.strikes && hits !== 5) hits = rule.strikes;
       if (rule.extraHits && extraHits === 1) extraHits = rule.extraHits;
@@ -98,6 +102,7 @@ export function moveInsight(move: Move, mon: Pokemon): MoveInsight {
     hitRange: hits ? hitsRange(hits) : [extraHits, extraHits],
     total,
     approximate: !!weight,
+    priority,
     notes,
     boosts,
     multiplier: round(multiplier, 2),
@@ -137,6 +142,11 @@ function effectsOn(
       return !!rule.text;
     })
     .sort((a, b) => Number(!!a.when) - Number(!!b.when));
+}
+
+/** Prankster, Triage…: "+1 priority" */
+function addedPriority(rule: MoveRule): number {
+  return Number(/^\+(\d) priority$/.exec(rule.text ?? '')?.[1] ?? 0);
 }
 
 function describe({ x, stab, text, when }: MoveRule): string {
