@@ -9,6 +9,9 @@ import { MoveRow } from '../move-row/move-row';
 /** What is dragged: a learnable move, or a move slot */
 type MoveDrag = { kind: 'learnable'; moveId: number } | { kind: 'slot'; slot: number };
 
+/** "U-turn" -> "uturn" */
+const plain = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '');
+
 @Component({
   selector: 'app-move-learner',
   imports: [CdkDropListGroup, CdkDropList, CdkDrag, MoveRow],
@@ -37,15 +40,19 @@ export class MoveLearner {
 
   readonly typeFilter = input<string | null>(null);
   readonly categoryFilter = input<MoveKind | null>(null);
+  /** Part of a move name */
+  readonly search = model('');
 
-  protected readonly visible = computed(() =>
-    this.learnables().filter(
+  protected readonly visible = computed(() => {
+    const query = plain(this.search());
+    return this.learnables().filter(
       (l) =>
         (!this.typeFilter() ||
           (this.mon()?.moveType(l.move) ?? l.move.type).name === this.typeFilter()) &&
-        this.ofKind(l.move, this.categoryFilter()),
-    ),
-  );
+        this.ofKind(l.move, this.categoryFilter()) &&
+        plain(l.move.name).includes(query),
+    );
+  });
 
   private ofKind(move: Move, kind: MoveKind | null): boolean {
     if (kind !== 'priority') return !kind || move.category === kind;

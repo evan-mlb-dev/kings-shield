@@ -49,9 +49,21 @@
   </div>
 
   <div class="column">
-    <h3 class="column-title">
-      Can learn <span class="count">{{ visible().length }}</span>
-    </h3>
+    <div class="column-head">
+      <h3 class="column-title">
+        Can learn <span class="count">{{ visible().length }}</span>
+      </h3>
+      <input
+        class="move-search"
+        type="search"
+        placeholder="Search a move…"
+        aria-label="Search a move"
+        autocomplete="off"
+        spellcheck="false"
+        [value]="search()"
+        (input)="search.set($any($event.target).value)"
+      />
+    </div>
 
     <ul
       class="list learnables"
