@@ -1,0 +1,196 @@
+<header class="head">
+  <h2>New run draft</h2>
+  <label class="name-field">
+    Trainer name
+    <input
+      class="text-input"
+      type="text"
+      autocomplete="off"
+      spellcheck="false"
+      [maxLength]="nameLength"
+      [value]="name()"
+      (input)="soulLink.setStarterName($any($event.target).value)"
+    />
+  </label>
+  @if (connected()) {
+    <button
+      type="button"
+      [class]="draft() ? 'ghost-button' : 'primary-button'"
+      [disabled]="!ready()"
+      (click)="start()"
+    >
+      {{ draft() ? 'New draft' : 'Start the draft' }}
+    </button>
+  }
+</header>
+
+@if (!draft()) {
+  <p class="hint">
+    Start an Elite Redux run: 12 random Pokémon, each player picks one in turn up to 4, then gets a
+    save with their team.
+  </p>
+} @else if (!ready()) {
+  @if (!error()) {
+    <p class="hint" role="status">Loading the Elite Redux data…</p>
+  }
+} @else {
+  @let teams = this.teams();
+  <div class="board">
+    @for (
+      side of [
+        { key: 'mine', label: name().trim() || 'You', mons: teams!.mine, active: myTurn() },
+        {
+          key: 'theirs',
+          label: partnerName(),
+          mons: teams!.theirs,
+          active: !done() && !myTurn(),
+        },
+      ];
+      track side.key
+    ) {
+      <section [class]="'team ' + side.key" [class.active]="side.active">
+        <h3>{{ side.label }}</h3>
+        <ol>
+          @for (slot of slots; track slot) {
+            @let mon = side.mons[slot];
+            <li [class.next]="side.active && slot === side.mons.length">
+              @if (mon) {
+                <app-pokemon-sprite [speciesId]="mon.id" [name]="mon.name" />
+                <span>{{ mon.name }}</span>
+              }
+            </li>
+          }
+        </ol>
+      </section>
+    }
+
+    <div class="center">
+      <p
+        class="turn"
+        [class.mine]="myTurn()"
+        [class.theirs]="connected() && !done() && !myTurn()"
+        role="status"
+      >
+        @if (done()) {
+          Both teams are ready
+        } @else if (!connected()) {
+          Waiting for {{ partnerName() }} to come back
+        } @else if (myTurn()) {
+          Your turn to pick
+        } @else {
+          {{ partnerName() }} is picking
+        }
+      </p>
+      <ul class="offers">
+        @for (offer of offers(); track offer.index) {
+          <li>
+            <button
+              type="button"
+              [class]="'offer ' + (offer.owner ?? '')"
+              [class.selected]="selected() === offer.index"
+              [disabled]="!!offer.owner"
+              [attr.aria-pressed]="selected() === offer.index"
+              (click)="select(offer.index)"
+              (mouseenter)="hovered.set(offer.index)"
+              (mouseleave)="hovered.set(null)"
+              (focus)="hovered.set(offer.index)"
+              (blur)="hovered.set(null)"
+            >
+              <app-pokemon-sprite [speciesId]="offer.id" [name]="offer.name" />
+              <span class="offer-name">{{ offer.name }}</span>
+              <span class="offer-types">
+                @for (type of offer.types; track type) {
+                  <app-type-icon [name]="type" variant="square" />
+                }
+                <span class="total" title="Base stat total">{{ offer.total }}</span>
+              </span>
+            </button>
+          </li>
+        }
+      </ul>
+      @if (!done()) {
+        <button
+          type="button"
+          class="primary-button pick"
+          [disabled]="!myTurn() || !selectedOffer()"
+          (click)="pick()"
+        >
+          {{ selectedOffer() ? 'Pick ' + selectedOffer()!.name : 'Select a Pokémon' }}
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (!done()) {
+    <div class="detail">
+      @if (detail(); as mon) {
+        <dl class="stats">
+          @for (stat of stats; track stat[0]) {
+            <div>
+              <dt>{{ stat[1] }}</dt>
+              <dd>
+                <span class="bar" [style.width.%]="(mon.baseStats[stat[0]] / 200) * 100"></span>
+                {{ mon.baseStats[stat[0]] }}
+              </dd>
+            </div>
+          }
+        </dl>
+        @for (
+          group of [
+            { label: 'Abilities', list: mon.abilities },
+            { label: 'Innates', list: mon.innates },
+          ];
+          track group.label
+        ) {
+          <section>
+            <h4>{{ group.label }}</h4>
+            @for (ability of group.list; track ability.id) {
+              <p>
+                <b>{{ ability.name }}</b> {{ ability.description }}
+              </p>
+            }
+          </section>
+        }
+      } @else {
+        <p class="hint">Point at a Pokémon to see its stats and abilities.</p>
+      }
+    </div>
+  } @else if (created()) {
+    <div class="finish">
+      <p>
+        Your team is loaded. Set its moves, natures and items in the Save Editor, then download the
+        save.
+      </p>
+      <a class="primary-button" routerLink="/save-editor">Build my team</a>
+      <button type="button" class="primary-button" [disabled]="!canDownload()" (click)="download()">
+        Download my save
+      </button>
+      <button type="button" class="ghost-button" [disabled]="!nameValid()" (click)="createSave()">
+        Make it again
+      </button>
+    </div>
+  } @else {
+    <div class="finish">
+      <p>
+        @if (!nameValid()) {
+          Type your trainer name above: 1 to {{ nameLength }} letters, digits or simple symbols.
+        } @else if (replacedSave()) {
+          The new save takes the place of {{ replacedSave() }} on the site.
+        } @else {
+          Your save starts with these 4 Pokémon.
+        }
+      </p>
+      <button
+        type="button"
+        class="primary-button"
+        [disabled]="!nameValid() || busy()"
+        (click)="createSave()"
+      >
+        Make my save
+      </button>
+    </div>
+  }
+}
+@if (error(); as error) {
+  <p class="error" role="alert">{{ error }}</p>
+}

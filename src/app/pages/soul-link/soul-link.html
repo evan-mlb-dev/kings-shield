@@ -123,6 +123,16 @@
       }
     </article>
 
+    @if (showStarter()) {
+      <article class="panel">
+        @defer (on immediate) {
+          <app-starter-draft />
+        } @placeholder {
+          <p class="hint">Loading the draft…</p>
+        }
+      </article>
+    }
+
     @if (soulLink.status() === 'connected') {
       <article class="panel">
         <header class="panel-head">

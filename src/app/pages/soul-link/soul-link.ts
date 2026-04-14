@@ -3,9 +3,11 @@ import { PokemonDb } from '../../models/pokemon/pokemon-db';
 import { Pokemon } from '../../services/pokemon.models';
 import { ParsedPokemon } from '../../services/save-file-parser';
 import { EndRun } from '../../components/end-run/end-run';
+import { StarterDraftPanel } from '../../components/starter-draft/starter-draft';
 import { PokemonSprite } from '../../shared/icons/pokemon-sprite';
 import { GameStateService, pokemonKey } from '../../states/game-state';
 import { SoulLinkPair, SoulLinkService } from '../../states/soul-link';
+import { turnOf } from '../../states/starter-draft';
 
 /** A Pokémon as displayed: raw save data + resolved model */
 interface Mon {
@@ -24,7 +26,7 @@ interface PairView {
 
 @Component({
   selector: 'app-soul-link-page',
-  imports: [PokemonSprite, EndRun],
+  imports: [PokemonSprite, EndRun, StarterDraftPanel],
   templateUrl: './soul-link.html',
   styleUrl: './soul-link.scss',
 })
@@ -39,6 +41,16 @@ export class SoulLinkPage {
   protected readonly partnerName = computed(
     () => this.soulLink.partnerSave()?.trainerName || 'Your partner',
   );
+
+  /** A finished draft stays there without the other player: the save is still to be made */
+  protected readonly showStarter = computed(() => {
+    const draft = this.soulLink.starter()?.draft;
+    const status = this.soulLink.status();
+    return (
+      status === 'connected' ||
+      (!!draft && (!turnOf(draft) || status === 'waiting' || status === 'reconnecting'))
+    );
+  });
 
   protected readonly pairs = computed(() => this.soulLink.pairs().map((p) => this.toPairView(p)));
 
