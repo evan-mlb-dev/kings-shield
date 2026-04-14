@@ -1,5 +1,5 @@
 <div class="load-save-container">
-  <div class="save-file" [class.empty]="!gameState.saveName()" [title]="gameState.saveName() ?? ''">
+  <div class="save-file" [class.empty]="!gameState.saveName()">
     <svg class="save-icon" viewBox="0 0 24 24" aria-hidden="true">
       <path
         d="M6 3h9l3 3v15H6z M9 3v5h6V3"
@@ -9,7 +9,18 @@
         stroke-linejoin="round"
       />
     </svg>
-    <span class="save-file-name">{{ gameState.saveName() ?? 'No save file' }}</span>
+    <span class="save-file-name" [title]="gameState.saveName() ?? ''">{{
+      gameState.saveName() ?? 'No save file'
+    }}</span>
+    @if (game(); as game) {
+      <span class="game" [class.outdated]="game.outdated" [title]="game.description">
+        <span class="full">{{ game.game }}</span>
+        <span class="initials" aria-hidden="true">{{ game.initials }}</span>
+        @if (game.version) {
+          <b>{{ game.version }}</b>
+        }
+      </span>
+    }
   </div>
 
   <button

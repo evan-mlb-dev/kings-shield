@@ -1,6 +1,7 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { PokemonDb } from '../../models/pokemon/pokemon-db';
 import { Analytics } from '../../services/analytics';
+import { gameVersion } from '../../services/game-version';
 import { SaveFileParser } from '../../services/save-file-parser';
 import { GameStateService } from '../../states/game-state';
 import { SaveBytesState } from '../../states/save-bytes';
@@ -19,6 +20,12 @@ export class LoadSave {
   private saveBytes = inject(SaveBytesState);
   private analytics = inject(Analytics);
   private db = inject(PokemonDb);
+
+  /** Game of the loaded save, with its version when the save has it */
+  protected readonly game = computed(() => {
+    const data = this.gameState.pkmnData();
+    return data && gameVersion(data);
+  });
 
   onFileSelected(event: any): void {
     const file: File = event.target.files[0];

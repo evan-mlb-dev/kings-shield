@@ -33,8 +33,11 @@ const ITEM_FLAGS = 2 * DATA_SIZE + 0x40a;
 const MAX_ITEM_ID = 2047;
 
 /** Event flags, one bit each */
-const FLAGS = 3 * DATA_SIZE + 0x984;
+export const FLAGS = 3 * DATA_SIZE + 0x984;
 const FLAG_GAME_CLEAR = 2885;
+/** Script variables, 16 bits each */
+export const VARS = FLAGS + 768;
+const VAR_SAVE_VERSION = 0x6a;
 /** Badges 1 to 8 follow */
 const FLAG_FIRST_BADGE = 2889;
 /** Level cap by option (Easy, More, Elite), then by highest badge; the League counts as the 9th */
@@ -96,6 +99,12 @@ export function eliteReduxData(view: DataView, sections: ReadonlyMap<number, num
     data.set(new Uint8Array(view.buffer, view.byteOffset + offset, DATA_SIZE), id * DATA_SIZE);
   }
   return data;
+}
+
+/** Number of the version that last wrote the save */
+export function eliteReduxSaveVersion(data: Uint8Array): number {
+  const at = VARS + VAR_SAVE_VERSION * 2;
+  return data[at] | (data[at + 1] << 8);
 }
 
 export function parseEliteRedux(
@@ -241,6 +250,7 @@ export function parseEliteRedux(
     tmCase: owned,
     bagItems: owned,
     individualColors,
+    saveVersion: eliteReduxSaveVersion(data),
     levelCap: levelCap(data, flags & 0x7),
     evsDisabled: (view.getUint16(OPTIONS + 4, true) & 0x4) === 0,
     randomizer,

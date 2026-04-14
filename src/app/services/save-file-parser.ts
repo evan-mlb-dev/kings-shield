@@ -38,6 +38,8 @@ export interface ParsedSave {
   bagBerries?: number[];
   /** Elite Redux: level cap of the moment, from the option of the run and the badges */
   levelCap?: number;
+  /** Elite Redux: number of the version that last wrote the save (see elite-redux-version) */
+  saveVersion?: number;
   /** Elite Redux: every Pokémon has its own tint (option of the run) */
   individualColors?: boolean;
   /** Elite Redux: EVs are turned off in the options */

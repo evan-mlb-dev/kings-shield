@@ -14,6 +14,12 @@ export async function loadDefaultSave(): Promise<void> {
   // A save from an earlier visit: its game's data must be there before anything is shown
   const cached = gameState.pkmnData();
   if (cached) await db.useGame(cached.game ?? 'radical-red');
+  // Kept before the site read the version of the game
+  if (cached?.game === 'elite-redux' && cached.saveVersion === undefined) {
+    const bytes = saveBytes.bytes();
+    const saveVersion = bytes && parser.parseSaveFile(bytes.slice().buffer)?.saveVersion;
+    if (saveVersion) gameState.pkmnData.update((data) => data && { ...data, saveVersion });
+  }
   if (cached || saveBytes.bytes()) return;
 
   try {
