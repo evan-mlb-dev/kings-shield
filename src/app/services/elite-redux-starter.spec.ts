@@ -2,7 +2,14 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { TestBed } from '@angular/core/testing';
 import { PokemonDb } from '../models/pokemon/pokemon-db';
-import { createStarterSave, isTrainerName, STARTER_SAVE_NAME } from './elite-redux-starter';
+import { DATA_SIZE, FLAGS } from './elite-redux-parser';
+import {
+  createStarterSave,
+  isTrainerName,
+  SEASONS,
+  STARTER_SAVE_NAME,
+  type StarterRun,
+} from './elite-redux-starter';
 import { computeStats, natureOf } from './save-editor';
 import { SaveFileParser } from './save-file-parser';
 import { SaveFileWriter } from './save-file-writer';
@@ -21,8 +28,26 @@ describe('createStarterSave', () => {
   });
   afterEach(() => db.useGame('radical-red'));
 
-  const create = (species: number[], trainerName = 'Ash') =>
-    createStarterSave(template, { trainerName, species }, db, parser);
+  const create = (species: number[], trainerName = 'Ash', more: Partial<StarterRun> = {}) =>
+    createStarterSave(
+      template,
+      { trainerName, species, gender: 'Boy', season: 'Autumn', ...more },
+      db,
+      parser,
+    );
+  /** Save data in order, whatever the place of its sections in the file */
+  const data = (bytes: Uint8Array) => {
+    const opened = SaveFileWriter.open(bytes);
+    if (!opened.ok) throw new Error(opened.reason);
+    const { view } = opened.editor;
+    const byte = (at: number) =>
+      view.getUint8(opened.editor.sectionOffset(Math.floor(at / DATA_SIZE)) + (at % DATA_SIZE));
+    return {
+      byte,
+      flag: (id: number) => (byte(FLAGS + (id >> 3)) >> (id & 7)) & 1,
+      variable: (id: number) => byte(FLAGS + 768 + id * 2) | (byte(FLAGS + 768 + id * 2 + 1) << 8),
+    };
+  };
   const idOf = (name: string) => [...db.species].find(([, s]) => s.name === name)![0];
 
   it('starts from a save with no player in it', () => {
@@ -73,6 +98,39 @@ describe('createStarterSave', () => {
         expect(mon.nickname, data.name).not.toBe('');
       }
     }
+  });
+
+  it('sets the season, without touching the options next to it', () => {
+    const before = data(template).byte(0xcb4);
+    SEASONS.slice(0, 4).forEach((season, i) => {
+      const save = data(create([1], 'Ash', { season }));
+      expect((save.byte(0xcb4) >> 3) & 3).toBe(i);
+      expect(save.byte(0xcb4) & ~0x18).toBe(before & ~0x18);
+      expect(save.flag(3108)).toBe(0);
+    });
+    expect(data(create([1], 'Ash', { season: 'Automatic' })).flag(3108)).toBe(1);
+  });
+
+  it('moves a girl to the other house, with Brendan as her rival', () => {
+    const boy = data(create([1]));
+    const girl = data(create([1], 'Ash', { gender: 'Girl' }));
+    expect([boy.byte(8), boy.byte(9), girl.byte(8), girl.byte(9)]).toEqual([0, 0, 1, 1]);
+    // Hidden mother of the player, then of the rival: Brendan's house, May's house
+    const houses = (save: typeof boy) => [0x2f6, 0x2f7, 0x310, 0x311].map(save.flag);
+    expect(houses(boy)).toEqual([0, 1, 1, 0]);
+    expect(houses(girl)).toEqual([1, 0, 0, 1]);
+    const story = (save: typeof boy) => [0x10, 0x8c, 0x82, 0x92].map(save.variable);
+    expect(story(boy)).toEqual([105, 2, 0, 7]);
+    expect(story(girl)).toEqual([100, 0, 2, 7]);
+    // Loads the map again where the save is: Route 103, at 9, 3
+    const map = 2 * DATA_SIZE;
+    expect(Array.from({ length: 8 }, (_, i) => girl.byte(map + 12 + i))).toEqual([
+      0, 18, 255, 0, 9, 0, 3, 0,
+    ]);
+    const trainer = map + 0x238 + 0x32;
+    expect([boy.byte(trainer) & 0x40, girl.byte(trainer) & 0x40]).toEqual([0, 0x40]);
+    const { team } = parse(create([1, 4], 'Ash', { gender: 'Girl' }));
+    expect(team.map((p) => p.speciesId)).toEqual([1, 4]);
   });
 
   it('refuses the names the game cannot write', () => {

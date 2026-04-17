@@ -121,6 +121,39 @@
     </div>
   </div>
 
+  @if (done()) {
+    <div class="choices">
+      <label>
+        Character
+        <select
+          class="text-input"
+          [value]="gender()"
+          (change)="setGender($any($event.target).value)"
+        >
+          @for (option of genders; track option) {
+            <option [value]="option" [selected]="option === gender()">{{ option }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        Season
+        <select
+          class="text-input"
+          [value]="season()"
+          (change)="setSeason($any($event.target).value)"
+        >
+          @for (option of seasons; track option) {
+            <option [value]="option" [selected]="option === season()">
+              {{ option === 'Automatic' ? 'Automatic (by date)' : option }}
+            </option>
+          }
+        </select>
+      </label>
+      @if (choicesChanged()) {
+        <span class="hint">Make the save again to apply this.</span>
+      }
+    </div>
+  }
   @if (!done()) {
     <div class="detail">
       @if (detail(); as mon) {
