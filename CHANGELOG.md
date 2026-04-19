@@ -4,6 +4,28 @@ All notable changes to King's Shield. Versions follow [Semantic Versioning](http
 **major** for breaking changes (old saves or runs no longer read), **minor** for new features,
 **patch** for fixes.
 
+## [1.5.0] - 2026-04-19
+
+### Added
+
+- Soul Link: a champ select to start an Elite Redux run. Two players pick 4 of 12 random Pokémon
+  (order 1-2-2-2-1, random first player), then each gets a save with their team, trainer name and a
+  random trainer ID, and chooses their character and season.
+- Header: the game of the loaded save and, for Elite Redux, its version. It turns red when the data
+  of the site is made for another version.
+- Moves that go first show their priority, and a Priority filter lists them.
+- Save Editor: search in the moves a Pokémon can learn.
+
+### Changed
+
+- Flat Damage is now called Estimated Damage and says what it is measured against.
+
+### Fixed
+
+- Pokémon Unbound: moves that go last had a wrong priority.
+- Soul Link: the other player's save is read once both players are on the same game, without loading
+  it again.
+
 ## [1.4.1] - 2026-04-05
 
 ### Added
@@ -143,6 +165,7 @@ First public release.
   history and fainted box.
 - Deployment on GitHub Pages.
 
+[1.5.0]: https://github.com/evan-mlb-dev/kings-shield/compare/v1.4.1...v1.5.0
 [1.4.1]: https://github.com/evan-mlb-dev/kings-shield/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/evan-mlb-dev/kings-shield/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/evan-mlb-dev/kings-shield/compare/v1.2.0...v1.3.0
