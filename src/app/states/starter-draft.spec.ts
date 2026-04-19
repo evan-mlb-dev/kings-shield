@@ -3,7 +3,15 @@ import { TestBed } from '@angular/core/testing';
 import { PokemonDb } from '../models/pokemon/pokemon-db';
 import { GameStateService } from './game-state';
 import { SoulLinkService } from './soul-link';
-import { newDraft, ownerOf, picksOf, pickOffer, type StarterDraft, turnOf } from './starter-draft';
+import {
+  newDraft,
+  ownerOf,
+  picksInARow,
+  picksOf,
+  pickOffer,
+  type StarterDraft,
+  turnOf,
+} from './starter-draft';
 
 const draft = (more: Partial<StarterDraft> = {}): StarterDraft => ({
   id: 'a',
@@ -24,21 +32,28 @@ describe('Starter draft', () => {
     expect(db.draftPool.some((id) => / (Mega|Primal)\b/.test(db.species.get(id)!.name))).toBe(
       false,
     );
+    const names = db.draftPool.map((id) => db.species.get(id)!.name);
+    expect(names).not.toContain('Unown');
+    // Weak until it evolves
+    expect(names).toContain('Magikarp');
     await db.useGame('radical-red');
   });
 
-  it('alternates until both have 4 Pokémon', () => {
+  it('picks 1, 2, 2, 2 then 1, until both have 4 Pokémon', () => {
     let current = draft({ first: 'guest' });
+    const inARow = [1, 2, 1, 2, 1, 2, 1, 1];
     for (let i = 0; i < 8; i++) {
-      const side = i % 2 ? 'host' : 'guest';
+      const side = [0, 3, 4, 7].includes(i) ? 'guest' : 'host';
       expect(turnOf(current)).toBe(side);
+      expect(picksInARow(current)).toBe(inARow[i]);
       expect(pickOffer(current, side === 'host' ? 'guest' : 'host', i)).toBeNull();
       current = pickOffer(current, side, i)!;
     }
     expect(turnOf(current)).toBeNull();
+    expect(picksInARow(current)).toBe(0);
     expect(pickOffer(current, 'guest', 9)).toBeNull();
-    expect(picksOf(current, 'guest')).toEqual([100, 102, 104, 106]);
-    expect(picksOf(current, 'host')).toEqual([101, 103, 105, 107]);
+    expect(picksOf(current, 'guest')).toEqual([100, 103, 104, 107]);
+    expect(picksOf(current, 'host')).toEqual([101, 102, 105, 106]);
     expect([ownerOf(current, 0), ownerOf(current, 1), ownerOf(current, 11)]).toEqual([
       'guest',
       'host',
