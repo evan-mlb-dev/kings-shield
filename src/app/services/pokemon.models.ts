@@ -99,8 +99,11 @@ export class Nature {
 
 export type MoveCategory = 'physical' | 'special' | 'status';
 
-/** What the moves are filtered by: a category, or those that go first */
-export type MoveKind = MoveCategory | 'priority';
+/** What a move sets or changes: entry hazards, stat changes, a terrain */
+export type MoveTag = 'hazard' | 'stats' | 'terrain';
+
+/** What the moves are filtered by: a category, those that go first, or what they do */
+export type MoveKind = MoveCategory | 'priority' | MoveTag;
 
 /** A move (attack). Immutable once created. */
 export type MoveSpread = 'all' | 'foes';
@@ -123,6 +126,7 @@ export interface MoveTraits {
   bestAttack?: boolean;
   /** Always a critical hit */
   crits?: boolean;
+  tags?: readonly MoveTag[];
 }
 
 export class Move {

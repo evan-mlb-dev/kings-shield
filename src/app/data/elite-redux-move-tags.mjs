@@ -1,0 +1,41 @@
+// What an Elite Redux move sets or changes, from its block of the game's MoveList.textproto:
+//   hazard: sets an entry hazard, whatever its chance
+//   stats: raises stats of its side or lowers those of the foe, every time it works. Not the moves
+//     that only weaken their user, nor those that swap, copy or reset stat changes
+//   terrain: sets a terrain
+
+const HAZARD =
+  /^(SPIKES|SPIKE_HIT|TOXIC_SPIKES|STEALTH_ROCK|STEALTH_ROCK_HIT|STICKY_WEB|STICKY_WEB_HIT|CALTROPS|CREEPING_THORNS_HIT)$/;
+const TERRAIN = /^(ELECTRIC|GRASSY|MISTY|PSYCHIC|TOXIC|FAIRY)_TERRAIN(_HIT)?$/;
+
+/** Named after a stat: ATTACK_UP_2, SPEED_DOWN_HIT… */
+const STAT =
+  /^(ATTACK|DEFENSE|SPEED|SPECIAL_ATTACK|SP_ATTACK|SPECIAL_DEFENSE|ACCURACY|EVASION)_(\w+_)?(UP|DOWN)/;
+/** Other effects that always change a stat, whatever the chance written next to them */
+const ALWAYS = new Set(
+  `ACUPRESSURE AROMATIC_MIST AUTOTOMIZE BELLY_DRUM BULK_UP BULLDOZE CALM_MIND CLANGOROUS_SOUL
+  COACHING COIL CONVERSION CONVERSION_2 COSMIC_POWER CURSE DECORATE DEFENSE_CURL DRAGON_DANCE
+  DRAIN_BRAIN ELECTRO_SHOT FELL_STINGER FILLET_AWAY FLATTER FLOWER_SHIELD GEAR_UP GEOMANCY GROWTH
+  HOWL KARMA MAGNETIC_FLUX MEDITATE MEMENTO MINIMIZE MYSTIC_DANCE NOBLE_ROAR NO_RETREAT OCTOLOCK
+  PARTING_SHOT QUIVER_DANCE RAPID_SPIN RIP_AND_TEAR ROTOTILLER SCARY_FACE SHARPEN SHELL_SMASH
+  SHELTER SHIFT_GEAR SNAP_JAW SPICY_EXTRACT STOCKPILE STRENGTH_SAP STUFF_CHEEKS SWAGGER TAKE_HEART
+  TAR_SHOT TICKLE TIDY_UP TOXIC_THREAD VENOM_DRENCH VICTORY_DANCE`.split(/\s+/),
+);
+/** Same, for the effects given as an argument */
+const ARGUMENT = /MOVE_EFFECT_(\w+_PLUS_\d|SCALE_SHOT|WYRM_WIND|ORDER_UP|SYRUP)$/m;
+
+export function moveTags(block) {
+  const field = (name) => new RegExp(`^ {2}${name}: (.*)`, 'm').exec(block)?.[1];
+  const effect = field('effect')?.replace('EFFECT_', '') ?? '';
+  // An attack without a chance is not sure to work (Shot Put)
+  const sure = field('split') === 'STATUS' || field('effect_chance') === '100';
+  const stats =
+    ALWAYS.has(effect) ||
+    (sure && (STAT.test(effect) || effect === 'GRAV_APPLE')) ||
+    ((sure || effect === 'TWO_TURN_SECONDARY') && ARGUMENT.test(block));
+  return [
+    ...(HAZARD.test(effect) ? ['hazard'] : []),
+    ...(stats ? ['stats'] : []),
+    ...(TERRAIN.test(effect) ? ['terrain'] : []),
+  ];
+}

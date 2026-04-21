@@ -1,5 +1,5 @@
-<div class="category-filters" role="group" aria-label="Filter by category">
-  @for (c of kinds; track c) {
+<div class="category-filters" role="group" aria-label="Filter by category or effect">
+  @for (c of categories; track c) {
     <button
       type="button"
       class="category-chip"
@@ -8,13 +8,28 @@
       [title]="c"
       (click)="toggleCategory(c)"
     >
-      @if (c === 'priority') {
-        <svg class="priority-icon" viewBox="0 0 32 14" role="img" aria-label="Priority">
-          <path d="M8 3l4 4-4 4M14 3l4 4-4 4M20 3l4 4-4 4" />
-        </svg>
-      } @else {
-        <app-move-category-icon [category]="c" />
-      }
+      <app-move-category-icon [category]="c" />
+    </button>
+  }
+  <span class="separator"></span>
+  @for (effect of effects; track effect.kind) {
+    <button
+      type="button"
+      class="category-chip"
+      [class.selected]="category() === effect.kind"
+      [attr.aria-pressed]="category() === effect.kind"
+      [attr.aria-label]="effect.label"
+      [title]="effect.label + ': ' + effect.hint"
+      (click)="toggleCategory(effect.kind)"
+    >
+      <svg
+        class="effect-icon"
+        viewBox="0 0 32 14"
+        aria-hidden="true"
+        [style.background]="effect.color"
+      >
+        <path [attr.d]="effect.path" />
+      </svg>
     </button>
   }
 </div>

@@ -55,7 +55,8 @@ export class MoveLearner {
   });
 
   private ofKind(move: Move, kind: MoveKind | null): boolean {
-    if (kind !== 'priority') return !kind || move.category === kind;
+    if (!kind || move.category === kind) return true;
+    if (kind !== 'priority') return (move.traits.tags ?? []).some((tag) => tag === kind);
     const mon = this.mon();
     return (mon ? moveInsight(move, mon).priority : move.priority) > 0;
   }

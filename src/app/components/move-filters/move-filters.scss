@@ -1,7 +1,13 @@
 :host {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
+}
+
+/* Horizontal line between the filters and the types */
+.type-filters {
+  padding-top: 5px;
+  border-top: 1px solid rgb(255 255 255 / 25%);
 }
 
 .category-filters,
@@ -38,11 +44,24 @@
   }
 }
 
-/* Same size as the category images */
-.priority-icon {
+/* Between the categories and what the moves do */
+.separator {
+  align-self: stretch;
+  width: 1px;
+  margin: 4px 4px;
+  background: rgb(255 255 255 / 25%);
+}
+
+/* The images have 2 empty pixels out of 32 on each side: 32 × 16 once those are left out */
+app-move-category-icon {
+  --category-icon-height: 16px;
+
+  margin: 0 -2.3px;
+}
+
+.effect-icon {
   width: 32px;
-  height: 14px;
-  background: #12808f;
+  height: 16px;
   border-radius: 2px;
 
   path {
