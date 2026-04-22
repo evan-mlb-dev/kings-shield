@@ -75,7 +75,7 @@ interface RawMove {
   bestAttack?: boolean;
   /** Elite Redux: always a critical hit */
   crits?: boolean;
-  /** Elite Redux: hazards, stat changes or terrain */
+  /** Elite Redux: what it does, such as setting hazards */
   tags?: string[];
 }
 

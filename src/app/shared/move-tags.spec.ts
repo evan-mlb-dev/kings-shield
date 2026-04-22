@@ -13,7 +13,7 @@ describe('move tags', () => {
     return [...db.moves.values()].filter((m) => m.traits.tags?.includes(tag)).map((m) => m.name);
   }
 
-  it('finds the hazards and terrains of each game', async () => {
+  it('finds the hazards of each game', async () => {
     expect((await tagged('radical-red', 'hazard')).sort()).toEqual([
       'Ceaseless Edge',
       'Spikes',
@@ -31,13 +31,39 @@ describe('move tags', () => {
     expect(hazards).toEqual(expect.arrayContaining(['Caltrops', 'Creeping Thorns', 'Needle Arm']));
     // Removes them
     expect(hazards).not.toContain('Mortal Spin');
+  });
 
-    expect(await tagged('unbound', 'terrain')).toHaveLength(4);
-    expect(await tagged('renegade-platinum', 'terrain')).toEqual([]);
-    const terrains = await tagged('elite-redux', 'terrain');
-    expect(terrains).toEqual(expect.arrayContaining(['Toxic Terrain', 'Smashing Pumpkins']));
-    // Uses one, sets none
-    expect(terrains).not.toContain('Rising Voltage');
+  it('finds the weather and terrains of each game', async () => {
+    const fields = async (game: GameId) => (await tagged(game, 'field')).sort();
+    const terrains = ['Electric Terrain', 'Grassy Terrain', 'Misty Terrain', 'Psychic Terrain'];
+    const weather = ['Rain Dance', 'Sandstorm', 'Sunny Day'];
+    expect(await fields('radical-red')).toEqual(
+      [...terrains, ...weather, 'Chilly Reception', 'Snowscape'].sort(),
+    );
+    expect(await fields('unbound')).toEqual([...terrains, ...weather, 'Hail'].sort());
+    expect(await fields('renegade-platinum')).toEqual([...weather, 'Hail'].sort());
+    const redux = await fields('elite-redux');
+    expect(redux).toEqual(
+      expect.arrayContaining([...terrains, ...weather, 'Eerie Fog', 'Smashing Pumpkins']),
+    );
+    // Use one, set none
+    for (const name of ['Rising Voltage', 'Weather Ball', 'Aurora Veil'])
+      expect(redux).not.toContain(name);
+  });
+
+  it('finds the moves sure to give a status condition', async () => {
+    for (const game of ['radical-red', 'unbound', 'elite-redux', 'renegade-platinum'] as const) {
+      const ailments = await tagged(game, 'ailment');
+      expect(ailments).toEqual(
+        expect.arrayContaining(['Will-O-Wisp', 'Thunder Wave', 'Toxic', 'Spore', 'Yawn']),
+      );
+      // A chance, on itself, on a switch, not a lasting condition
+      for (const name of ['Flamethrower', 'Rest', 'Toxic Spikes', 'Confuse Ray'])
+        expect(ailments).not.toContain(name);
+    }
+    expect(await tagged('elite-redux', 'ailment')).toEqual(
+      expect.arrayContaining(['Ember', 'Flash Freeze', 'Blood Shot', 'Bad Egg', 'Mortal Spin']),
+    );
   });
 
   it('finds the moves sure to raise stats or lower those of the foe', async () => {

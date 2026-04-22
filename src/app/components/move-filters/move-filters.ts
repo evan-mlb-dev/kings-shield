@@ -29,6 +29,14 @@ const EFFECTS: readonly {
     path: 'M5 11.5l4-7 4 7M12 11.5l4-9 4 9M19 11.5l4-7 4 7',
   },
   {
+    kind: 'ailment',
+    label: 'Status conditions',
+    hint: 'Moves that always burn, poison, paralyze, put to sleep…',
+    color: '#7d3fa8',
+    // A drop of poison and two bubbles
+    path: 'M16 2c-2 2.8-3.7 4.6-3.7 6.6a3.7 3.7 0 0 0 7.4 0C19.7 6.6 18 4.8 16 2zM6.5 9a1.3 1.3 0 1 0 2.6 0 1.3 1.3 0 1 0-2.6 0M23 5a1.3 1.3 0 1 0 2.6 0 1.3 1.3 0 1 0-2.6 0',
+  },
+  {
     kind: 'stats',
     label: 'Stat changes',
     hint: 'Moves that always raise stats or lower those of the foe',
@@ -36,11 +44,12 @@ const EFFECTS: readonly {
     path: 'M11 11.5v-9M7.5 6L11 2.5 14.5 6M21 2.5v9M17.5 8l3.5 3.5L24.5 8',
   },
   {
-    kind: 'terrain',
-    label: 'Terrains',
-    hint: 'Moves that set a terrain',
+    kind: 'field',
+    label: 'Weather and terrains',
+    hint: 'Moves that set a weather or a terrain',
     color: '#3f8a3a',
-    path: 'M4 11.5h24M8 11.5V7M12 11.5V4M16 11.5V7M20 11.5V4M24 11.5V7',
+    // A sun over the ground
+    path: 'M4 12h24M11.5 12a4.5 4.5 0 0 1 9 0M16 1.5v3M8 4l2.2 2.2M24 4l-2.2 2.2',
   },
 ];
 

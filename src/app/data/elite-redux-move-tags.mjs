@@ -2,11 +2,19 @@
 //   hazard: sets an entry hazard, whatever its chance
 //   stats: raises stats of its side or lowers those of the foe, every time it works. Not the moves
 //     that only weaken their user, nor those that swap, copy or reset stat changes
-//   terrain: sets a terrain
+//   field: sets a weather or a terrain
+//   ailment: gives a status condition (burn, poison, paralysis, sleep, frostbite, bleeding), every
+//     time it works. Not those that wait for contact or for a switch
 
 const HAZARD =
   /^(SPIKES|SPIKE_HIT|TOXIC_SPIKES|STEALTH_ROCK|STEALTH_ROCK_HIT|STICKY_WEB|STICKY_WEB_HIT|CALTROPS|CREEPING_THORNS_HIT)$/;
-const TERRAIN = /^(ELECTRIC|GRASSY|MISTY|PSYCHIC|TOXIC|FAIRY)_TERRAIN(_HIT)?$/;
+const FIELD =
+  /^((ELECTRIC|GRASSY|MISTY|PSYCHIC|TOXIC|FAIRY)_TERRAIN(_HIT)?|SUNNY_DAY|RAIN_DANCE|RAIN_HIT|SANDSTORM|SANDSTORM_HIT|HAIL|CHILLY_RECEPTION|EERIE_FOG|CLEAR_SKIES)$/;
+const AILMENT =
+  /^(SLEEP|YAWN|TOXIC|TOXIC_THREAD|POISON|GASTRO_ACID|PARALYZE|PARALYZE_IGNORE_TYPE|WILL_O_WISP|SPECTRAL_FLAME|FROSTBITE|BLEED)$/;
+/** Attacks: only when their chance is 100% */
+const AILMENT_HIT = /^(SLEEP|POISON|PARALYZE|BURN|FROSTBITE|BLEED)_HIT$/;
+const AILMENT_ARGUMENT = /MOVE_EFFECT_(SLEEP|POISON|TOXIC|PARALYSIS|BURN|FROSTBITE|BLEED)$/m;
 
 /** Named after a stat: ATTACK_UP_2, SPEED_DOWN_HIT… */
 const STAT =
@@ -33,9 +41,15 @@ export function moveTags(block) {
     ALWAYS.has(effect) ||
     (sure && (STAT.test(effect) || effect === 'GRAV_APPLE')) ||
     ((sure || effect === 'TWO_TURN_SECONDARY') && ARGUMENT.test(block));
+  const ailment =
+    AILMENT.test(effect) ||
+    (sure &&
+      (AILMENT_HIT.test(effect) ||
+        (/^(ARGUMENT_HIT|MORTAL_SPIN)$/.test(effect) && AILMENT_ARGUMENT.test(block))));
   return [
     ...(HAZARD.test(effect) ? ['hazard'] : []),
     ...(stats ? ['stats'] : []),
-    ...(TERRAIN.test(effect) ? ['terrain'] : []),
+    ...(FIELD.test(effect) ? ['field'] : []),
+    ...(ailment ? ['ailment'] : []),
   ];
 }
