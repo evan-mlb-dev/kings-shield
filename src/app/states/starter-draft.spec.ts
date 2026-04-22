@@ -4,6 +4,7 @@ import { PokemonDb } from '../models/pokemon/pokemon-db';
 import { GameStateService } from './game-state';
 import { SoulLinkService } from './soul-link';
 import {
+  linesOf,
   newDraft,
   ownerOf,
   picksInARow,
@@ -22,12 +23,19 @@ const draft = (more: Partial<StarterDraft> = {}): StarterDraft => ({
 });
 
 describe('Starter draft', () => {
-  it('offers 12 different Pokémon, one form of each at most', async () => {
+  it('offers 12 Pokémon, never two of the same line', async () => {
     const db = TestBed.inject(PokemonDb);
     await db.useGame('elite-redux');
+    const lineOf = linesOf(db.forms, db.evolutions as Parameters<typeof linesOf>[1]);
+    const ids = (...names: string[]) =>
+      names.map((name) => lineOf([...db.species].find(([, s]) => s.name === name)![0]));
+    expect(new Set(ids('Pichu', 'Pikachu', 'Raichu', 'Raichu Alolan')).size).toBe(1);
+    expect(new Set(ids('Eevee', 'Vaporeon', 'Sylveon')).size).toBe(1);
+    expect(new Set(ids('Bulbasaur', 'Charmander', 'Squirtle')).size).toBe(3);
     for (let n = 0; n < 200; n++) {
-      const { offers } = newDraft(db.draftPool, db.forms);
-      expect(new Set(offers.map((id) => db.forms.get(id)?.[0] ?? id)).size).toBe(12);
+      const { offers } = newDraft(db.draftPool, lineOf);
+      expect(offers).toHaveLength(12);
+      expect(new Set(offers.map(lineOf)).size).toBe(12);
     }
     expect(db.draftPool.some((id) => / (Mega|Primal)\b/.test(db.species.get(id)!.name))).toBe(
       false,
