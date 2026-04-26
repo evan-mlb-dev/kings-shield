@@ -6,7 +6,7 @@ interface NavTab {
   label: string;
   /** Label on phones */
   short: string;
-  icon: 'team' | 'chart' | 'history' | 'link' | 'edit';
+  icon: 'team' | 'chart' | 'link' | 'edit';
 }
 
 @Component({
@@ -21,6 +21,5 @@ export class MainNav {
     { path: '/type-chart', label: 'Type Chart', short: 'Types', icon: 'chart' },
     { path: '/save-editor', label: 'Save Editor', short: 'Editor', icon: 'edit' },
     { path: '/soul-link', label: 'Soul Link', short: 'Soul Link', icon: 'link' },
-    { path: '/history', label: 'History', short: 'History', icon: 'history' },
   ];
 }

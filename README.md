@@ -14,7 +14,7 @@ A team builder for **Pokémon Radical Red**, **Pokémon Unbound**, **Pokémon El
 - **PC filters**: search, type, "effective vs" a type (with match-up badges), sort by base stats or Smogon tier.
 - **Coverage**: defensive and offensive tables, critical weaknesses, well resisted types and 0–100 team scores.
 - **Type chart**: interactive 18×18 chart with the strengths and weaknesses of each type.
-- **History**: finished Soul Link runs, each with its deaths on a timeline and both players' body counts.
+- **History**: in the Soul Link tab, the finished runs, each with its deaths on a timeline and both players' body counts.
 - **Soul Link**: connect with another player (peer to peer, room code), see your linked Pokémon (same met location, or linked by hand) and run a turn-based champ select that fills both teams pair by pair.
 
 Everything runs in the browser: your save and runs are stored in `localStorage`, nothing is sent to a server. With Soul Link, the public PeerJS server only introduces the two browsers; your Pokémon then go straight to the other player.
