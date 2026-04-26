@@ -4,6 +4,7 @@ import { PokemonDb } from '../../models/pokemon/pokemon-db';
 import type { Move, MoveKind, Pokemon } from '../../services/pokemon.models';
 import { LearnableMove } from '../../shared/learnset';
 import { moveInsight } from '../../shared/move-insight';
+import { isOfKind } from '../../shared/move-tags';
 import { MoveRow } from '../move-row/move-row';
 
 /** What is dragged: a learnable move, or a move slot */
@@ -55,10 +56,8 @@ export class MoveLearner {
   });
 
   private ofKind(move: Move, kind: MoveKind | null): boolean {
-    if (!kind || move.category === kind) return true;
-    if (kind !== 'priority') return (move.traits.tags ?? []).some((tag) => tag === kind);
-    const mon = this.mon();
-    return (mon ? moveInsight(move, mon).priority : move.priority) > 0;
+    const mon = kind === 'priority' ? this.mon() : null;
+    return isOfKind(move, kind, mon ? moveInsight(move, mon).priority : move.priority);
   }
 
   protected placeMove(moveId: number, slot: number): void {

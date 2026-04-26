@@ -1,4 +1,4 @@
-import type { MoveTag } from '../services/pokemon.models';
+import type { Move, MoveKind, MoveTag } from '../services/pokemon.models';
 
 // The moves of every game but Elite Redux, whose data says it (see data/elite-redux-move-tags.mjs).
 // Written like moveKey: lowercase letters and digits only
@@ -52,4 +52,11 @@ const NO_SPEED = 'rapidspin';
 export function officialTags(key: string, description: string): readonly MoveTag[] {
   if (key === NO_SPEED && !/spe/i.test(description)) return [];
   return TAGS.filter((tag) => TAGGED[tag].has(key));
+}
+
+/** @param priority priority of the move for its user, whose ability may change it */
+export function isOfKind(move: Move, kind: MoveKind | null, priority = move.priority): boolean {
+  if (!kind || move.category === kind) return true;
+  if (kind === 'priority') return priority > 0;
+  return (move.traits.tags ?? []).some((tag) => tag === kind);
 }

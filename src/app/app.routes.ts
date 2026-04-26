@@ -10,6 +10,11 @@ export const routes: Routes = [
   { path: 'team-building', component: TeamBuildingPage, title: "Team Building · King's Shield" },
   { path: 'type-chart', component: TypeChartPage, title: "Type Chart · King's Shield" },
   {
+    path: 'dex',
+    loadComponent: () => import('./pages/dex/dex').then((m) => m.DexPage),
+    title: "Dex · King's Shield",
+  },
+  {
     path: 'soul-link',
     component: SoulLinkTabs,
     children: [

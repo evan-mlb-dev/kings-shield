@@ -34,6 +34,57 @@ export interface Evolution {
   viaId?: number;
 }
 
+const parentsOf = new WeakMap<object, Map<number, number>>();
+
+/** What a species evolves from (the first one, when there are several) */
+function parentOf(speciesId: number, lookup: PokemonLookup): number | undefined {
+  const table = (lookup.evolutions as typeof RADICAL_RED | undefined) ?? RADICAL_RED;
+  let parents = parentsOf.get(table);
+  if (!parents) {
+    parents = new Map();
+    for (const [from, list] of Object.entries(table)) {
+      for (const [, , target] of list) {
+        if (!parents.has(target)) parents.set(target, Number(from));
+      }
+    }
+    parentsOf.set(table, parents);
+  }
+  return parents.get(speciesId);
+}
+
+export interface FamilyMember {
+  speciesId: number;
+  name: string;
+  /** How it is reached from the one before (null: the first of the family) */
+  how: string | null;
+}
+
+/** The whole evolution line of a species, stage by stage */
+export function evolutionLine(speciesId: number, lookup: PokemonLookup): FamilyMember[][] {
+  let first = speciesId;
+  const seen = new Set([first]);
+  for (let parent = parentOf(first, lookup); parent !== undefined;) {
+    if (seen.has(parent) || !lookup.species.has(parent)) break;
+    seen.add(parent);
+    first = parent;
+    parent = parentOf(first, lookup);
+  }
+  const listed = new Set([first]);
+  const stages: FamilyMember[][] = [];
+  let stage: FamilyMember[] = [
+    { speciesId: first, name: lookup.species.get(first)?.name ?? '', how: null },
+  ];
+  while (stage.length) {
+    stages.push(stage);
+    stage = stage.flatMap((member) =>
+      directEvolutionsOf(member.speciesId, lookup)
+        .filter((e) => !listed.has(e.speciesId) && listed.add(e.speciesId))
+        .map((e) => ({ speciesId: e.speciesId, name: e.name, how: e.how })),
+    );
+  }
+  return stages;
+}
+
 export function evolutionsOf(speciesId: number, lookup: PokemonLookup): Evolution[] {
   const direct = directEvolutionsOf(speciesId, lookup);
   const twoSteps = direct.flatMap((first) =>
@@ -62,7 +113,8 @@ export function evolutionsOf(speciesId: number, lookup: PokemonLookup): Evolutio
   return [...direct, ...twoSteps.filter((e) => !seen.has(e.speciesId) && seen.add(e.speciesId))];
 }
 
-function directEvolutionsOf(speciesId: number, lookup: PokemonLookup): Evolution[] {
+/** One step only */
+export function directEvolutionsOf(speciesId: number, lookup: PokemonLookup): Evolution[] {
   const seen = new Set<number>();
   // Evolutions of the game of the loaded save: Radical Red unless the lookup carries others
   const evolutions =
