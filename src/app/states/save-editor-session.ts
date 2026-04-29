@@ -14,11 +14,13 @@ import {
   ParsedPokemon,
   ParsedSave,
   SaveFileParser,
+  type Stats,
 } from '../services/save-file-parser';
 import { SaveFileWriter } from '../services/save-file-writer';
 import { experienceForLevel, type GrowthRate, levelFromExperience } from '../shared/experience';
 import { ownedTmNumbers } from '../shared/learnset';
 import { ballName } from '../shared/balls';
+import { describeSpread, type Training, trainingOf } from '../shared/training';
 import { GameStateService, pokemonKey } from './game-state';
 import { SaveBytesState } from './save-bytes';
 import { SoulLinkService } from './soul-link';
@@ -45,6 +47,8 @@ export interface PokemonEdit {
   item?: number;
   /** Ball it was caught in */
   ball?: number;
+  ivs?: Stats;
+  evs?: Stats;
   moves?: number[];
 }
 
@@ -71,6 +75,11 @@ export interface PendingChange {
   friendship?: number;
   /** New original trainer ID, as shown in the game (5 digits) */
   trainerId?: string;
+  /** New IVs and EVs of the stats that changed: "31 Spe", "252 Atk / 4 SpD" */
+  ivs?: string;
+  evs?: string;
+  /** IVs and EVs before the first change */
+  spreadBefore?: { ivs: Stats; evs: Stats };
   moves?: string[];
 }
 
@@ -88,6 +97,9 @@ type ChangedFields = Pick<
   | 'ball'
   | 'friendship'
   | 'trainerId'
+  | 'ivs'
+  | 'evs'
+  | 'spreadBefore'
   | 'moves'
 >;
 
@@ -143,6 +155,9 @@ export class SaveEditorSession {
         planned.some((p, i) => pokemonKey(p) !== pokemonKey(party[i])))
     );
   });
+
+  /** EVs and IVs of the run, as found when the save was opened (null: it does not use them) */
+  readonly training = signal<Training | null>(null);
 
   /** Move slots as laid out in the editor, by Pokémon key (the save keeps them packed) */
   readonly moveLayouts = signal(new Map<string, number[]>());
@@ -218,6 +233,7 @@ export class SaveEditorSession {
     this.renamed = new Map();
     this._changes.set([]);
     this.save.set(null);
+    this.training.set(null);
     const bytes = this.saveBytes.bytes();
     if (!bytes) {
       this.unavailable.set(
@@ -237,6 +253,7 @@ export class SaveEditorSession {
     this.original = bytes.slice();
     this.reparse();
     const first = this.save();
+    this.training.set(first ? trainingOf(first) : null);
     this.openedTrainerId.set(
       first ? { trainerId: first.trainerId, secretId: first.secretId } : null,
     );
@@ -303,6 +320,17 @@ export class SaveEditorSession {
       if (edit.item !== undefined && edit.item !== current.heldItem) {
         current = editor.setHeldItem(current, edit.item);
         fields.item = edit.item ? (this.db.items.get(edit.item)?.name ?? `#${edit.item}`) : 'None';
+      }
+      if (edit.ivs || edit.evs) {
+        const { ivs, evs } = current;
+        current = editor.setSpread(current, edit.ivs ?? ivs, edit.evs ?? evs);
+        if (describeSpread(ivs, current.ivs) || describeSpread(evs, current.evs)) {
+          // Told against the save as opened, whatever the number of edits
+          const start = this._changes().find((c) => c.key === oldKey)?.spreadBefore ?? { ivs, evs };
+          fields.spreadBefore = start;
+          fields.ivs = describeSpread(start.ivs, current.ivs);
+          fields.evs = describeSpread(start.evs, current.evs);
+        }
       }
       if (edit.level !== undefined) {
         editor.setLevel(current, edit.level);

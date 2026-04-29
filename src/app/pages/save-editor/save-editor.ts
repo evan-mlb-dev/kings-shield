@@ -58,6 +58,14 @@ const SMOGON_DEX = 'https://www.smogon.com/dex/';
 
 const MASS_ITEMS = ['Sitrus Berry', 'Oran Berry'];
 import { type AbilityChoice } from '../../services/save-editor';
+import {
+  evTotal,
+  MAX_IV,
+  MAX_TOTAL_EVS,
+  maxEv,
+  STAT_LABELS,
+  type StatKey,
+} from '../../shared/training';
 
 /** A Pokémon of the working copy, as listed */
 interface Entry {
@@ -72,6 +80,20 @@ interface Entry {
 
 const BATTLE_STATS = ['atk', 'def', 'spe', 'spa', 'spd'] as const;
 const NO_STATS: Stats = { hp: 0, atk: 0, def: 0, spe: 0, spa: 0, spd: 0 };
+const MAX_IVS: Stats = {
+  hp: MAX_IV,
+  atk: MAX_IV,
+  def: MAX_IV,
+  spe: MAX_IV,
+  spa: MAX_IV,
+  spd: MAX_IV,
+};
+
+/** What was typed, from 0 to max; not a number: the value it had */
+function clamp(text: string, max: number, before: number): number {
+  const value = text.trim() === '' ? NaN : Math.round(Number(text));
+  return Number.isFinite(value) ? Math.max(0, Math.min(max, value)) : before;
+}
 
 function withoutStats(mon: ParsedPokemon, ignored: { ivs: boolean; evs: boolean }) {
   return { ivs: ignored.ivs ? NO_STATS : mon.ivs, evs: ignored.evs ? NO_STATS : mon.evs };
@@ -687,23 +709,71 @@ export class SaveEditorPage {
     if (!entry) return null;
     const stats = this.db.species.get(this.evolveTo() ?? entry.parsed.speciesId)?.baseStats;
     if (!stats) return null;
-    const rows = (
-      [
-        ['HP', stats.hp],
-        ['Atk', stats.atk],
-        ['Def', stats.def],
-        ['SpA', stats.spa],
-        ['SpD', stats.spd],
-        ['Spe', stats.spe],
-      ] as const
-    ).map(([label, value]) => ({
+    const rows = STAT_LABELS.map(([key, label]) => ({
+      key,
       label,
-      value,
-      percent: Math.min(100, (value / 180) * 100),
-      hue: Math.round(Math.min(1, Math.max(0, (value - 60) / 70)) * 180),
+      value: stats[key],
+      percent: Math.min(100, (stats[key] / 180) * 100),
+      hue: Math.round(Math.min(1, Math.max(0, (stats[key] - 60) / 70)) * 180),
     }));
     return { rows, total: rows.reduce((sum, r) => sum + r.value, 0) };
   });
+
+  // ---------- EVs and IVs ----------
+  /** What the run uses (null: neither, the columns are not shown) */
+  protected readonly training = this.session.training;
+  protected readonly maxTotalEvs = MAX_TOTAL_EVS;
+
+  /** EVs, IVs and final stats of the selected Pokémon */
+  protected readonly spread = computed(() => {
+    const parsed = this.selected()?.parsed;
+    if (!parsed || !this.training()) return null;
+    const { evs } = parsed;
+    const ivs = this.ignoredStats().ivs ? NO_STATS : parsed.ivs;
+    return { evs, ivs, total: evTotal(evs), stats: this.moveUser()?.stats ?? null };
+  });
+
+  protected maxEvOf(stat: StatKey): number {
+    const evs = this.selected()?.parsed.evs;
+    return evs ? maxEv(evs, stat) : 0;
+  }
+
+  /** A typed value out of range becomes the nearest one allowed */
+  protected setEv(stat: StatKey, input: HTMLInputElement): void {
+    const entry = this.selected();
+    if (!entry) return;
+    const value = clamp(input.value, this.maxEvOf(stat), entry.parsed.evs[stat]);
+    input.value = String(value);
+    if (value !== entry.parsed.evs[stat]) {
+      this.applyEdit(entry, { evs: { ...entry.parsed.evs, [stat]: value } });
+    }
+  }
+
+  /** 252, or what the other stats leave */
+  protected fillEv(stat: StatKey): void {
+    const entry = this.selected();
+    if (entry) this.applyEdit(entry, { evs: { ...entry.parsed.evs, [stat]: this.maxEvOf(stat) } });
+  }
+
+  protected setIv(stat: StatKey, input: HTMLInputElement | HTMLSelectElement): void {
+    const entry = this.selected();
+    if (!entry) return;
+    const value = clamp(input.value, MAX_IV, entry.parsed.ivs[stat]);
+    input.value = String(value);
+    if (value !== entry.parsed.ivs[stat]) {
+      this.applyEdit(entry, { ivs: { ...entry.parsed.ivs, [stat]: value } });
+    }
+  }
+
+  protected maxIvs(): void {
+    const entry = this.selected();
+    if (entry) this.applyEdit(entry, { ivs: { ...MAX_IVS } });
+  }
+
+  protected clearEvs(): void {
+    const entry = this.selected();
+    if (entry) this.applyEdit(entry, { evs: { ...NO_STATS } });
+  }
 
   protected readonly sidePanel = inject(SidePanelState);
 

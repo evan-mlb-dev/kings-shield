@@ -467,8 +467,18 @@
 
                   @if (baseStats(); as stats) {
                     <div class="field base-stats-field">
-                      <span class="label">Base stats</span>
-                      <dl class="base-stats">
+                      <span class="label">{{ spread() ? 'Stats' : 'Base stats' }}</span>
+                      <dl class="base-stats" [class.trained]="spread()">
+                        @if (spread()) {
+                          <div class="stat-row stat-head" aria-hidden="true">
+                            <span></span>
+                            <span>Base</span>
+                            <span></span>
+                            <span title="Up to 252 in a stat, 510 in total">EV</span>
+                            <span title="0 to 31">IV</span>
+                            <span title="Its stat at this level">Stat</span>
+                          </div>
+                        }
                         @for (stat of stats.rows; track stat.label) {
                           <div class="stat-row" [style.--stat-hue]="stat.hue">
                             <dt>{{ stat.label }}</dt>
@@ -476,12 +486,93 @@
                             <span class="stat-bar" aria-hidden="true">
                               <span [style.width.%]="stat.percent"></span>
                             </span>
+                            @if (spread(); as spread) {
+                              <span class="ev-box">
+                                <input
+                                  class="text-input spread-input"
+                                  type="number"
+                                  inputmode="numeric"
+                                  min="0"
+                                  step="4"
+                                  [max]="maxEvOf(stat.key)"
+                                  [attr.aria-label]="stat.label + ' EVs'"
+                                  [value]="spread.evs[stat.key]"
+                                  (change)="setEv(stat.key, $any($event.target))"
+                                />
+                                <button
+                                  type="button"
+                                  class="ev-max"
+                                  [title]="'As many EVs as possible: ' + maxEvOf(stat.key)"
+                                  [attr.aria-label]="'Max ' + stat.label + ' EVs'"
+                                  [disabled]="spread.evs[stat.key] >= maxEvOf(stat.key)"
+                                  (click)="fillEv(stat.key)"
+                                >
+                                  Max
+                                </button>
+                              </span>
+                              @if (training()?.ivs === 'all') {
+                                <input
+                                  class="text-input spread-input"
+                                  type="number"
+                                  inputmode="numeric"
+                                  min="0"
+                                  max="31"
+                                  [attr.aria-label]="stat.label + ' IV'"
+                                  [value]="spread.ivs[stat.key]"
+                                  (change)="setIv(stat.key, $any($event.target))"
+                                />
+                              } @else if (stat.key === 'spe') {
+                                <select
+                                  class="text-input spread-input"
+                                  aria-label="Speed IV"
+                                  title="0 makes it slower, for Trick Room or Gyro Ball"
+                                  (change)="setIv('spe', $any($event.target))"
+                                >
+                                  <option value="31" [selected]="entry.parsed.ivs.spe !== 0">
+                                    31
+                                  </option>
+                                  <option value="0" [selected]="entry.parsed.ivs.spe === 0">
+                                    0
+                                  </option>
+                                </select>
+                              } @else {
+                                <span
+                                  class="fixed-iv"
+                                  title="The same for every Pokémon in this game"
+                                  >{{ spread.ivs[stat.key] }}</span
+                                >
+                              }
+                              <b class="final-stat">{{ spread.stats?.[stat.key] ?? '—' }}</b>
+                            }
                           </div>
                         }
                         <div class="stat-row total">
                           <dt>Total</dt>
                           <dd>{{ stats.total }}</dd>
+                          @if (spread(); as spread) {
+                            <span></span>
+                            <span class="ev-total" [class.full]="spread.total >= maxTotalEvs"
+                              >{{ spread.total }} / {{ maxTotalEvs }}</span
+                            >
+                          }
                         </div>
+                        @if (spread(); as spread) {
+                          <div class="spread-actions">
+                            <button
+                              type="button"
+                              class="link-button"
+                              [disabled]="!spread.total"
+                              (click)="clearEvs()"
+                            >
+                              Clear EVs
+                            </button>
+                            @if (training()?.ivs === 'all') {
+                              <button type="button" class="link-button" (click)="maxIvs()">
+                                Max IVs
+                              </button>
+                            }
+                          </div>
+                        }
                       </dl>
                     </div>
                   }

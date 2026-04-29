@@ -26,6 +26,7 @@ import {
 import { PLATINUM_BALL_COUNT } from '../shared/balls';
 import {
   type AbilityChoice,
+  checkSpread,
   computeStats,
   findPersonality,
   isShinyPersonality,
@@ -34,8 +35,10 @@ import {
   range,
   SaveEditError,
   SaveEditor,
+  SPREAD_ORDER,
+  withIvs,
 } from './save-editor';
-import type { ParsedPokemon, ParsedSave } from './save-file-parser';
+import type { ParsedPokemon, ParsedSave, Stats } from './save-file-parser';
 
 const BATTLE_STATS = ['atk', 'def', 'spe', 'spa', 'spd'] as const;
 
@@ -142,6 +145,15 @@ export class PlatinumEditor extends SaveEditor {
     return this.edit(mon, (bytes) => {
       bytes.setU16(MON.heldItem, itemId);
       return { ...mon, heldItem: itemId };
+    });
+  }
+
+  override setSpread(mon: ParsedPokemon, ivs: Stats, evs: Stats): ParsedPokemon {
+    checkSpread(mon, ivs, evs);
+    return this.edit(mon, (bytes) => {
+      SPREAD_ORDER.forEach((key, i) => bytes.setU8(MON.evs + i, evs[key]));
+      bytes.setU32(MON.ivWord, withIvs(bytes.getU32(MON.ivWord), ivs));
+      return { ...mon, ivs: { ...ivs }, evs: { ...evs } };
     });
   }
 
