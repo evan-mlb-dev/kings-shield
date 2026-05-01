@@ -22,6 +22,7 @@ import { ownedTmNumbers } from '../shared/learnset';
 import { ballName } from '../shared/balls';
 import { describeSpread, type Training, trainingOf } from '../shared/training';
 import { GameStateService, pokemonKey } from './game-state';
+import { MoveRemindersState } from './move-reminders';
 import { SaveBytesState } from './save-bytes';
 import { SoulLinkService } from './soul-link';
 
@@ -125,6 +126,7 @@ export class SaveEditorSession {
   private readonly gameState = inject(GameStateService);
   private readonly soulLink = inject(SoulLinkService);
   private readonly analytics = inject(Analytics);
+  private readonly reminders = inject(MoveRemindersState);
 
   private editor: SaveEditor | null = null;
   private original: Uint8Array | null = null;
@@ -542,6 +544,7 @@ export class SaveEditorSession {
     editor.restore(mon, original);
     const originalKey = [...this.renamed].find(([, current]) => current === key)?.[0] ?? key;
     this.renamed.delete(originalKey);
+    this.reminders.set(key, []);
     this._changes.update((changes) => changes.filter((c) => c.key !== key));
     this.reparse();
     return originalKey;
@@ -622,6 +625,7 @@ export class SaveEditorSession {
     // Chains: original -> a -> b becomes original -> b
     const original = [...this.renamed].find(([, current]) => current === oldKey)?.[0] ?? oldKey;
     this.renamed.set(original, newKey);
+    this.reminders.rename(oldKey, newKey);
   }
 
   private recordChange(

@@ -301,6 +301,68 @@
           }
         </section>
 
+        @if (abilitiesCount()) {
+          <section class="build">
+            <h3>
+              Recommended build
+              <span
+                class="tag beta"
+                title="New: these builds are suggestions, not tried in battle yet"
+                >Beta</span
+              >
+              @if (build()?.trainers) {
+                <span class="tag" title="Trainers of the game use nearly the same set"
+                  >Used by trainers</span
+                >
+              }
+              @if (build()?.name) {
+                <span class="build-names">
+                  @for (option of builds(); track $index) {
+                    <button
+                      type="button"
+                      class="build-name"
+                      [attr.aria-pressed]="$index === buildIndex()"
+                      (click)="buildIndex.set($index)"
+                    >
+                      {{ option.name }}
+                    </button>
+                  }
+                </span>
+              }
+            </h3>
+            <div class="build-body">
+              @if (build(); as build) {
+                <dl class="build-parts">
+                  <div>
+                    <dt>Ability</dt>
+                    <dd [title]="build.ability.fullDescription">{{ build.ability.name }}</dd>
+                  </div>
+                  <div>
+                    <dt>Item</dt>
+                    <dd [title]="build.item.description">
+                      <app-item-icon [id]="build.item.id" />{{ build.item.name }}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Nature</dt>
+                    <dd>
+                      {{ build.nature.name }} <small>{{ natureEffect() }}</small>
+                    </dd>
+                  </div>
+                </dl>
+                <div class="moves">
+                  @for (move of build.moves; track move.id) {
+                    <app-move-row [move]="move" [mon]="build.mon" />
+                  }
+                </div>
+                <p class="why">{{ build.why }}</p>
+              } @else {
+                <p class="empty">No build yet for this Pokémon.</p>
+              }
+            </div>
+          </section>
+        }
+
         <section>
           <div class="moves-head">
             <h3>Moves</h3>

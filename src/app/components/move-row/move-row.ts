@@ -15,7 +15,7 @@ import { typeColor } from '../../shared/type-colors';
       <app-move-category-icon [category]="move.category" />
       <app-type-icon class="type" [name]="type()" variant="square" />
       <span class="name">{{ move.name }}</span>
-      @if (boost(); as boost) {
+      @if (compact() ? null : boost(); as boost) {
         <span
           class="boost"
           [class.conditional]="boost.conditional"
@@ -23,41 +23,47 @@ import { typeColor } from '../../shared/type-colors';
           >{{ boost.text }}</span
         >
       }
-      <span class="reach-slot">
-        @if (priority() > 0) {
-          <span class="priority-badge" [title]="'Priority +' + priority()">+{{ priority() }}</span>
-        } @else if (move.spread; as spread) {
-          <svg
-            class="spread"
-            [class.all]="spread === 'all'"
-            viewBox="0 0 18 14"
-            role="img"
-            [attr.aria-label]="spreadLabel(spread)"
-          >
-            <title>{{ spreadLabel(spread) }}</title>
-            @if (spread === 'all') {
-              <circle cx="4.5" cy="4" r="3" />
-              <circle cx="13.5" cy="4" r="3" />
-              <circle cx="9" cy="10.5" r="3" />
-            } @else {
-              <circle cx="4.5" cy="7" r="3.2" />
-              <circle cx="13.5" cy="7" r="3.2" />
-            }
-          </svg>
-        }
-      </span>
+      @if (!compact()) {
+        <span class="reach-slot">
+          @if (priority() > 0) {
+            <span class="priority-badge" [title]="'Priority +' + priority()"
+              >+{{ priority() }}</span
+            >
+          } @else if (move.spread; as spread) {
+            <svg
+              class="spread"
+              [class.all]="spread === 'all'"
+              viewBox="0 0 18 14"
+              role="img"
+              [attr.aria-label]="spreadLabel(spread)"
+            >
+              <title>{{ spreadLabel(spread) }}</title>
+              @if (spread === 'all') {
+                <circle cx="4.5" cy="4" r="3" />
+                <circle cx="13.5" cy="4" r="3" />
+                <circle cx="9" cy="10.5" r="3" />
+              } @else {
+                <circle cx="4.5" cy="7" r="3.2" />
+                <circle cx="13.5" cy="7" r="3.2" />
+              }
+            </svg>
+          }
+        </span>
+      }
       <ng-content />
-      <span class="accuracy">{{ move.accuracy === null ? '—' : move.accuracy + '%' }}</span>
-      <span
-        class="power"
-        [class.excellent]="excellent()"
-        [class.blazing]="heat() > 0"
-        [style.--heat]="heat()"
-        [style.color]="powerColor()"
-        [attr.data-power]="powerText()"
-        >{{ powerText() }}</span
-      >
-      <span class="hits">{{ hits() }}</span>
+      @if (!compact()) {
+        <span class="accuracy">{{ move.accuracy === null ? '—' : move.accuracy + '%' }}</span>
+        <span
+          class="power"
+          [class.excellent]="excellent()"
+          [class.blazing]="heat() > 0"
+          [style.--heat]="heat()"
+          [style.color]="powerColor()"
+          [attr.data-power]="powerText()"
+          >{{ powerText() }}</span
+        >
+        <span class="hits">{{ hits() }}</span>
+      }
       <ng-content select="[rowEnd]" />
     } @else {
       <span class="placeholder">{{ placeholder() }}</span>
@@ -490,6 +496,8 @@ export class MoveRow implements OnDestroy {
   /** Shown when there is no move */
   readonly placeholder = input('—');
   readonly hint = input<string | null>(null);
+  /** Only its name and type: the figures stay in the tooltip */
+  readonly compact = input(false);
 
   protected readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly showTooltip = signal(false);

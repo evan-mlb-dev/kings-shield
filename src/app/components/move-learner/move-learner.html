@@ -33,6 +33,13 @@
                 ×
               </button>
             </app-move-row>
+          } @else if (reminders()[i]; as reminder) {
+            <app-move-reminder
+              [learnable]="reminder"
+              [mon]="mon()"
+              (learn)="placeMove(reminder.move.id, i)"
+              (dismiss)="dismissed.emit(reminder.move.id)"
+            />
           } @else {
             <app-move-row placeholder="Drop a move here" />
           }

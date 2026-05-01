@@ -43,6 +43,7 @@
   z-index: 30;
   width: max-content;
   min-width: 100%;
+  max-width: calc(100vw - 80px);
   padding: 4px;
   margin: 0;
   list-style: none;

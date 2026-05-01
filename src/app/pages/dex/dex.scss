@@ -433,7 +433,96 @@
   }
 }
 
-/* 3 abilities and 3 innates, the usual count: what follows stays in place */
+/* As tall with or without a build: what follows stays in place */
+.build-body {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 10px 14px;
+  align-content: start;
+  min-height: 186px;
+
+  .empty {
+    grid-column: 1 / -1;
+    align-self: center;
+  }
+}
+
+.build-parts {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  div {
+    display: flex;
+    flex: 1;
+    gap: 10px;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 10px;
+    font-size: 0.78rem;
+    background: rgb(0 0 0 / 20%);
+    border-radius: 8px;
+  }
+
+  dt {
+    flex-shrink: 0;
+    width: 52px;
+    font-size: 0.68rem;
+    opacity: 0.6;
+  }
+
+  dd {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    min-width: 0;
+    font-weight: 700;
+  }
+
+  small {
+    font-weight: 400;
+    white-space: nowrap;
+    opacity: 0.7;
+  }
+}
+
+.why {
+  grid-column: 1 / -1;
+  min-height: 36px;
+  font-size: 0.72rem;
+  line-height: 18px;
+  opacity: 0.8;
+}
+
+/* As tall as the title alone: a second build moves nothing */
+.build-names {
+  display: inline-flex;
+  gap: 4px;
+  margin: -4px 0 -4px 12px;
+  vertical-align: middle;
+}
+
+.build-name {
+  padding: 2px 10px;
+  font: inherit;
+  font-size: 0.68rem;
+  color: inherit;
+  cursor: pointer;
+  background: rgb(0 0 0 / 25%);
+  border: 1px solid rgb(255 255 255 / 12%);
+  border-radius: 999px;
+
+  &:hover {
+    background: rgb(255 255 255 / 6%);
+  }
+
+  &[aria-pressed='true'] {
+    background: rgb(135 116 245 / 25%);
+    border-color: var(--primary-color);
+  }
+}
+
+/* 3 abilities and 3 innates, the usual count: the build below stays in place */
 .ability-section.with-innates {
   min-height: 387px;
 }
@@ -486,6 +575,11 @@ button.ability-name {
   font-size: 0.62rem;
   background: rgb(240 213 140 / 18%);
   border-radius: 999px;
+}
+
+.tag.beta {
+  color: #c4baff;
+  background: rgb(135 116 245 / 25%);
 }
 
 .description {
@@ -592,6 +686,15 @@ button.ability-name {
 }
 
 @container form-panel (width < 680px) {
+  .build-body {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 372px;
+  }
+
+  .why {
+    min-height: 72px;
+  }
+
   /* Three stages on one row */
   .line {
     gap: 6px;
