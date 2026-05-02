@@ -106,7 +106,7 @@ interface GameData {
   /** Species shown with the sprite of another (Radical Red) species ID, or a sprite of its own */
   sprites?: Record<string, number | string>;
   /** Items shown with the icon of another (Radical Red) item ID */
-  itemIcons?: Record<string, number>;
+  itemIcons?: Record<string, number | string>;
   /** Elite Redux: groups of species that are forms of each other */
   forms?: number[][];
   /** Elite Redux: species with their own rare / legendary shiny sprites */
@@ -192,7 +192,7 @@ export class PokemonDb implements PokemonLookup {
 
   private sprites: Record<string, number | string> = {};
   private locations: Record<string, string> | null = null;
-  private itemIcons: Record<string, number> = {};
+  private itemIcons: Record<string, number | string> = {};
 
   constructor() {
     const types = new Map<string, PokemonType>();
@@ -241,8 +241,8 @@ export class PokemonDb implements PokemonLookup {
     return name ? name.slice(0, 10).trim() : null;
   }
 
-  /** Item ID whose icon shows this item */
-  itemIconId(itemId: number): number {
+  /** Icon of this item: the ID of a Radical Red item, or "extra/<name>" */
+  itemIconId(itemId: number): number | string {
     return this.itemIcons[itemId] ?? itemId;
   }
 

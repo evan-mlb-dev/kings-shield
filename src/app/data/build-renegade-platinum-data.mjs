@@ -1,4 +1,5 @@
 // Usage:  node src/app/data/build-renegade-platinum-data.mjs <rom.nds> [outputFile]
+// Then:   node src/app/data/fetch-item-icons.mjs, for the icons Radical Red does not have
 //
 // Pokémon Renegade Platinum data, in the shapes the app uses for Radical Red, read from a ROM of
 // the hack (not provided). Radical Red's data gives the sprites, the item icons and some full
