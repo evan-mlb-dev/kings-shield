@@ -2,6 +2,8 @@ import { NgTemplateOutlet } from '@angular/common';
 import { Component, input, output } from '@angular/core';
 import type { Innate } from '../../services/pokemon.models';
 import type { AbilityPart } from '../../shared/ability-parts';
+import type { ArchetypeId } from '../../shared/archetypes';
+import { ArchetypeIcon } from '../../shared/icons/archetype-icon';
 
 export interface AbilityChoiceOption {
   choice: number;
@@ -9,12 +11,13 @@ export interface AbilityChoiceOption {
   description: string;
   /** The abilities it combines */
   parts?: readonly AbilityPart[];
+  archetype?: ArchetypeId | null;
 }
 
 /** Elite Redux: one ability out of three, plus the innates that are always active */
 @Component({
   selector: 'app-ability-panel',
-  imports: [NgTemplateOutlet],
+  imports: [NgTemplateOutlet, ArchetypeIcon],
   template: `
     <div class="line">
       <span class="label" id="abilities-label">Ability</span>
@@ -28,7 +31,12 @@ export interface AbilityChoiceOption {
             [title]="option.description"
             (click)="valueChange.emit(option.choice)"
           >
-            <b>{{ option.name }}</b>
+            <b>
+              @if (option.archetype; as archetype) {
+                <app-archetype-icon [archetype]="archetype" />
+              }
+              {{ option.name }}
+            </b>
             <ng-container
               [ngTemplateOutlet]="text"
               [ngTemplateOutletContext]="{ $implicit: option.description, parts: option.parts }"
@@ -47,6 +55,9 @@ export interface AbilityChoiceOption {
             [title]="innate.ability.description"
           >
             <b>
+              @if (innate.ability.archetype; as archetype) {
+                <app-archetype-icon [archetype]="archetype" />
+              }
               {{ innate.ability.name }}
               @if (!innate.unlocked) {
                 <span class="unlock">Level {{ innate.level }}</span>

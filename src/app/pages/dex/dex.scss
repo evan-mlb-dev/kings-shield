@@ -524,7 +524,7 @@
 
 /* 3 abilities and 3 innates, the usual count: the build below stays in place */
 .ability-section.with-innates {
-  min-height: 387px;
+  min-height: 437px;
 }
 
 .abilities {
@@ -549,6 +549,14 @@
 
   .picked {
     border-color: var(--primary-color);
+  }
+}
+
+.abilities app-archetype-icon {
+  margin: -5px 6px -3px 0;
+
+  & ~ .description {
+    margin-top: 6px;
   }
 }
 

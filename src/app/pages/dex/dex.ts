@@ -17,6 +17,7 @@ import { randomizedAbilityIds } from '../../shared/ability-randomizer';
 import { buildsOf } from '../../shared/builds';
 import { type DexEntry, dexEntries, matchups } from '../../shared/dex';
 import { evolutionLine } from '../../shared/evolutions';
+import { ArchetypeIcon } from '../../shared/icons/archetype-icon';
 import { ItemIcon } from '../../shared/icons/item-icon';
 import { PokemonSprite } from '../../shared/icons/pokemon-sprite';
 import { TypeIcon } from '../../shared/icons/type-icon';
@@ -64,7 +65,15 @@ const plain = (text: string) =>
 /** Pokédex of the game of the loaded save */
 @Component({
   selector: 'app-dex-page',
-  imports: [ScrollingModule, ItemIcon, PokemonSprite, TypeIcon, MoveFilters, MoveRow],
+  imports: [
+    ScrollingModule,
+    ArchetypeIcon,
+    ItemIcon,
+    PokemonSprite,
+    TypeIcon,
+    MoveFilters,
+    MoveRow,
+  ],
   templateUrl: './dex.html',
   styleUrl: './dex.scss',
 })

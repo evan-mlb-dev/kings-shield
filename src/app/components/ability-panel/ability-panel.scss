@@ -27,7 +27,7 @@
 
 .entry {
   display: grid;
-  gap: 1px;
+  gap: 4px;
   padding: 5px 10px;
   font: inherit;
   font-size: 0.78rem;
@@ -63,6 +63,10 @@
   }
 }
 
+app-archetype-icon {
+  margin: -5px 3px -3px 0;
+}
+
 .unlock {
   float: right;
   font-size: 0.68rem;
@@ -81,7 +85,6 @@
 
 .part {
   padding-left: 8px;
-  margin-top: 2px;
   font-size: 0.7rem;
   line-height: 1.3;
   color: rgb(255 255 255 / 60%);

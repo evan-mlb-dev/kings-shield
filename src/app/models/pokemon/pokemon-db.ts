@@ -28,6 +28,7 @@ import smogonJson from '../../data/smogon.json';
 import typesJson from '../../data/types.json';
 import weightsJson from '../../data/weights.json';
 import { abilitiesByName, abilityParts } from '../../shared/ability-parts';
+import { type ArchetypeId, archetypesByAbility } from '../../shared/archetypes';
 import type { RawBuild } from '../../shared/builds';
 import type { GrowthRate } from '../../shared/experience';
 import { itemRules } from '../../shared/item-rules';
@@ -118,6 +119,8 @@ interface GameData {
   draftPool?: number[];
   /** Elite Redux: recommended builds, by species ID */
   builds?: Record<string, RawBuild[]>;
+  /** Elite Redux: names of the abilities of each archetype */
+  archetypes?: Partial<Record<ArchetypeId, string[]>>;
   /** Species weights in kg, when the species do not carry them */
   weights?: Record<string, number>;
 }
@@ -149,11 +152,16 @@ async function loadGameData(game: GameId): Promise<GameData> {
         weights: weightsJson.unbound,
       };
     case 'elite-redux': {
-      const [data, builds] = await Promise.all([
+      const [data, builds, archetypes] = await Promise.all([
         import('../../data/elite-redux/game-data.json'),
         import('../../data/elite-redux/builds.json'),
+        import('../../data/elite-redux/ability-archetypes.json'),
       ]);
-      return { ...(data.default as unknown as GameData), builds: builds.default };
+      return {
+        ...(data.default as unknown as GameData),
+        builds: builds.default,
+        archetypes: archetypes.default,
+      };
     }
     case 'renegade-platinum':
       return (await import('../../data/renegade-platinum/game-data.json'))
@@ -305,10 +313,15 @@ export class PokemonDb implements PokemonLookup {
     const byName = abilitiesByName(
       data.abilities.map((a) => new Ability(a.id, a.name, a.description)),
     );
+    const archetypes = archetypesByAbility(data.archetypes ?? {});
     for (const a of data.abilities) {
       const rules = official ? officialRules(a.name, game === 'renegade-platinum') : a.rules;
       const parts = abilityParts(a, byName);
-      this.abilities.set(a.id, new Ability(a.id, a.name, a.description, a.effect, parts, rules));
+      const archetype = archetypes.get(a.name) ?? null;
+      this.abilities.set(
+        a.id,
+        new Ability(a.id, a.name, a.description, a.effect, parts, rules, archetype),
+      );
     }
     this.items.clear();
     for (const i of data.items)
