@@ -182,10 +182,16 @@
         </ul>
       </div>
 
-      <div class="panel form-panel">
+      <div class="form-panel">
         @if (selected(); as entry) {
           @let preview = previewSpecies();
-          <div class="mon-head" [class.previewing]="!!preview">
+          @let types = preview?.types ?? entry.mon.types;
+          <div
+            class="panel mon-head type-tint"
+            [class.previewing]="!!preview"
+            [style.--type-1]="typeColor(types[0].name)"
+            [style.--type-2]="typeColor((types[1] ?? types[0]).name)"
+          >
             <app-pokemon-sprite
               [speciesId]="preview?.id ?? entry.mon.speciesId"
               [name]="preview?.name ?? entry.mon.speciesName"
@@ -203,7 +209,7 @@
                 }
               </p>
               <span class="types">
-                @for (type of preview?.types ?? entry.mon.types; track type.id) {
+                @for (type of types; track type.id) {
                   <app-type-icon [name]="type.name" />
                 }
               </span>
@@ -239,7 +245,7 @@
             </div>
             <app-mon-coverage
               class="head-coverage"
-              [types]="preview?.types ?? entry.mon.types"
+              [types]="types"
               [moves]="slotMoves()"
               [mon]="moveUser()"
               [preview]="hoveredMove()"
@@ -273,7 +279,7 @@
           </div>
 
           <form class="form" (submit)="$event.preventDefault()">
-            <div class="tabs-row" [class.with-filters]="tab() === 'moves'">
+            <div class="panel tabs-row" [class.with-filters]="tab() === 'moves'">
               <div class="tabs-start">
                 <div class="tabs" role="tablist" aria-label="Edit">
                   <button
@@ -330,6 +336,7 @@
 
             @if (tab() === 'moves') {
               <app-move-learner
+                class="panel"
                 [(slots)]="moveSlots"
                 [learnables]="learnables()"
                 [mon]="moveUser()"
@@ -345,7 +352,7 @@
               />
             } @else {
               <div class="details">
-                <div class="details-fields">
+                <div class="panel details-fields">
                   <div class="field">
                     <label class="label" for="edit-nickname">Name</label>
                     <input
@@ -601,8 +608,8 @@
                     </div>
                   }
                 </div>
-                <aside class="details-moves" aria-label="Moves">
-                  <h3 class="details-title">Moves</h3>
+                <aside class="panel details-moves" aria-label="Moves">
+                  <h3 class="details-title accent-title">Moves</h3>
                   @for (move of slotMoves(); track $index; let i = $index) {
                     @if (move) {
                       <app-move-row
@@ -653,7 +660,7 @@
               </div>
             }
 
-            <div class="actions">
+            <div class="panel actions">
               @if (editedKeys().has(entry.key)) {
                 <button
                   type="button"
@@ -670,7 +677,7 @@
             </div>
           </form>
         } @else {
-          <p class="hint no-selection">Select a Pokémon to edit it.</p>
+          <div class="panel no-selection"><p class="hint">Select a Pokémon to edit it.</p></div>
         }
       </div>
     </div>

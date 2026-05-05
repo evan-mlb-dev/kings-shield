@@ -99,6 +99,17 @@ html {
   --bg-header: #211a3d;
   --bg-dark: #121212;
   --bg-card: #1e1e1e;
+
+  /* Relief: cards over the page, tiles over the cards */
+  --card-top: #1d1c24;
+  --plain-card: linear-gradient(180deg, var(--card-top), #17161b);
+  --card: var(--plain-card);
+  --card-border: rgb(255 255 255 / 8%);
+  --card-shadow: inset 0 1px 0 rgb(255 255 255 / 8%), 0 8px 20px rgb(0 0 0 / 45%);
+  --tile: linear-gradient(180deg, #282631, #211f28);
+  --tile-border: rgb(255 255 255 / 8%);
+  --tile-shadow: inset 0 1px 0 rgb(255 255 255 / 8%), 0 2px 5px rgb(0 0 0 / 40%);
+  --picked: linear-gradient(180deg, #3f376c, #302a52);
 }
 
 .primary-button {
@@ -130,6 +141,33 @@ html {
     outline: 2px solid #f0d58c;
     outline-offset: 2px;
   }
+}
+
+/* Title of a card, after a small gold bar */
+.accent-title {
+  position: relative;
+  padding-left: 12px;
+
+  &::before {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 4px;
+    height: 0.95em;
+    content: '';
+    background: var(--gold-gradient);
+    border-radius: 2px;
+    transform: translateY(-50%);
+  }
+}
+
+/* Card in the colours of a Pokémon's types: --type-1 and --type-2 */
+.type-tint {
+  --card:
+    linear-gradient(100deg, color-mix(in srgb, var(--type-1) 45%, transparent), transparent 50%),
+    linear-gradient(280deg, color-mix(in srgb, var(--type-2) 35%, transparent), transparent 50%),
+    var(--plain-card);
+  --card-border: color-mix(in srgb, var(--type-1) 55%, transparent);
 }
 
 .text-input {

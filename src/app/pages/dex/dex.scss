@@ -36,11 +36,19 @@
   }
 }
 
-.panel {
+.panel,
+.card {
   padding: 14px 16px;
-  background: rgb(255 255 255 / 3%);
-  border: 1px solid rgb(255 255 255 / 8%);
+  background: var(--card);
+  border: 1px solid var(--card-border);
   border-radius: 16px;
+  box-shadow: var(--card-shadow);
+}
+
+.card {
+  /* Same name as the Save Editor's: the move rows get tighter on phones */
+  container: form-panel / inline-size;
+  min-width: 0;
 }
 
 .layout {
@@ -89,10 +97,10 @@
   background: transparent;
   border: 2px solid transparent;
   border-radius: 7px;
-  opacity: 0.5;
+  opacity: 0.75;
 
   &:hover {
-    opacity: 0.85;
+    opacity: 1;
   }
 
   &.selected {
@@ -174,8 +182,9 @@
   }
 
   &.selected {
-    background: rgb(135 116 245 / 20%);
+    background: var(--picked);
     border-color: var(--primary-color);
+    box-shadow: var(--tile-shadow);
   }
 }
 
@@ -229,11 +238,10 @@
 /* ---------- Sheet ---------- */
 
 .sheet {
-  /* Same name as the Save Editor's: the move rows get tighter on phones */
-  container: form-panel / inline-size;
+  container: dex-sheet / inline-size;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 14px;
   min-width: 0;
   scroll-margin-top: 86px;
 
@@ -259,6 +267,7 @@
 .sprites {
   display: flex;
   align-items: flex-end;
+  filter: drop-shadow(0 5px 5px rgb(0 0 0 / 55%));
 
   app-pokemon-sprite {
     zoom: 1.5;
@@ -342,7 +351,7 @@
 .columns {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
-  gap: 18px 28px;
+  gap: 14px;
 
   .hint {
     min-height: 1.3em;
@@ -384,13 +393,14 @@
 .bar {
   height: 8px;
   overflow: hidden;
-  background: rgb(255 255 255 / 8%);
+  background: rgb(0 0 0 / 45%);
   border-radius: 4px;
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 60%);
 
   i {
     display: block;
     height: 100%;
-    background: hsl(var(--hue) 65% 50%);
+    background: linear-gradient(180deg, hsl(var(--hue) 75% 62%), hsl(var(--hue) 70% 42%));
     border-radius: 4px;
   }
 }
@@ -460,8 +470,10 @@
     min-height: 44px;
     padding: 0 10px;
     font-size: 0.78rem;
-    background: rgb(0 0 0 / 20%);
+    background: var(--tile);
+    border: 1px solid var(--tile-border);
     border-radius: 8px;
+    box-shadow: var(--tile-shadow);
   }
 
   dt {
@@ -542,12 +554,14 @@
   li {
     padding: 7px 10px;
     font-size: 0.75rem;
-    background: rgb(0 0 0 / 20%);
-    border: 1px solid transparent;
+    background: var(--tile);
+    border: 1px solid var(--tile-border);
     border-radius: 8px;
+    box-shadow: var(--tile-shadow);
   }
 
   .picked {
+    background: var(--picked);
     border-color: var(--primary-color);
   }
 }
@@ -596,7 +610,7 @@ button.ability-name {
   font-size: 0.7rem;
   line-height: 1.45;
   white-space: pre-line;
-  opacity: 0.75;
+  opacity: 0.85;
 }
 
 .members,
@@ -618,15 +632,17 @@ button.ability-name {
   color: inherit;
   text-align: center;
   cursor: pointer;
-  background: rgb(0 0 0 / 20%);
-  border: 1px solid transparent;
+  background: var(--tile);
+  border: 1px solid var(--tile-border);
   border-radius: 10px;
+  box-shadow: var(--tile-shadow);
 
   &:hover {
-    background: rgb(255 255 255 / 6%);
+    border-color: rgb(255 255 255 / 35%);
   }
 
   &.current {
+    background: var(--picked);
     border-color: var(--primary-color);
   }
 }
@@ -646,7 +662,7 @@ button.ability-name {
   gap: 8px;
   align-items: center;
   align-content: center;
-  min-height: 123px;
+  min-height: 124px;
 }
 
 .stage {
@@ -712,7 +728,9 @@ button.ability-name {
       padding: 6px 3px;
     }
   }
+}
 
+@container dex-sheet (width < 714px) {
   .head {
     grid-template-columns: 160px minmax(0, 1fr);
   }
@@ -754,7 +772,8 @@ button.ability-name {
     padding: 16px 10px 32px;
   }
 
-  .panel {
+  .panel,
+  .card {
     padding: 12px;
   }
 }

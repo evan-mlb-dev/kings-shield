@@ -10,7 +10,7 @@ import { typeColor } from '../../shared/type-colors';
   imports: [TypeIcon],
   template: `
     @if (rows().length) {
-      <h3>Estimated Damage</h3>
+      <h3 class="accent-title">Estimated Damage</h3>
       <ul>
         @for (row of rows(); track $index) {
           <li [title]="row.detail" [style.--type-color]="row.color">
@@ -64,8 +64,9 @@ import { typeColor } from '../../shared/type-colors';
       gap: 4px 8px;
       align-items: center;
       padding: 6px 10px;
-      background: var(--bg-card);
+      background: var(--tile);
       border-radius: 8px;
+      box-shadow: var(--tile-shadow);
     }
 
     .name {
@@ -90,7 +91,7 @@ import { typeColor } from '../../shared/type-colors';
       grid-column: 1 / -1;
       height: 3px;
       overflow: hidden;
-      background: rgb(255 255 255 / 8%);
+      background: rgb(0 0 0 / 45%);
       border-radius: 2px;
 
       span {
