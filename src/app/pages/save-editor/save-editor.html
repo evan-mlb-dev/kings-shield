@@ -279,8 +279,12 @@
           </div>
 
           <form class="form" (submit)="$event.preventDefault()">
-            <div class="panel tabs-row" [class.with-filters]="tab() === 'moves'">
-              <div class="tabs-start">
+            <div
+              class="tabs-row"
+              [class.panel]="tab() !== 'moves'"
+              [class.with-filters]="tab() === 'moves'"
+            >
+              <div class="tabs-start" [class.panel]="tab() === 'moves'">
                 <div class="tabs" role="tablist" aria-label="Edit">
                   <button
                     type="button"
@@ -325,12 +329,14 @@
                 }
               </div>
               @if (tab() === 'moves') {
-                <app-move-filters
-                  [types]="learnableTypes()"
-                  [stab]="stabTypes()"
-                  [(type)]="moveTypeFilter"
-                  [(category)]="moveCategoryFilter"
-                />
+                <div class="filters-part">
+                  <app-move-filters
+                    [types]="learnableTypes()"
+                    [stab]="stabTypes()"
+                    [(type)]="moveTypeFilter"
+                    [(category)]="moveCategoryFilter"
+                  />
+                </div>
               }
             </div>
 
