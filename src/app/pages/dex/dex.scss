@@ -410,8 +410,8 @@
   flex-direction: column;
   gap: 2px;
 
-  /* Room for the 7 rows of a Heatran: what follows stays in place */
-  min-height: 138px;
+  /* Always room for 5 rows: what follows stays in place */
+  min-height: 98px;
   margin: 0;
   font-size: 0.75rem;
 
@@ -440,6 +440,17 @@
 
   app-type-icon {
     --type-icon-size: 18px;
+  }
+
+  /* 6 or 7 rows, for a few Pokémon: smaller, to fit in the same room */
+  &.dense {
+    gap: 0;
+    font-size: 0.65rem;
+    line-height: 14px;
+
+    app-type-icon {
+      --type-icon-size: 14px;
+    }
   }
 }
 
