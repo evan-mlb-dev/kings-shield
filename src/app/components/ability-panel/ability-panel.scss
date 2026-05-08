@@ -55,11 +55,9 @@
     }
   }
 
-  &.innate {
-    border-style: dashed;
-  }
-
+  /* An innate not active yet */
   &.locked {
+    border-style: dashed;
     opacity: 0.5;
   }
 }

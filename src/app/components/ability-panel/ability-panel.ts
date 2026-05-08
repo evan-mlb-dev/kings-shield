@@ -49,11 +49,7 @@ export interface AbilityChoiceOption {
       <span class="label" title="Always active, on top of the chosen ability">Innates</span>
       <div class="list">
         @for (innate of innates(); track $index) {
-          <div
-            class="entry innate"
-            [class.locked]="!innate.unlocked"
-            [title]="innate.ability.description"
-          >
+          <div class="entry" [class.locked]="!innate.unlocked" [title]="innate.ability.description">
             <b>
               @if (innate.ability.archetype; as archetype) {
                 <app-archetype-icon [archetype]="archetype" />
