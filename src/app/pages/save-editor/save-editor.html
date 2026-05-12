@@ -250,32 +250,47 @@
               [mon]="moveUser()"
               [preview]="hoveredMove()"
             />
-            @if (smogonLink(); as link) {
+            <div class="head-links">
               <a
                 class="smogon-link"
-                [class.active]="smogonOpen()"
-                [href]="link.url"
-                target="_blank"
-                rel="noopener noreferrer"
-                [attr.aria-expanded]="smogonOpen()"
-                [title]="
-                  'Smogon builds for ' + link.name + ' in a side panel (Ctrl + click: new tab)'
-                "
-                (click)="toggleSmogon($event)"
+                routerLink="/dex"
+                [queryParams]="{ pokemon: preview?.id ?? entry.mon.speciesId }"
+                [title]="(preview?.name ?? entry.mon.speciesName) + ' in the Dex'"
               >
-                Smogon builds
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path
-                    d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2.2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  />
-                </svg>
+                Dex
               </a>
-            }
+              @if (smogonLink(); as link) {
+                <a
+                  class="smogon-link"
+                  [class.active]="smogonOpen()"
+                  [href]="link.url"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  [attr.aria-expanded]="smogonOpen()"
+                  [title]="
+                    'Smogon builds for ' + link.name + ' in a side panel (Ctrl + click: new tab)'
+                  "
+                  (click)="toggleSmogon($event)"
+                >
+                  Smogon builds
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                </a>
+              } @else {
+                <!-- Keeps the place of the missing link -->
+                <span class="smogon-link missing" aria-hidden="true">
+                  Smogon builds <svg viewBox="0 0 24 24"></svg>
+                </span>
+              }
+            </div>
           </div>
 
           <form class="form" (submit)="$event.preventDefault()">

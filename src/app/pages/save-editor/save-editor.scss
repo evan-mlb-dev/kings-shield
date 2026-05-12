@@ -735,6 +735,18 @@ app-move-learner {
   }
 }
 
+.head-links {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  align-self: flex-start;
+  margin-left: auto;
+}
+
+.smogon-link.missing {
+  visibility: hidden;
+}
+
 .smogon-link.active {
   border-color: var(--primary-color);
 }
@@ -743,9 +755,7 @@ app-move-learner {
   display: inline-flex;
   gap: 6px;
   align-items: center;
-  align-self: flex-start;
   padding: 5px 10px;
-  margin-left: auto;
   font-size: 0.7rem;
   color: inherit;
   text-transform: uppercase;
