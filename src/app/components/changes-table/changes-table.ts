@@ -29,6 +29,9 @@ import { PendingChange } from '../../states/save-editor-session';
         </b>
         <span role="cell" class="species"
           >{{ change.species }}
+          @if (change.added) {
+            <span class="evolved">(new)</span>
+          }
           @if (change.evolvedFrom) {
             <span class="evolved">(was {{ change.evolvedFrom }})</span>
           }

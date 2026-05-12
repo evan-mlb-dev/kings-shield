@@ -3,7 +3,7 @@ import { createSaveEditor, ELITE_REDUX_NAME_LENGTH } from './elite-redux-editor'
 import { DATA_SIZE, FLAGS, PARTY, PARTY_MON_SIZE, VARS } from './elite-redux-parser';
 import type { PokemonLookup } from './pokemon.models';
 import { encodeText, SaveEditError } from './save-editor';
-import type { SaveFileParser } from './save-file-parser';
+import type { ParsedPokemon, SaveFileParser } from './save-file-parser';
 import { SaveFileWriter } from './save-file-writer';
 
 /** An Elite Redux run saved before the first battles, with one level 5 Pokémon */
@@ -163,8 +163,13 @@ export function createStarterSave(
 }
 
 /** The last four moves learned by level, as a wild Pokémon */
-function startingMoves(speciesId: number, level: number, lookup: PokemonLookup): number[] {
-  const learned = learnableMoves(speciesId, level, null, lookup)
+export function startingMoves(
+  speciesId: number,
+  level: number,
+  lookup: PokemonLookup,
+  randomMoves?: ParsedPokemon['randomMoves'],
+): number[] {
+  const learned = learnableMoves(speciesId, level, null, lookup, null, randomMoves)
     .filter((l) => l.level !== null && l.level <= level)
     // Level 0: learned when evolving
     .sort((a, b) => a.level! - b.level!);

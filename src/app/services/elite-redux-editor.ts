@@ -23,18 +23,24 @@ import {
   computeStats,
   encodeText,
   MAX_FRIENDSHIP,
+  isOwner,
   MonBytes,
   natureOf,
+  OT_NAME_LENGTH,
+  type Owner,
+  PC_FULL,
   range,
   SaveEditError,
   SaveEditor,
   SPREAD_ORDER,
+  writableName,
 } from './save-editor';
 import { tintOf } from '../shared/individual-colors';
 import type { ParsedPokemon, ParsedSave, Stats } from './save-file-parser';
 import type { SaveFileWriter } from './save-file-writer';
 
 const OT_ID = 0x04;
+const OT_NAME = 0x1f;
 const NICKNAME = 0x26;
 export const ELITE_REDUX_NAME_LENGTH = 12;
 /** hp, atk, def, spe, spa, spd: a byte each */
@@ -53,6 +59,7 @@ const MOVES: readonly Field[] = [
 ];
 const EXPERIENCE: Field = [0x08, 11, 21];
 const FRIENDSHIP: Field = [0x0c, 22, 8];
+const ALPHA: Field = [0x0c, 31, 1];
 const SPECIES: Field = [0x10, 0, 16];
 const HELD_ITEM: Field = [0x14, 0, 10];
 const NATURE: Field = [0x14, 10, 5];
@@ -360,6 +367,35 @@ export class EliteReduxEditor extends SaveEditor {
       );
     }
     this.writer.view.setUint8(this.offsets(PARTY, 1)[0], team.length);
+  }
+
+  override insertCopy(model: ParsedPokemon, personality: number, owner: Owner): void {
+    // The PC format is the start of the party one
+    const data = this.read(this.locate(model), BOX_MON_SIZE);
+    const bytes = new MonBytes(new DataView(data.buffer), range(BOX_MON_SIZE));
+    bytes.setU32(0, personality);
+    bytes.setU32(OT_ID, ((owner.secretId << 16) | owner.trainerId) >>> 0);
+    if (!isOwner(model, owner)) {
+      encodeText(owner.trainerName, OT_NAME_LENGTH)?.forEach((b, i) => bytes.setU8(OT_NAME + i, b));
+    }
+    set(bytes, ALPHA, 0);
+    set(bytes, SHINY, 0);
+    set(bytes, MAX_SHINY, 0);
+    for (let k = 0; k < BOX_COUNT * SLOTS_PER_BOX; k++) {
+      const offsets = this.offsets(PC_MONS + k * BOX_MON_SIZE, BOX_MON_SIZE);
+      if (offsets.some((o) => this.writer.view.getUint8(o) !== 0)) continue;
+      offsets.forEach((o, i) => this.writer.view.setUint8(o, data[i]));
+      return;
+    }
+    throw new SaveEditError(PC_FULL);
+  }
+
+  override defaultName(speciesId: number): string {
+    return writableName(this.baseName(speciesId) ?? '', ELITE_REDUX_NAME_LENGTH, encodeText);
+  }
+
+  override canStore(): boolean {
+    return true;
   }
 
   /** A PC Pokémon as it joins the party: healed, as the game does */

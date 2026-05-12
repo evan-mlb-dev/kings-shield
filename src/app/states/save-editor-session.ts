@@ -2,8 +2,11 @@ import { computed, effect, inject, Injectable, signal, untracked } from '@angula
 import { PokemonDb } from '../models/pokemon/pokemon-db';
 import { Analytics } from '../services/analytics';
 import { createSaveEditor } from '../services/elite-redux-editor';
+import { startingMoves } from '../services/elite-redux-starter';
 import {
   AbilityChoice,
+  isOwner,
+  isShinyPersonality,
   MAX_FRIENDSHIP,
   natureOf,
   SaveEditError,
@@ -19,9 +22,9 @@ import {
 import { SaveFileWriter } from '../services/save-file-writer';
 import { experienceForLevel, type GrowthRate, levelFromExperience } from '../shared/experience';
 import { ownedTmNumbers } from '../shared/learnset';
-import { ballName } from '../shared/balls';
+import { ballName, BALLS } from '../shared/balls';
 import { describeSpread, type Training, trainingOf } from '../shared/training';
-import { GameStateService, pokemonKey } from './game-state';
+import { GameStateService, MAX_TEAM_SIZE, pokemonKey } from './game-state';
 import { MoveRemindersState } from './move-reminders';
 import { SaveBytesState } from './save-bytes';
 import { SoulLinkService } from './soul-link';
@@ -59,6 +62,8 @@ export interface PendingChange {
   key: string;
   name: string;
   species: string;
+  /** Not in the save that was opened */
+  added?: boolean;
   evolvedFrom?: string;
   /** Nickname before a rename (the first one, when renamed twice) */
   renamedFrom?: string;
@@ -86,6 +91,7 @@ export interface PendingChange {
 
 type ChangedFields = Pick<
   PendingChange,
+  | 'added'
   | 'evolvedFrom'
   | 'renamedFrom'
   | 'level'
@@ -138,15 +144,22 @@ export class SaveEditorSession {
   readonly plannedTeam = computed<ParsedPokemon[] | null>(() => {
     const save = this.save();
     this._changes(); // renamed keys
-    const keys = this.gameState.team().map((p) => {
-      const key = pokemonKey(p);
-      return this.renamed.get(key) ?? key;
-    });
-    if (!save || !keys.length) return null;
+    const added = this.joining();
+    let keys = this.gameState.team().map(pokemonKey);
+    if (!keys.length && added.length) keys = save?.team.map(pokemonKey) ?? [];
+    if (!save || !(keys.length || added.length)) return null;
     const byKey = new Map([...save.team, ...save.pc].map((p) => [pokemonKey(p), p]));
-    const team = keys.map((k) => byKey.get(k)).filter((p): p is ParsedPokemon => !!p);
+    const team = [...keys, ...added]
+      .map((k) => byKey.get(this.renamed.get(k) ?? k))
+      .filter((p): p is ParsedPokemon => !!p)
+      .slice(0, MAX_TEAM_SIZE);
     return team.length ? team : null;
   });
+
+  /** Added Pokémon that join the team, by the key they were given */
+  private readonly joining = signal<readonly string[]>([]);
+  /** Pokémon can be added (see SpeciesAdder) */
+  readonly canAdd = signal(false);
 
   readonly partyChanged = computed(() => {
     const planned = this.plannedTeam();
@@ -233,6 +246,7 @@ export class SaveEditorSession {
   restart(): void {
     this.editor = null;
     this.renamed = new Map();
+    this.joining.set([]);
     this._changes.set([]);
     this.save.set(null);
     this.training.set(null);
@@ -348,6 +362,59 @@ export class SaveEditorSession {
       if (newKey !== oldKey) this.rename(oldKey, newKey);
       this.recordChange(oldKey, newKey, current, fields);
       this.reparse();
+    } catch (error) {
+      editor.writer.bytes.set(backup);
+      throw error;
+    }
+  }
+
+  /**
+   * A new Pokémon of the player, in the team or in the PC when it is full: best IVs, no EVs, and the
+   * last moves its species learns by this level.
+   */
+  add(speciesId: number, level: number): { mon: ParsedPokemon; inTeam: boolean } {
+    const { editor, parser } = this;
+    const save = this.save();
+    if (!editor || !save) throw new SaveEditError('No save to edit.');
+    const abilityIds = this.db.species.get(speciesId)?.abilityIds;
+    if (!abilityIds) throw new SaveEditError(`Unknown species #${speciesId}.`);
+    const models = [...save.team, ...save.pc].filter((p) => !p.isEgg);
+    const model = models.find((p) => isOwner(p, save)) ?? models[0];
+    if (!model) throw new SaveEditError('This save has no Pokémon yet.');
+
+    const backup = editor.writer.bytes.slice();
+    const known = new Set([...save.team, ...save.pc].map(pokemonKey));
+    try {
+      const personality = newPersonality(save);
+      editor.insertCopy(model, personality, save);
+      const copy = parser
+        .parseSaveFile(editor.writer.toBytes().buffer as ArrayBuffer)
+        ?.pc.find((p) => p.personality === personality && !known.has(pokemonKey(p)));
+      if (!copy) throw new SaveEditError('The new Pokémon could not be written.');
+
+      let mon = editor.setSpecies(copy, speciesId);
+      mon = editor.setNickname(mon, editor.defaultName(speciesId));
+      if (abilityIds[1]) mon = editor.setAbility(mon, 0);
+      else if (abilityIds[0] && save.game !== 'renegade-platinum') mon = editor.setAbility(mon, 2);
+      mon = editor.setNatureAndShiny(mon, {
+        nature: crypto.getRandomValues(new Uint8Array(1))[0] % 25,
+        shiny: false,
+      });
+      mon = editor.setHeldItem(mon, 0);
+      mon = editor.setBall(mon, BALLS.indexOf('Master Ball'));
+      mon = editor.setFriendship(mon, NEW_FRIENDSHIP);
+      mon = editor.setSpread(mon, { ...BEST_IVS }, { ...NO_EVS });
+      editor.setLevel(mon, level);
+      const moves = startingMoves(speciesId, level, this.db, mon.randomMoves);
+      const kept = moves.filter((id) => editor.canStore(id));
+      editor.setMoves(mon, kept.length ? kept : [TACKLE]);
+
+      const key = pokemonKey(mon);
+      const size = (this.plannedTeam() ?? save.team).length;
+      if (size < MAX_TEAM_SIZE) this.joining.update((keys) => [...keys, key]);
+      this.recordChange(key, key, mon, { added: true, level });
+      this.reparse();
+      return { mon, inTeam: size < MAX_TEAM_SIZE };
     } catch (error) {
       editor.writer.bytes.set(backup);
       throw error;
@@ -544,6 +611,7 @@ export class SaveEditorSession {
     editor.restore(mon, original);
     const originalKey = [...this.renamed].find(([, current]) => current === key)?.[0] ?? key;
     this.renamed.delete(originalKey);
+    this.joining.update((keys) => keys.filter((k) => k !== originalKey));
     this.reminders.set(key, []);
     this._changes.update((changes) => changes.filter((c) => c.key !== key));
     this.reparse();
@@ -591,6 +659,11 @@ export class SaveEditorSession {
     const renamed = this.renamed;
     if (parsed) {
       this.gameState.replaceSaveData(parsed, renamed);
+      // The added ones are in the party of the edited save, not yet in the team of the site
+      if (this.joining().length) {
+        for (const mon of parsed.team)
+          if (!this.gameState.isTeamFull()) this.gameState.addToTeam(mon);
+      }
       this.soulLink.renameMine(renamed);
       this.gameState.setSaveName(name);
     }
@@ -653,6 +726,20 @@ export class SaveEditorSession {
         },
       ];
     });
+  }
+}
+
+const NEW_FRIENDSHIP = 70;
+/** For a species without any move in the data; the same move in every game */
+const TACKLE = 33;
+const BEST_IVS: Stats = { hp: 31, atk: 31, def: 31, spe: 31, spa: 31, spd: 31 };
+const NO_EVS: Stats = { hp: 0, atk: 0, def: 0, spe: 0, spa: 0, spd: 0 };
+
+/** Random, for the first ability and not shiny with the IDs of the player */
+function newPersonality({ trainerId, secretId }: ParsedSave): number {
+  for (;;) {
+    const value = (crypto.getRandomValues(new Uint32Array(1))[0] & ~1) >>> 0;
+    if (value && !isShinyPersonality(value, trainerId, secretId)) return value;
   }
 }
 

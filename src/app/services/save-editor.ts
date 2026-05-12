@@ -33,6 +33,10 @@ const OT_ID = 0x04;
 /** Nickname: 10 bytes at 0x08 in both formats */
 const NICKNAME = 0x08;
 const NICKNAME_LENGTH = 10;
+/** Original trainer name (7 bytes), then the markings, in both formats */
+const OT_NAME = 0x14;
+export const OT_NAME_LENGTH = 7;
+const MARKINGS = 0x1b;
 
 // Party layout (plain): data at 0x20 in the order Growth / Attacks / EVs / Misc
 const PARTY = {
@@ -69,6 +73,7 @@ const BOX = {
   moves: 0x27,
   /** hp, atk, def, spe, spa, spd: a byte each */
   evs: 0x2c,
+  pokerus: 0x32,
   /** IVs / egg / hidden ability flag (u32) */
   ivWord: 0x36,
 } as const;
@@ -84,6 +89,27 @@ const BATTLE_STATS = ['atk', 'def', 'spe', 'spa', 'spd'] as const;
 export { computeStats };
 
 export class SaveEditError extends Error {}
+
+export const PC_FULL = 'The PC is full: no room for another Pokémon.';
+
+/** The player, as the original trainer of a Pokémon */
+export type Owner = Pick<ParsedSave, 'trainerId' | 'secretId' | 'trainerName'>;
+
+export function isOwner(mon: ParsedPokemon, { trainerId, secretId }: Omit<Owner, 'trainerName'>) {
+  return mon.trainerId === trainerId && mon.secretId === secretId;
+}
+
+/** A name cut to the length of the game, without the characters it does not have */
+export function writableName(
+  name: string,
+  length: number,
+  encode: (text: string, length: number) => number[] | null,
+): string {
+  const letters = [...name]
+    .map((c) => (encode(c, length) ? c : c.normalize('NFD')[0]))
+    .filter((c) => encode(c, length));
+  return letters.join('').slice(0, length).trim() || 'Pokemon';
+}
 
 /** Elite Redux stores the nature; elsewhere the personality decides it */
 export function natureOf(mon: ParsedPokemon): number {
@@ -457,6 +483,38 @@ export class SaveEditor {
       team.length,
       true,
     );
+  }
+
+  /**
+   * Puts a copy of a Pokémon in the first empty PC slot, under another personality and the trainer
+   * given. What the app cannot set is cleared; the rest (species, level...) is left to the setters.
+   */
+  insertCopy(model: ParsedPokemon, personality: number, owner: Owner): void {
+    const data =
+      model.location === 'party' ? this.toBox(model) : this.read(this.locate(model), BOX_MON_SIZE);
+    const bytes = new MonBytes(new DataView(data.buffer), range(BOX_MON_SIZE));
+    bytes.setU32(0, personality);
+    bytes.setU32(OT_ID, ((owner.secretId << 16) | owner.trainerId) >>> 0);
+    if (!isOwner(model, owner)) {
+      encodeText(owner.trainerName, OT_NAME_LENGTH)?.forEach((b, i) => bytes.setU8(OT_NAME + i, b));
+    }
+    bytes.setU8(MARKINGS, 0);
+    bytes.setU8(BOX.pokerus, 0);
+    bytes.setU8(BOX.ppBonuses, 0);
+    const [slot] = this.emptyBoxSlots();
+    if (!slot) throw new SaveEditError(PC_FULL);
+    slot.forEach((offset, i) => this.writer.view.setUint8(offset, data[i]));
+  }
+
+  /** Name of a Pokémon without a nickname, as far as the game can write it */
+  defaultName(speciesId: number): string {
+    const name = this.lookup.species.get(speciesId)?.name ?? '';
+    return writableName(name, NICKNAME_LENGTH, encodeText);
+  }
+
+  /** Whether the PC can hold this move */
+  canStore(moveId: number): boolean {
+    return moveId <= MAX_BOX_MOVE_ID;
   }
 
   protected read(bytes: MonBytes, size: number): Uint8Array {
