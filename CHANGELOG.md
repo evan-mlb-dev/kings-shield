@@ -4,6 +4,34 @@ All notable changes to King's Shield. Versions follow [Semantic Versioning](http
 **major** for breaking changes (old saves or runs no longer read), **minor** for new features,
 **patch** for fixes.
 
+## [1.6.0] - 2026-05-14
+
+### Added
+
+- Dex: a new page with every Pokémon of the game of the loaded save. Base stats, type match-ups,
+  forms, evolutions, abilities and moves, with a search by name, number, ability, move and type.
+- Elite Redux: one or two recommended builds for every Pokémon (beta), on the Dex page and in the
+  Save Editor, which applies them. The moves a Pokémon cannot have yet stay as reminders on the
+  site, never in the save.
+- Elite Redux: every ability and innate has an icon for its archetype, on the Dex page and in the
+  Save Editor.
+- Save Editor: edit the EVs and IVs, with a button to max an EV.
+- Save Editor: the item list starts with the two or three best items for the Pokémon, and says why.
+  Those that are not in the bag are greyed out.
+- Save Editor: a link to the Dex page of the Pokémon, next to the Smogon builds.
+
+### Changed
+
+- Save Editor: new look, with cards that stand out and the colors of the Pokémon's types. The move
+  filters and the moves are now one section.
+- Save Editor: only the innates that are not active yet have a dashed border.
+- History is now a sub-page of Soul Link.
+
+### Fixed
+
+- Missing or wrong item icons in every game, Mega Stones included.
+- Soul Link: the champ select no longer offers two Pokémon of the same evolution line.
+
 ## [1.5.1] - 2026-04-22
 
 ### Added
@@ -178,6 +206,7 @@ First public release.
   history and fainted box.
 - Deployment on GitHub Pages.
 
+[1.6.0]: https://github.com/evan-mlb-dev/kings-shield/compare/v1.5.1...v1.6.0
 [1.5.1]: https://github.com/evan-mlb-dev/kings-shield/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/evan-mlb-dev/kings-shield/compare/v1.4.1...v1.5.0
 [1.4.1]: https://github.com/evan-mlb-dev/kings-shield/compare/v1.4.0...v1.4.1
