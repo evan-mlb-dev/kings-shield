@@ -45,6 +45,8 @@
               [attr.data-item]="option.id"
               [attr.aria-selected]="option.id === value()"
               [class.selected]="option.id === value()"
+              [class.missing]="option.missing"
+              [attr.aria-disabled]="option.missing || null"
               [class.active]="option.id === activeId()"
               (mouseenter)="activeId.set(option.id)"
               (mousedown)="$event.preventDefault(); pick(option)"
@@ -59,6 +61,9 @@
                 <div class="tooltip" role="tooltip">
                   <b>{{ option.name }}</b>
                   <p>{{ option.description }}</p>
+                  @if (option.why) {
+                    <p class="why">{{ option.why }}</p>
+                  }
                 </div>
               </ng-template>
             </li>
@@ -78,4 +83,7 @@
     }
   </span>
   <span class="name" [class.none]="!option.id">{{ option.name }}</span>
+  @if (option.missing) {
+    <small class="not-owned">Not in the bag</small>
+  }
 </ng-template>
