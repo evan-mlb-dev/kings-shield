@@ -125,10 +125,8 @@ export function parseEliteRedux(
     types: flag(7),
     restricted: false,
   };
-  const { abilities, innates, types } = randomizer;
-  const run: Pick<ParsedPokemon, 'innateLevels' | 'unknown'> = {
+  const run: Pick<ParsedPokemon, 'innateLevels'> = {
     innateLevels: INNATE_LEVELS[difficulty] ?? [1, 1, 1],
-    ...(abilities || innates || types ? { unknown: { abilities, innates, types } } : {}),
   };
 
   const individualColors = ((view.getUint16(OPTIONS + 4, true) >>> 4) & 1) === 1;
@@ -159,6 +157,10 @@ export function parseEliteRedux(
       location: 'box',
       slot: 0,
       personality,
+      ...(randomizer.learnsets ? { randomMoves: { personality } } : {}),
+      ...(randomizer.types ? { randomTypes: { personality } } : {}),
+      ...(randomizer.abilities ? { randomAbilities: { personality } } : {}),
+      ...(randomizer.innates ? { randomInnates: { personality } } : {}),
       trainerId: monOtId & 0xffff,
       secretId: monOtId >>> 16,
       nickname: decodeText(data.subarray(offset + 0x26, offset + 0x32)),

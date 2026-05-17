@@ -3,6 +3,8 @@
 // Formula and ROM tables as documented by sangvo1991 (Radical Red Pokédex):
 // https://github.com/sangvo1991/Radical-Red-Pokedex
 
+import { type EliteReduxRandomizer, randomizeEliteReduxAbility } from './elite-redux-randomizer';
+
 export interface AbilityRandomizer {
   /** Player trainer ID, secret ID in the high 16 bits */
   otId: number;
@@ -66,7 +68,10 @@ export function randomizeAbility(
 export function randomizedAbilityIds(
   abilityIds: readonly number[],
   speciesId: number,
-  r: AbilityRandomizer | null | undefined,
+  r: AbilityRandomizer | EliteReduxRandomizer | null | undefined,
 ): readonly number[] {
+  if (r && 'personality' in r) {
+    return abilityIds.map((id) => randomizeEliteReduxAbility(id, speciesId, r));
+  }
   return r ? abilityIds.map((id) => randomizeAbility(id, speciesId, r)) : abilityIds;
 }

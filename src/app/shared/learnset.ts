@@ -1,6 +1,6 @@
 import learnsetsJson from '../data/learnsets.json';
 import type { Move, PokemonLookup } from '../services/pokemon.models';
-import { type MoveRandomizer, randomizeMove } from './move-randomizer';
+import { type MoveRandomizer, randomizeMove, randomizeTutorMove } from './move-randomizer';
 
 interface LearnsetData {
   /** [tmNumber, moveId] */
@@ -129,7 +129,9 @@ export function learnableMoves(
 
   for (const index of data.tutor ?? []) {
     const tutor = t.tutors.get(index);
-    const move = tutor ? lookup.moves.get(tutor.move) : undefined;
+    const move = tutor
+      ? lookup.moves.get(randomizeTutorMove(tutor.move, speciesId, randomMoves))
+      : undefined;
     if (!tutor || !move) continue;
     const previous = byMove.get(move.id);
     if (previous?.available) continue;
@@ -193,7 +195,11 @@ export function learnsetOf(
     tutors: (data?.tutor ?? [])
       .flatMap((index) => {
         const tutor = t.tutors.get(index);
-        return entry(tutor?.move, '', tutor?.place);
+        return entry(
+          tutor && randomizeTutorMove(tutor.move, speciesId, randomMoves),
+          '',
+          tutor?.place,
+        );
       })
       .sort((a, b) => a.move.name.localeCompare(b.move.name)),
   };
@@ -213,7 +219,10 @@ export function learnersOf(
         ([id, data]) =>
           data.levelup.some(([move]) => has(randomizeMove(move, Number(id), randomMoves))) ||
           data.tm.some((tm) => has(t.tmMoves.get(tm))) ||
-          !!data.tutor?.some((index) => has(t.tutors.get(index)?.move)),
+          !!data.tutor?.some((index) => {
+            const move = t.tutors.get(index)?.move;
+            return move !== undefined && has(randomizeTutorMove(move, Number(id), randomMoves));
+          }),
       )
       .map(([id]) => Number(id)),
   );

@@ -520,7 +520,10 @@ export class SaveEditorPage {
   });
 
   /** The colours follow the personality, which also decides what these randomizers give */
-  private readonly colorsLocked = computed(() => !!this.selected()?.parsed.unknown);
+  private readonly colorsLocked = computed(() => {
+    const parsed = this.selected()?.parsed;
+    return !!parsed?.unknown || isEliteReduxRandom(parsed);
+  });
 
   protected readonly colors = computed<ColorOption[]>(() => {
     const parsed = this.selected()?.parsed;
@@ -539,7 +542,7 @@ export class SaveEditorPage {
   protected readonly colorNote = computed(() => {
     if (this.selected()?.parsed.isAlpha) return 'Alpha Pokémon are always red.';
     if (this.colorsLocked()) {
-      return 'Locked: it would change the random abilities, innates or types of this Pokémon.';
+      return 'Locked: it would change the random abilities, innates, types or moves of this Pokémon.';
     }
     return this.session.save()?.individualColors
       ? null
@@ -607,7 +610,12 @@ export class SaveEditorPage {
   protected readonly abilityChoices = computed<AbilityChoiceOption[]>(() => {
     const entry = this.selected();
     if (!entry) return [];
-    const ids = this.db.species.get(this.evolveTo() ?? entry.parsed.speciesId)?.abilityIds ?? [];
+    const speciesId = this.evolveTo() ?? entry.parsed.speciesId;
+    const ids = randomizedAbilityIds(
+      this.db.species.get(speciesId)?.abilityIds ?? [],
+      speciesId,
+      entry.parsed.randomAbilities,
+    );
     const hidden = !!entry.parsed.unknown?.abilities;
     const current = this.ability();
     const order = [ids[1], ids[2], ids[0]];
@@ -691,7 +699,9 @@ export class SaveEditorPage {
     const mon = this.moveUser();
     const bag = this.session.holdableItems();
     const owned = new Set([...(bag?.items ?? []), ...(bag?.berries ?? [])]);
-    return mon ? bestItems(mon, this.db, !!this.selected()?.parsed.unknown, owned) : [];
+    const parsed = this.selected()?.parsed;
+    const random = !!parsed?.unknown || isEliteReduxRandom(parsed);
+    return mon ? bestItems(mon, this.db, random, owned) : [];
   });
 
   protected readonly forms = computed<FormOption[]>(() => {
@@ -739,7 +749,9 @@ export class SaveEditorPage {
   protected readonly previewSpecies = computed(() => {
     const id = this.evolveTo();
     const species = id === null ? undefined : this.db.species.get(id);
-    return species ? { id: id!, name: species.name, types: species.types } : null;
+    const parsed = this.selected()?.parsed;
+    if (!species || !parsed) return null;
+    return { id: id!, name: species.name, types: Pokemon.typesOf(parsed, id!, this.db) };
   });
 
   protected readonly baseStats = computed(() => {
@@ -1043,7 +1055,7 @@ export class SaveEditorPage {
     const held = this.canHold(build.item.id);
     if (held) this.heldItem.set(build.item.id);
     // The ability of a Mega comes with the stone; a random one is not known
-    if (!mega && !entry.parsed.unknown?.abilities) {
+    if (!mega && !entry.parsed.unknown?.abilities && !entry.parsed.randomAbilities) {
       const id = this.db.species.get(speciesId)?.abilityIds?.indexOf(build.ability.id) ?? -1;
       if (id >= 0) this.ability.set((id === 0 ? 2 : id - 1) as AbilityChoice);
     }
@@ -1300,4 +1312,15 @@ function noMoves(slots: number[]): boolean {
 
 function withArticle(name: string): string {
   return `${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${name}`;
+}
+
+/** Elite Redux works these out from the personality: changing it changes them */
+function isEliteReduxRandom(parsed: ParsedPokemon | undefined): boolean {
+  const random = [
+    parsed?.randomMoves,
+    parsed?.randomTypes,
+    parsed?.randomAbilities,
+    parsed?.randomInnates,
+  ];
+  return random.some((r) => !!r && 'personality' in r);
 }
