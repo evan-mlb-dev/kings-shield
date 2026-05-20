@@ -13,412 +13,531 @@
 
   <div class="layout">
     <div class="panel list-panel">
-      <div class="filters">
-        <input
-          class="text-input wide"
-          type="search"
-          placeholder="Search a name or a number…"
-          aria-label="Search a Pokémon by name or number"
-          autocomplete="off"
-          [value]="name()"
-          (input)="name.set($any($event.target).value)"
-        />
+      <div class="tabs" role="tablist" aria-label="Browse">
+        <button
+          type="button"
+          role="tab"
+          class="tab"
+          [class.active]="mode() === 'pokemon'"
+          [attr.aria-selected]="mode() === 'pokemon'"
+          (click)="mode.set('pokemon')"
+        >
+          Pokémon
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="tab"
+          [class.active]="mode() === 'places'"
+          [attr.aria-selected]="mode() === 'places'"
+          [disabled]="!hasEncounters()"
+          [title]="hasEncounters() ? 'Route by route' : 'Locations are known for Elite Redux only'"
+          (click)="mode.set('places')"
+        >
+          Locations
+        </button>
+      </div>
+
+      @if (mode() === 'places') {
         <input
           class="text-input"
           type="search"
-          list="dex-abilities"
-          placeholder="Has the ability…"
-          aria-label="Filter by ability"
+          placeholder="Search a place or a Pokémon found there…"
+          aria-label="Search a place, or a Pokémon found there"
           autocomplete="off"
-          [value]="abilityName()"
-          (input)="abilityName.set($any($event.target).value)"
+          [value]="placeSearch()"
+          (input)="placeSearch.set($any($event.target).value)"
         />
-        <input
-          class="text-input"
-          type="search"
-          list="dex-moves"
-          placeholder="Learns the move…"
-          aria-label="Filter by move"
-          autocomplete="off"
-          [value]="moveName()"
-          (input)="moveName.set($any($event.target).value)"
-        />
-        <datalist id="dex-abilities">
-          @for (option of abilityNames(); track option) {
-            <option [value]="option"></option>
-          }
-        </datalist>
-        <datalist id="dex-moves">
-          @for (option of moveNames(); track option) {
-            <option [value]="option"></option>
-          }
-        </datalist>
-      </div>
-
-      <div class="types" role="group" aria-label="Filter by type, up to two">
-        @for (type of types; track type) {
-          <button
-            type="button"
-            class="type-chip"
-            [class.selected]="isPicked(type)"
-            [attr.aria-pressed]="isPicked(type)"
-            [title]="type"
-            (click)="toggleType(type)"
-          >
-            <app-type-icon [name]="type" variant="square" />
-          </button>
-        }
-      </div>
-
-      <div class="list-head">
-        <span class="count" role="status">{{ visible().length }} Pokémon</span>
-        @if (filtered()) {
-          <button
-            type="button"
-            class="link-button"
-            title="Clear the filters"
-            (click)="clearFilters()"
-          >
-            Clear
-          </button>
-        }
-        <label class="sort">
-          Sort
-          <select class="text-input" (change)="sort.set($any($event.target).value)">
-            @for (option of sorts; track option[0]) {
-              <option [value]="option[0]" [selected]="option[0] === sort()">{{ option[1] }}</option>
+        @if (places().length) {
+          <div class="list places" aria-label="Places">
+            @for (place of places(); track place.map) {
+              <button
+                type="button"
+                class="row place-row"
+                [class.selected]="place.map === selectedPlace()?.map"
+                [attr.aria-current]="place.map === selectedPlace()?.map"
+                (click)="openPlace(place.map)"
+              >
+                <span class="row-text">
+                  <span class="row-name">{{ place.map }}</span>
+                  <span class="row-number">{{ place.count }} Pokémon</span>
+                </span>
+              </button>
             }
-          </select>
-        </label>
-      </div>
-
-      @if (visible().length) {
-        <cdk-virtual-scroll-viewport class="list" itemSize="48" aria-label="Pokémon">
-          <button
-            *cdkVirtualFor="let entry of visible(); trackBy: rowId"
-            type="button"
-            class="row"
-            [class.selected]="entry.id === selected()?.id"
-            [attr.aria-current]="entry.id === selected()?.id"
-            (click)="select(entry.id)"
-          >
-            <app-pokemon-sprite [speciesId]="entry.id" [name]="entry.name" />
-            <span class="row-text">
-              <span class="row-name">{{ entry.name }}</span>
-              <span class="row-number">#{{ entry.dex }}</span>
-            </span>
-            <span class="row-types">
-              @for (type of entry.types; track type) {
-                <app-type-icon [name]="type" variant="square" />
-              }
-            </span>
-            @let shown = figure(entry);
-            <span class="figure"
-              ><small>{{ shown.label }}</small> {{ shown.value }}</span
-            >
-          </button>
-        </cdk-virtual-scroll-viewport>
+          </div>
+        } @else {
+          <p class="empty">No place matches this search.</p>
+        }
       } @else {
-        <p class="empty">No Pokémon matches these filters.</p>
+        <div class="filters">
+          <input
+            class="text-input wide"
+            type="search"
+            placeholder="Search a name or a number…"
+            aria-label="Search a Pokémon by name or number"
+            autocomplete="off"
+            [value]="name()"
+            (input)="name.set($any($event.target).value)"
+          />
+          <input
+            class="text-input"
+            type="search"
+            list="dex-abilities"
+            placeholder="Has the ability…"
+            aria-label="Filter by ability"
+            autocomplete="off"
+            [value]="abilityName()"
+            (input)="abilityName.set($any($event.target).value)"
+          />
+          <input
+            class="text-input"
+            type="search"
+            list="dex-moves"
+            placeholder="Learns the move…"
+            aria-label="Filter by move"
+            autocomplete="off"
+            [value]="moveName()"
+            (input)="moveName.set($any($event.target).value)"
+          />
+          <datalist id="dex-abilities">
+            @for (option of abilityNames(); track option) {
+              <option [value]="option"></option>
+            }
+          </datalist>
+          <datalist id="dex-moves">
+            @for (option of moveNames(); track option) {
+              <option [value]="option"></option>
+            }
+          </datalist>
+        </div>
+
+        <div class="types" role="group" aria-label="Filter by type, up to two">
+          @for (type of types; track type) {
+            <button
+              type="button"
+              class="type-chip"
+              [class.selected]="isPicked(type)"
+              [attr.aria-pressed]="isPicked(type)"
+              [title]="type"
+              (click)="toggleType(type)"
+            >
+              <app-type-icon [name]="type" variant="square" />
+            </button>
+          }
+        </div>
+
+        <div class="list-head">
+          <span class="count" role="status">{{ visible().length }} Pokémon</span>
+          @if (filtered()) {
+            <button
+              type="button"
+              class="link-button"
+              title="Clear the filters"
+              (click)="clearFilters()"
+            >
+              Clear
+            </button>
+          }
+          <label class="sort">
+            Sort
+            <select class="text-input" (change)="sort.set($any($event.target).value)">
+              @for (option of sorts; track option[0]) {
+                <option [value]="option[0]" [selected]="option[0] === sort()">
+                  {{ option[1] }}
+                </option>
+              }
+            </select>
+          </label>
+        </div>
+
+        @if (visible().length) {
+          <cdk-virtual-scroll-viewport class="list" itemSize="48" aria-label="Pokémon">
+            <button
+              *cdkVirtualFor="let entry of visible(); trackBy: rowId"
+              type="button"
+              class="row"
+              [class.selected]="entry.id === selected()?.id"
+              [attr.aria-current]="entry.id === selected()?.id"
+              (click)="select(entry.id)"
+            >
+              <app-pokemon-sprite [speciesId]="entry.id" [name]="entry.name" />
+              <span class="row-text">
+                <span class="row-name">{{ entry.name }}</span>
+                <span class="row-number">#{{ entry.dex }}</span>
+              </span>
+              <span class="row-types">
+                @for (type of entry.types; track type) {
+                  <app-type-icon [name]="type" variant="square" />
+                }
+              </span>
+              @let shown = figure(entry);
+              <span class="figure"
+                ><small>{{ shown.label }}</small> {{ shown.value }}</span
+              >
+            </button>
+          </cdk-virtual-scroll-viewport>
+        } @else {
+          <p class="empty">No Pokémon matches these filters.</p>
+        }
       }
     </div>
 
     <div class="sheet" #sheet>
-      @if (selected(); as entry) {
-        <div
-          class="card head type-tint"
-          [style.--type-1]="typeColor(entry.types[0])"
-          [style.--type-2]="typeColor(entry.types[1] ?? entry.types[0])"
-        >
-          <div class="sprites">
-            <app-pokemon-sprite [speciesId]="entry.id" [name]="entry.name" />
-            <app-pokemon-sprite
-              class="shiny"
-              [speciesId]="entry.id"
-              [name]="entry.name + ' (shiny)'"
-              [shiny]="true"
-            />
+      @if (mode() === 'places') {
+        @if (selectedPlace(); as place) {
+          <div class="card place-head">
+            <h2>{{ place.map }}</h2>
+            <span class="row-number">{{ place.count }} Pokémon</span>
           </div>
-          <div class="identity">
-            <h2 [title]="entry.name">
-              {{ entry.name }} <span class="number">#{{ entry.dex }}</span>
-            </h2>
-            <div class="badges">
-              @for (type of entry.types; track type) {
-                <app-type-icon [name]="type" />
-              }
-            </div>
-            <p class="facts">
-              @if (entry.species.weight; as weight) {
-                <span>{{ weight }} kg</span>
-              }
-              @if (entry.species.tier; as tier) {
-                <span title="Smogon tier">{{ tier }}</span>
-              }
-              @if (smogonUrl(); as url) {
-                <a [href]="url" target="_blank" rel="noopener">Smogon</a>
-              }
-            </p>
-          </div>
-
-          <section class="forms" [class.alone]="forms().length === 1">
-            <h3 class="accent-title">
-              Forms <span class="count">{{ forms().length }}</span>
-            </h3>
-            <div class="members" #formStrip>
-              @for (form of forms(); track form.id) {
-                <button
-                  type="button"
-                  class="member"
-                  [class.current]="form.id === entry.id"
-                  [attr.aria-current]="form.id === entry.id"
-                  (click)="select(form.id, true)"
-                >
-                  <app-pokemon-sprite [speciesId]="form.id" [name]="form.name" />
-                  <span class="member-name" [title]="form.name">{{ form.name }}</span>
-                  <span class="member-types">
-                    @for (type of form.types; track type) {
-                      <app-type-icon [name]="type" variant="square" />
-                    }
-                    <small>{{ form.total }}</small>
-                  </span>
-                </button>
-              }
-            </div>
-          </section>
-        </div>
-
-        <div class="columns">
-          <section class="card">
-            <h3 class="accent-title">
-              Base stats <span class="total">{{ entry.total }}</span>
-            </h3>
-            <dl class="stats">
-              @for (stat of statRows(); track stat.label) {
-                <div>
-                  <dt>{{ stat.label }}</dt>
-                  <dd>{{ stat.value }}</dd>
-                  <span class="bar" aria-hidden="true"
-                    ><i [style.width.%]="stat.percent" [style.--hue]="stat.hue"></i
-                  ></span>
+          <div class="columns">
+            @for (group of placeGroups(); track group.how) {
+              <section class="card">
+                <h3 class="accent-title">{{ group.how }}</h3>
+                <div class="encounter-list">
+                  @for (slot of group.slots; track $index) {
+                    <button type="button" class="row" (click)="openPokemon(slot.id)">
+                      <app-pokemon-sprite [speciesId]="slot.id" [name]="slot.name" />
+                      <span class="row-text">
+                        <span class="row-name">{{ slot.name }}</span>
+                        <span class="row-number">{{ slot.levels }}</span>
+                      </span>
+                      @if (slot.chance !== null) {
+                        <span class="figure">{{ slot.chance }}%</span>
+                      }
+                    </button>
+                  }
                 </div>
-              }
-            </dl>
-          </section>
-
-          <section class="card">
-            <h3 class="accent-title">Type match-ups</h3>
-            <p class="hint">
-              @if (abilitiesCount()) {
-                @if (ability(); as picked) {
-                  With {{ picked.ability.name }} and the innates.
-                } @else {
-                  Innates counted. Pick an ability to add it.
+              </section>
+            }
+          </div>
+        }
+      } @else {
+        @if (selected(); as entry) {
+          <div
+            class="card head type-tint"
+            [style.--type-1]="typeColor(entry.types[0])"
+            [style.--type-2]="typeColor(entry.types[1] ?? entry.types[0])"
+          >
+            <div class="sprites">
+              <app-pokemon-sprite [speciesId]="entry.id" [name]="entry.name" />
+              <app-pokemon-sprite
+                class="shiny"
+                [speciesId]="entry.id"
+                [name]="entry.name + ' (shiny)'"
+                [shiny]="true"
+              />
+            </div>
+            <div class="identity">
+              <h2 [title]="entry.name">
+                {{ entry.name }} <span class="number">#{{ entry.dex }}</span>
+              </h2>
+              <div class="badges">
+                @for (type of entry.types; track type) {
+                  <app-type-icon [name]="type" />
                 }
-              } @else {
-                Abilities not counted.
-              }
-            </p>
-            <dl class="matchups" [class.dense]="matchups().length > 5">
-              @for (group of matchups(); track group.multiplier) {
-                <div [class.bad]="group.multiplier > 1">
-                  <dt>{{ group.label }}</dt>
-                  <dd>
-                    @for (type of group.types; track type) {
-                      <app-type-icon [name]="type" variant="square" />
-                    }
-                  </dd>
-                </div>
-              }
-            </dl>
-          </section>
-        </div>
+              </div>
+              <p class="facts">
+                @if (entry.species.weight; as weight) {
+                  <span>{{ weight }} kg</span>
+                }
+                @if (entry.species.tier; as tier) {
+                  <span title="Smogon tier">{{ tier }}</span>
+                }
+                @if (smogonUrl(); as url) {
+                  <a [href]="url" target="_blank" rel="noopener">Smogon</a>
+                }
+              </p>
+            </div>
 
-        <section class="card">
-          <h3 class="accent-title">Evolutions</h3>
-          <div class="line">
-            @for (stage of line(); track $index; let first = $first) {
-              @if (!first) {
-                <span class="arrow" aria-hidden="true">→</span>
-              }
-              <div class="stage">
-                @for (member of stage; track member.speciesId) {
+            <section class="forms" [class.alone]="forms().length === 1">
+              <h3 class="accent-title">
+                Forms <span class="count">{{ forms().length }}</span>
+              </h3>
+              <div class="members" #formStrip>
+                @for (form of forms(); track form.id) {
                   <button
                     type="button"
                     class="member"
-                    [class.current]="isSelected(member.speciesId)"
-                    [attr.aria-current]="isSelected(member.speciesId)"
-                    (click)="select(member.speciesId, true)"
+                    [class.current]="form.id === entry.id"
+                    [attr.aria-current]="form.id === entry.id"
+                    (click)="select(form.id, true)"
                   >
-                    <app-pokemon-sprite [speciesId]="member.speciesId" [name]="member.name" />
-                    <span class="member-name">{{ member.name }}</span>
-                    @if (member.how) {
-                      <small>{{ member.how }}</small>
-                    }
+                    <app-pokemon-sprite [speciesId]="form.id" [name]="form.name" />
+                    <span class="member-name" [title]="form.name">{{ form.name }}</span>
+                    <span class="member-types">
+                      @for (type of form.types; track type) {
+                        <app-type-icon [name]="type" variant="square" />
+                      }
+                      <small>{{ form.total }}</small>
+                    </span>
                   </button>
                 }
               </div>
-            } @empty {
-              <p class="empty">Does not evolve.</p>
-            }
+            </section>
           </div>
-        </section>
 
-        <section class="card ability-section" [class.with-innates]="abilitiesCount()">
-          <h3 class="accent-title">Abilities</h3>
-          <ul class="abilities">
-            @for (option of abilities(); track option.slot) {
-              @let picked = abilitiesCount() && option.slot === ability()?.slot;
-              <li [class.picked]="picked">
-                @if (option.ability.archetype; as archetype) {
-                  <app-archetype-icon [archetype]="archetype" />
+          <div class="columns">
+            <section class="card">
+              <h3 class="accent-title">
+                Base stats <span class="total">{{ entry.total }}</span>
+              </h3>
+              <dl class="stats">
+                @for (stat of statRows(); track stat.label) {
+                  <div>
+                    <dt>{{ stat.label }}</dt>
+                    <dd>{{ stat.value }}</dd>
+                    <span class="bar" aria-hidden="true"
+                      ><i [style.width.%]="stat.percent" [style.--hue]="stat.hue"></i
+                    ></span>
+                  </div>
                 }
+              </dl>
+            </section>
+
+            <section class="card">
+              <h3 class="accent-title">Type match-ups</h3>
+              <p class="hint">
                 @if (abilitiesCount()) {
+                  @if (ability(); as picked) {
+                    With {{ picked.ability.name }} and the innates.
+                  } @else {
+                    Innates counted. Pick an ability to add it.
+                  }
+                } @else {
+                  Abilities not counted.
+                }
+              </p>
+              <dl class="matchups" [class.dense]="matchups().length > 5">
+                @for (group of matchups(); track group.multiplier) {
+                  <div [class.bad]="group.multiplier > 1">
+                    <dt>{{ group.label }}</dt>
+                    <dd>
+                      @for (type of group.types; track type) {
+                        <app-type-icon [name]="type" variant="square" />
+                      }
+                    </dd>
+                  </div>
+                }
+              </dl>
+            </section>
+          </div>
+
+          <div class="columns">
+            <section class="card">
+              <h3 class="accent-title">Evolutions</h3>
+              <div class="line">
+                @for (stage of line(); track $index; let first = $first) {
+                  @if (!first) {
+                    <span class="arrow" aria-hidden="true">→</span>
+                  }
+                  <div class="stage">
+                    @for (member of stage; track member.speciesId) {
+                      <button
+                        type="button"
+                        class="member"
+                        [class.current]="isSelected(member.speciesId)"
+                        [attr.aria-current]="isSelected(member.speciesId)"
+                        (click)="select(member.speciesId, true)"
+                      >
+                        <app-pokemon-sprite [speciesId]="member.speciesId" [name]="member.name" />
+                        <span class="member-name">{{ member.name }}</span>
+                        @if (member.how) {
+                          <small>{{ member.how }}</small>
+                        }
+                      </button>
+                    }
+                  </div>
+                } @empty {
+                  <p class="empty">Does not evolve.</p>
+                }
+              </div>
+            </section>
+            <section class="card">
+              <h3 class="accent-title">Locations</h3>
+              <div class="locations">
+                @for (spot of locations(); track $index) {
                   <button
                     type="button"
-                    class="ability-name"
-                    title="Count it in the type match-ups"
-                    [attr.aria-pressed]="picked"
-                    (click)="pickAbility(option.slot)"
+                    class="location"
+                    [title]="'See every Pokémon of ' + spot.map"
+                    (click)="openPlace(spot.map)"
                   >
-                    {{ option.ability.name }}
+                    <span class="location-map">{{ spot.map }}</span>
+                    <span class="location-how">{{ spot.how }}</span>
+                    <span class="location-levels">{{ spot.levels }}</span>
+                    <span class="location-chance">{{
+                      spot.chance === null ? '' : spot.chance + '%'
+                    }}</span>
                   </button>
-                } @else {
-                  <b class="ability-name">{{ option.ability.name }}</b>
+                } @empty {
+                  <p class="empty">
+                    {{
+                      hasEncounters()
+                        ? 'Not met in the wild nor given: evolve it, or breed it.'
+                        : 'Locations are known for Elite Redux only.'
+                    }}
+                  </p>
                 }
-                @if (option.slot === 0 && !abilitiesCount()) {
-                  <span class="tag">Hidden</span>
-                }
-                <span class="description">{{ option.ability.fullDescription }}</span>
-              </li>
-            } @empty {
-              <li class="hint">Unknown.</li>
-            }
-          </ul>
-          @if (innates().length) {
-            <h3 class="accent-title" title="Always active, on top of the ability">Innates</h3>
+              </div>
+            </section>
+          </div>
+
+          <section class="card ability-section" [class.with-innates]="abilitiesCount()">
+            <h3 class="accent-title">Abilities</h3>
             <ul class="abilities">
-              @for (innate of innates(); track $index) {
-                <li>
-                  @if (innate.archetype; as archetype) {
+              @for (option of abilities(); track option.slot) {
+                @let picked = abilitiesCount() && option.slot === ability()?.slot;
+                <li [class.picked]="picked">
+                  @if (option.ability.archetype; as archetype) {
                     <app-archetype-icon [archetype]="archetype" />
                   }
-                  <b class="ability-name">{{ innate.name }}</b>
-                  <span class="description">{{ innate.fullDescription }}</span>
-                </li>
-              }
-            </ul>
-          }
-        </section>
-
-        @if (abilitiesCount()) {
-          <section class="card">
-            <h3 class="accent-title">
-              Recommended build
-              <span
-                class="tag beta"
-                title="New: these builds are suggestions, not tried in battle yet"
-                >Beta</span
-              >
-              @if (build()?.trainers) {
-                <span class="tag" title="Trainers of the game use nearly the same set"
-                  >Used by trainers</span
-                >
-              }
-              @if (build()?.name) {
-                <span class="build-names">
-                  @for (option of builds(); track $index) {
+                  @if (abilitiesCount()) {
                     <button
                       type="button"
-                      class="build-name"
-                      [attr.aria-pressed]="$index === buildIndex()"
-                      (click)="buildIndex.set($index)"
+                      class="ability-name"
+                      title="Count it in the type match-ups"
+                      [attr.aria-pressed]="picked"
+                      (click)="pickAbility(option.slot)"
                     >
-                      {{ option.name }}
+                      {{ option.ability.name }}
                     </button>
+                  } @else {
+                    <b class="ability-name">{{ option.ability.name }}</b>
                   }
-                </span>
+                  @if (option.slot === 0 && !abilitiesCount()) {
+                    <span class="tag">Hidden</span>
+                  }
+                  <span class="description">{{ option.ability.fullDescription }}</span>
+                </li>
+              } @empty {
+                <li class="hint">Unknown.</li>
               }
-            </h3>
-            <div class="build-body">
-              @if (build(); as build) {
-                <dl class="build-parts">
-                  <div>
-                    <dt>Ability</dt>
-                    <dd [title]="build.ability.fullDescription">
-                      @if (build.ability.archetype; as archetype) {
-                        <app-archetype-icon [archetype]="archetype" />
-                      }
-                      {{ build.ability.name }}
-                    </dd>
+            </ul>
+            @if (innates().length) {
+              <h3 class="accent-title" title="Always active, on top of the ability">Innates</h3>
+              <ul class="abilities">
+                @for (innate of innates(); track $index) {
+                  <li>
+                    @if (innate.archetype; as archetype) {
+                      <app-archetype-icon [archetype]="archetype" />
+                    }
+                    <b class="ability-name">{{ innate.name }}</b>
+                    <span class="description">{{ innate.fullDescription }}</span>
+                  </li>
+                }
+              </ul>
+            }
+          </section>
+
+          @if (abilitiesCount()) {
+            <section class="card">
+              <h3 class="accent-title">
+                Recommended build
+                <span
+                  class="tag beta"
+                  title="New: these builds are suggestions, not tried in battle yet"
+                  >Beta</span
+                >
+                @if (build()?.trainers) {
+                  <span class="tag" title="Trainers of the game use nearly the same set"
+                    >Used by trainers</span
+                  >
+                }
+                @if (build()?.name) {
+                  <span class="build-names">
+                    @for (option of builds(); track $index) {
+                      <button
+                        type="button"
+                        class="build-name"
+                        [attr.aria-pressed]="$index === buildIndex()"
+                        (click)="buildIndex.set($index)"
+                      >
+                        {{ option.name }}
+                      </button>
+                    }
+                  </span>
+                }
+              </h3>
+              <div class="build-body">
+                @if (build(); as build) {
+                  <dl class="build-parts">
+                    <div>
+                      <dt>Ability</dt>
+                      <dd [title]="build.ability.fullDescription">
+                        @if (build.ability.archetype; as archetype) {
+                          <app-archetype-icon [archetype]="archetype" />
+                        }
+                        {{ build.ability.name }}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Item</dt>
+                      <dd [title]="build.item.description">
+                        <app-item-icon [id]="build.item.id" />{{ build.item.name }}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Nature</dt>
+                      <dd>
+                        {{ build.nature.name }} <small>{{ natureEffect() }}</small>
+                      </dd>
+                    </div>
+                  </dl>
+                  <div class="moves">
+                    @for (move of build.moves; track move.id) {
+                      <app-move-row [move]="move" [mon]="build.mon" />
+                    }
                   </div>
-                  <div>
-                    <dt>Item</dt>
-                    <dd [title]="build.item.description">
-                      <app-item-icon [id]="build.item.id" />{{ build.item.name }}
-                    </dd>
+                  <p class="why">{{ build.why }}</p>
+                } @else {
+                  <p class="empty">No build yet for this Pokémon.</p>
+                }
+              </div>
+            </section>
+          }
+
+          <section class="card">
+            <div class="moves-head">
+              <h3 class="accent-title">Moves</h3>
+              <input
+                class="text-input"
+                type="search"
+                placeholder="Search a move…"
+                aria-label="Search a move"
+                autocomplete="off"
+                spellcheck="false"
+                [value]="moveSearch()"
+                (input)="moveSearch.set($any($event.target).value)"
+              />
+            </div>
+            <app-move-filters
+              [types]="moveTypes()"
+              [stab]="entry.types"
+              [(type)]="moveType"
+              [(category)]="moveKind"
+            />
+            <div class="move-groups">
+              @for (group of moveGroups(); track group.title) {
+                <div class="move-group">
+                  <h4>
+                    {{ group.title }} <span class="count">{{ group.moves.length }}</span>
+                  </h4>
+                  <div class="moves">
+                    @for (learned of group.moves; track $index) {
+                      <app-move-row [move]="learned.move" [hint]="learned.place || null">
+                        @if (learned.label) {
+                          <span class="note">{{ learned.label }}</span>
+                        }
+                      </app-move-row>
+                    }
                   </div>
-                  <div>
-                    <dt>Nature</dt>
-                    <dd>
-                      {{ build.nature.name }} <small>{{ natureEffect() }}</small>
-                    </dd>
-                  </div>
-                </dl>
-                <div class="moves">
-                  @for (move of build.moves; track move.id) {
-                    <app-move-row [move]="move" [mon]="build.mon" />
-                  }
                 </div>
-                <p class="why">{{ build.why }}</p>
-              } @else {
-                <p class="empty">No build yet for this Pokémon.</p>
+              } @empty {
+                <p class="empty">No move matches these filters.</p>
               }
             </div>
           </section>
         }
-
-        <section class="card">
-          <div class="moves-head">
-            <h3 class="accent-title">Moves</h3>
-            <input
-              class="text-input"
-              type="search"
-              placeholder="Search a move…"
-              aria-label="Search a move"
-              autocomplete="off"
-              spellcheck="false"
-              [value]="moveSearch()"
-              (input)="moveSearch.set($any($event.target).value)"
-            />
-          </div>
-          <app-move-filters
-            [types]="moveTypes()"
-            [stab]="entry.types"
-            [(type)]="moveType"
-            [(category)]="moveKind"
-          />
-          <div class="move-groups">
-            @for (group of moveGroups(); track group.title) {
-              <div class="move-group">
-                <h4>
-                  {{ group.title }} <span class="count">{{ group.moves.length }}</span>
-                </h4>
-                <div class="moves">
-                  @for (learned of group.moves; track $index) {
-                    <app-move-row [move]="learned.move" [hint]="learned.place || null">
-                      @if (learned.label) {
-                        <span class="note">{{ learned.label }}</span>
-                      }
-                    </app-move-row>
-                  }
-                </div>
-              </div>
-            } @empty {
-              <p class="empty">No move matches these filters.</p>
-            }
-          </div>
-        </section>
       }
     </div>
   </div>

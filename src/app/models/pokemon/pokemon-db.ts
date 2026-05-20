@@ -36,6 +36,7 @@ import { type MoveHits, neverHitsAgain, officialHits } from '../../shared/move-h
 import { officialTags } from '../../shared/move-tags';
 import { ALWAYS_CRITS, FIXED_TYPE, type MoveRule, officialRules } from '../../shared/move-rules';
 import type { ShinyTierName } from '../../shared/shiny-tiers';
+import type { Place } from '../../shared/encounters';
 import { metLocationName, metLocationNickname } from '../../shared/met-locations';
 
 interface RawSpecies {
@@ -114,6 +115,8 @@ interface GameData {
   shinyTiers?: Record<string, ShinyTierName[]>;
   /** Places by ID; unset: Kanto */
   locations?: Record<string, string>;
+  /** Elite Redux: wild Pokémon, gifts and static Pokémon of each map */
+  encounters?: Place[];
   growthRate?: (s: RawSpecies) => GrowthRate | null;
   /** Elite Redux: species the Soul Link draft can offer */
   draftPool?: number[];
@@ -197,6 +200,8 @@ export class PokemonDb implements PokemonLookup {
   draftPool: readonly number[] = [];
   /** Elite Redux: recommended builds, by species ID */
   builds: Readonly<Record<string, RawBuild[]>> = {};
+  /** Wild Pokémon, gifts and static Pokémon of each map; empty when the game's are not known */
+  encounters: readonly Place[] = [];
 
   private sprites: Record<string, number | string> = {};
   private locations: Record<string, string> | null = null;
@@ -345,5 +350,6 @@ export class PokemonDb implements PokemonLookup {
     this.evolutions = data.evolutions;
     this.draftPool = data.draftPool ?? [];
     this.builds = data.builds ?? {};
+    this.encounters = data.encounters ?? [];
   }
 }
