@@ -97,6 +97,42 @@
   }
 }
 
+/* Phones: the chart keeps readable cells and scrolls sideways, the attacking types stay in sight */
+@media (width <= 760px) {
+  .chart-wrap {
+    padding: 8px 8px 8px 0;
+  }
+
+  .chart {
+    --cell: 30px;
+
+    min-width: 660px;
+  }
+
+  .corner,
+  .row-head {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    width: 88px;
+    background: #181818;
+    /* Covers the gap between the cells and the edge */
+    box-shadow: -4px 0 0 #181818;
+  }
+
+  .corner {
+    opacity: 1;
+
+    span {
+      opacity: 0.6;
+    }
+  }
+
+  .col-head {
+    --type-icon-size: 22px;
+  }
+}
+
 .col-head .head-button {
   width: calc(100% + 2px);
   height: 100%;
