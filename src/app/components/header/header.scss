@@ -55,6 +55,11 @@
 }
 
 @media (width <= 700px) {
+  // Phones: the logo and the save scroll away, the tabs stay at the top
+  :host {
+    top: -54px;
+  }
+
   .header app-main-nav {
     justify-self: stretch;
   }
