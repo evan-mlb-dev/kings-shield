@@ -1,0 +1,63 @@
+@if (variant() === 'icon') {
+  <button
+    type="button"
+    class="help-button"
+    title="Where is my .sav?"
+    aria-label="Where is my .sav?"
+    (click)="open()"
+  >
+    ?
+  </button>
+} @else {
+  <button type="button" class="help-link" (click)="open()">Where is my .sav?</button>
+}
+
+<dialog #dialog class="help" aria-labelledby="save-help-title" (click)="closeOnBackdrop($event)">
+  <header class="help-head">
+    <h2 id="save-help-title">Where is my .sav?</h2>
+    <button type="button" class="close" aria-label="Close" (click)="close()">✕</button>
+  </header>
+
+  <p class="lead">
+    The .sav file is the in-game save of your run. <b>Save in the game first</b>: save states (.ss,
+    .sgm, .svs) do not work. The file stays on your device, nothing is uploaded.
+  </p>
+
+  <section>
+    <h3>mGBA, VisualBoyAdvance</h3>
+    <p>
+      Next to the ROM, with the same name: <code>Elite Redux.gba</code> →
+      <code>Elite Redux.sav</code>.
+    </p>
+  </section>
+
+  <section>
+    <h3>RetroArch</h3>
+    <p>
+      In the <code>saves</code> folder of RetroArch, with the name of the ROM and the
+      <code>.srm</code> extension. It loads the same way.
+    </p>
+  </section>
+
+  <section>
+    <h3>Android (My Boy!, Pizza Boy, Lemuroid…)</h3>
+    <p>
+      The emulator settings show the save folder; it is often the folder of the ROM. Android does
+      not let other apps open <code>Android/data</code>: if the save is there, choose a save folder
+      in <code>Documents</code> in the emulator settings, then save in the game again.
+    </p>
+  </section>
+
+  <section>
+    <h3>iPhone (Delta)</h3>
+    <p>Long press the game, then <b>Export Save File</b> and save it in Files.</p>
+  </section>
+
+  <section>
+    <h3>After the Save Editor</h3>
+    <p>
+      Close the game, keep a copy of your save, then put the downloaded file in place of the old
+      one, with the same name. On Delta: long press the game, then <b>Import Save File</b>.
+    </p>
+  </section>
+</dialog>
