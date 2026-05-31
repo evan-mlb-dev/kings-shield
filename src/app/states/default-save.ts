@@ -4,7 +4,7 @@ import { SaveFileParser } from '../services/save-file-parser';
 import { GameStateService } from './game-state';
 import { SaveBytesState } from './save-bytes';
 
-export const DEFAULT_SAVE_NAME = 'TEST-SAVE.sav';
+export const DEFAULT_SAVE_NAME = 'DEMO-REDUX.sav';
 
 export async function loadDefaultSave(): Promise<void> {
   const gameState = inject(GameStateService);
