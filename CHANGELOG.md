@@ -4,6 +4,33 @@ All notable changes to King's Shield. Versions follow [Semantic Versioning](http
 **major** for breaking changes (old saves or runs no longer read), **minor** for new features,
 **patch** for fixes.
 
+## [1.7.0] - 2026-06-03
+
+### Added
+
+- Elite Redux: the Dex lists every place in the order of a run, with its wild Pokémon, their levels
+  and chances, the gifts and the static Pokémon. Each Pokémon's page shows where to find it.
+- Dex: the type, ability and move filters also work on the places, for monotype runs. Places without
+  a match leave the list.
+- Elite Redux: runs with random moves, types, abilities or innates show those of the run, on the team
+  and in the Save Editor.
+- A preview with a title and an image when the link of the site is shared.
+
+### Changed
+
+- The demo save of a first visit is now an Elite Redux run.
+- Phones: the team cards use the whole width, so names, abilities and innates are no longer cut, and
+  empty places are shorter.
+- Phones: only the tabs stay at the top of the screen when scrolling.
+
+### Fixed
+
+- Phones: the type chart is readable. It scrolls sideways and the attacking types stay in sight.
+- Phones: the Dex goes to the Pokémon that was tapped, and long names are no longer cut.
+- Phones: the type filters of the PC are larger.
+- Save Editor: the card of a Pokémon no longer breaks when its types are unknown.
+- Team cards: a long item name is shortened instead of squeezing the icon.
+
 ## [1.6.0] - 2026-05-14
 
 ### Added
@@ -206,6 +233,7 @@ First public release.
   history and fainted box.
 - Deployment on GitHub Pages.
 
+[1.7.0]: https://github.com/evan-mlb-dev/kings-shield/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/evan-mlb-dev/kings-shield/compare/v1.5.1...v1.6.0
 [1.5.1]: https://github.com/evan-mlb-dev/kings-shield/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/evan-mlb-dev/kings-shield/compare/v1.4.1...v1.5.0

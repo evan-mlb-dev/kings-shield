@@ -3,21 +3,41 @@
 [![Version](https://img.shields.io/github/package-json/v/evan-mlb-dev/kings-shield?label=version&color=8774f5)](CHANGELOG.md)
 [![Deploy](https://github.com/evan-mlb-dev/kings-shield/actions/workflows/deploy.yml/badge.svg)](https://github.com/evan-mlb-dev/kings-shield/actions/workflows/deploy.yml)
 
-A team builder for **Pokémon Radical Red**, **Pokémon Unbound**, **Pokémon Elite Redux** and **Pokémon Renegade Platinum** (Nuzlocke friendly). Load your `.sav` file, build a team from your party and PC, and check its type coverage.
+![King's Shield: team builder, save editor and Dex](public/link-preview.png)
+
+A team builder, save editor and Dex for **Pokémon Elite Redux**, **Pokémon Radical Red**, **Pokémon Unbound** and **Pokémon Renegade Platinum** (Nuzlocke friendly). Load your `.sav` file, build a team from your party and PC, check its type coverage and edit your Pokémon.
 
 **Live site:** https://evan-mlb-dev.github.io/kings-shield/
 
+Works on desktop and on phones, with nothing to install.
+
 ## Features
 
-- **Save file loading**: reads Radical Red `.sav` files (party and PC boxes), with levels recomputed for PC Pokémon.
+### Every game
+
+- **Save file loading**: reads the party and the PC boxes, and works out the levels of the Pokémon in the PC.
 - **Team builder**: drag & drop between the team and the PC, lock team members, set fainted Pokémon aside.
 - **PC filters**: search, type, "effective vs" a type (with match-up badges), sort by base stats or Smogon tier.
 - **Coverage**: defensive and offensive tables, critical weaknesses, well resisted types and 0–100 team scores.
+- **Save Editor**: change the level, nature, ability, item, moves, EVs, IVs and shininess of your Pokémon, then download the edited save. The moves can be searched and filtered by type, category or effect. Always keep a copy of your original save.
+- **Dex**: every Pokémon of the game of the loaded save, with its stats, match-ups, forms, evolutions, abilities and moves. Search by name, number, type, ability or move.
 - **Type chart**: interactive 18×18 chart with the strengths and weaknesses of each type.
-- **History**: in the Soul Link tab, the finished runs, each with its deaths on a timeline and both players' body counts.
 - **Soul Link**: connect with another player (peer to peer, room code), see your linked Pokémon (same met location, or linked by hand) and run a turn-based champ select that fills both teams pair by pair.
+- **History**: in the Soul Link tab, the finished runs, each with its deaths on a timeline and both players' body counts.
 
-Everything runs in the browser: your save and runs are stored in `localStorage`, nothing is sent to a server. With Soul Link, the public PeerJS server only introduces the two browsers; your Pokémon then go straight to the other player.
+### Elite Redux
+
+Made for version 2.65.
+
+- **Innates** everywhere, with the level that unlocks each of them.
+- **Locations**: the wild, gift and static Pokémon of each place, in the order of a run, with their levels and chances. The type, ability and move filters help to plan a monotype run.
+- **Recommended builds** (beta) for every Pokémon, and the best items for each.
+- **Random runs**: the random moves, types, abilities and innates of your Pokémon are worked out like the game does.
+- **Soul Link draft**: two players pick their starters in turn, then each gets a save to start the run.
+
+### Privacy
+
+Everything runs in the browser: your save and runs are stored in `localStorage` and are never uploaded. With Soul Link, the public PeerJS server only introduces the two browsers; your Pokémon then go straight to the other player. [GoatCounter](https://www.goatcounter.com/) counts the page views and a few actions, such as a save being loaded, never what the save holds.
 
 ## Getting started
 
