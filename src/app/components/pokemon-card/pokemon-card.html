@@ -111,7 +111,7 @@
       <dd class="item">
         @if (mon.heldItem; as item) {
           <app-item-icon [id]="item.id" [name]="item.name" />
-          <span>{{ item.name }}</span>
+          <span class="item-name" [title]="item.name">{{ item.name }}</span>
         } @else {
           <span class="muted">None</span>
         }
