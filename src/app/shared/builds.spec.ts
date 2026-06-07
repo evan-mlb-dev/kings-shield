@@ -7,11 +7,11 @@ import { learnsetOf } from './learnset';
 const WISPYWASPY = 1093;
 const HIVEMIND = 2262;
 
-describe('Recommended builds', () => {
+describe.each(['2.65.5', '2.65-final'] as const)('Recommended builds of %s', (edition) => {
   let db: PokemonDb;
   beforeEach(async () => {
     db = TestBed.inject(PokemonDb);
-    await db.useGame('elite-redux');
+    await db.useGame('elite-redux', edition);
   });
   afterEach(() => db.useGame('radical-red'));
 

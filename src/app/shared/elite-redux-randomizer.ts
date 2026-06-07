@@ -8,10 +8,13 @@
 export interface EliteReduxRandomizer {
   /** Personality value of the Pokémon */
   personality: number;
+  /** 2.65 final: more moves and abilities to draw from */
+  final?: boolean;
 }
 
-/** MOVES_COUNT of version 2.65: every move from 1 to 1040 can come out */
+/** MOVES_COUNT of version 2.65.5: every move from 1 to 1040 can come out */
 const MOVES_COUNT = 1041;
+const MOVES_COUNT_FINAL = 1044;
 /** Never given: Dark Void, and Airborne Slam (EFFECT_PLACEHOLDER) */
 const NEVER = new Set([464, 931]);
 
@@ -22,15 +25,16 @@ const next = (value: number) => (Math.imul(1103515245, value) + 24691) >>> 0;
 export function randomizeEliteReduxMove(
   moveId: number,
   speciesId: number,
-  { personality }: EliteReduxRandomizer,
+  { personality, final }: EliteReduxRandomizer,
 ): number {
   if (moveId === 0) return moveId;
+  const count = final ? MOVES_COUNT_FINAL : MOVES_COUNT;
   let seed = (moveId ^ next(speciesId) ^ personality) >>> 0;
   let move: number;
   do {
     // RandRangeDeterministic(1, MOVES_COUNT - 1)
     seed = next(seed);
-    move = ((seed >>> 16) % (MOVES_COUNT - 1)) + 1;
+    move = ((seed >>> 16) % (count - 1)) + 1;
   } while (NEVER.has(move));
   return move;
 }
@@ -87,10 +91,11 @@ export function randomizeEliteReduxTypes(
   return one === two ? [one] : [one, two];
 }
 
-/** ABILITIES_COUNT of version 2.65 */
+/** ABILITIES_COUNT of version 2.65.5 */
 const ABILITIES_COUNT = 1084;
+const ABILITIES_COUNT_FINAL = 1120;
 /**
- * randomizerBanned in src/abilities.cc, with their 2.65 numbers: never given, never replaced.
+ * randomizerBanned in src/abilities.cc, checked in the game: never given, never replaced.
  * Form changes and abilities tied to one species.
  */
 const BANNED_ABILITIES = new Set([
@@ -98,19 +103,23 @@ const BANNED_ABILITIES = new Set([
   455, 530, 561, 563, 669, 693, 734, 746, 774, 776, 778, 779, 785, 791, 828, 884, 885, 949, 1079,
 ]);
 
+const BANNED_ABILITIES_FINAL = new Set([...BANNED_ABILITIES, 440]);
+
 /** The ability or innate the Pokémon has in place of this one (RandomizeAbility, RandomizeInnate) */
 export function randomizeEliteReduxAbility(
   abilityId: number,
   speciesId: number,
-  { personality }: EliteReduxRandomizer,
+  { personality, final }: EliteReduxRandomizer,
 ): number {
-  if (BANNED_ABILITIES.has(abilityId)) return abilityId;
+  const banned = final ? BANNED_ABILITIES_FINAL : BANNED_ABILITIES;
+  const count = final ? ABILITIES_COUNT_FINAL : ABILITIES_COUNT;
+  if (banned.has(abilityId)) return abilityId;
   let seed = (abilityId ^ next(speciesId) ^ personality) >>> 0;
   let ability: number;
   do {
     // RandRangeDeterministic(1, ABILITIES_COUNT - 1)
     seed = next(seed);
-    ability = ((seed >>> 16) % (ABILITIES_COUNT - 1)) + 1;
-  } while (BANNED_ABILITIES.has(ability));
+    ability = ((seed >>> 16) % (count - 1)) + 1;
+  } while (banned.has(ability));
   return ability;
 }

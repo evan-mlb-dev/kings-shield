@@ -17,7 +17,8 @@
     "Storm Cloud",
     "Catastrophe",
     "Dry Skin",
-    "Purifying Waters"
+    "Purifying Waters",
+    "Downpour"
   ],
   "sun": [
     "Chlorophyll",
@@ -38,7 +39,9 @@
     "Blistering Sun",
     "Thermal Slide",
     "Mega Sol",
-    "Desolate Sun"
+    "Desolate Sun",
+    "Basking",
+    "Sun Dance"
   ],
   "sand": [
     "Sand Veil",
@@ -138,7 +141,11 @@
     "Telekinetic",
     "Harukaze",
     "Mana Coat",
-    "Static Bloom"
+    "Static Bloom",
+    "Fae Domain",
+    "Misty Shield",
+    "Room Breaker",
+    "Magic Blanket"
   ],
   "punch": [
     "Iron Fist",
@@ -166,7 +173,8 @@
     "Sharp Talons",
     "Backstreet Boy",
     "Power Shoes",
-    "Wrestle Showman"
+    "Wrestle Showman",
+    "Martial Arts"
   ],
   "bite": [
     "Strong Jaw",
@@ -209,7 +217,8 @@
     "Lightsaber",
     "Chainsaw",
     "Chestnut Axe",
-    "Sinister Claws"
+    "Sinister Claws",
+    "Projectail"
   ],
   "horn": [
     "Mighty Horn",
@@ -226,7 +235,8 @@
     "Super Slammer",
     "Denting Blows",
     "Soul Crusher",
-    "Jackhammer"
+    "Jackhammer",
+    "Power Horns"
   ],
   "cannon": [
     "Mega Launcher",
@@ -275,7 +285,8 @@
     "Two Step",
     "Blade Dance",
     "Taekkyeon",
-    "Backflip"
+    "Backflip",
+    "Perfect Pitch"
   ],
   "wind": [
     "Giant Wings",
@@ -309,7 +320,8 @@
     "Final Blow",
     "Sumo Guard",
     "Reaper's Embarce",
-    "Hyper Cutter"
+    "Hyper Cutter",
+    "Reaper's Embrace"
   ],
   "multihit": [
     "Skill Link",
@@ -327,7 +339,8 @@
     "Ghost Frenzy",
     "Familia Bond",
     "Kunoichi's Blade",
-    "Unrelenting"
+    "Unrelenting",
+    "Big Apple"
   ],
   "type": [
     "Overgrow",
@@ -443,7 +456,14 @@
     "Superconductor",
     "Draconic Might",
     "Insect Eater",
-    "Frosty"
+    "Frosty",
+    "Tidal Force",
+    "Fight Club",
+    "Enchanted",
+    "Crest of Hope",
+    "High Temperature",
+    "Insectivore",
+    "Da Vinci"
   ],
   "typechange": [
     "Color Change",
@@ -485,7 +505,9 @@
     "Smarty Pants",
     "Bird Type",
     "Creepy Crawlie",
-    "Chlorophyllo"
+    "Chlorophyllo",
+    "Metachrosis",
+    "Bone Master"
   ],
   "power": [
     "Huge Power",
@@ -531,7 +553,11 @@
     "Defeatist",
     "Slow Start",
     "Cryptic Power",
-    "Lethargy"
+    "Lethargy",
+    "Weak Spot",
+    "Ruthless",
+    "Empty Handed",
+    "Earth Wire"
   ],
   "crit": [
     "Super Luck",
@@ -560,7 +586,10 @@
     "Flawless Precision",
     "Mach 3",
     "Gifted Mind",
-    "Showdown Mode"
+    "Showdown Mode",
+    "Executioner",
+    "True Aim",
+    "Unerring"
   ],
   "recoil": [
     "Rock Head",
@@ -781,7 +810,10 @@
     "Tangled Feet",
     "Survivor Bias",
     "Elemental Aegis",
-    "Aegis Ward"
+    "Aegis Ward",
+    "Snail Shell",
+    "Snuggie",
+    "Beachball"
   ],
   "immunity": [
     "Levitate",
@@ -848,7 +880,8 @@
     "Poison Absorb",
     "Tummyache",
     "Limber",
-    "Packed Ice"
+    "Packed Ice",
+    "Cursed Doll"
   ],
   "sustain": [
     "Regenerator",
@@ -1063,7 +1096,8 @@
     "Engulf",
     "Hollow Ice Zone",
     "Serpent Bind",
-    "Grimace"
+    "Grimace",
+    "Electric Current"
   ],
   "hazard": [
     "Spider Lair",
@@ -1102,7 +1136,9 @@
     "Rat King",
     "Food Lovers",
     "Cleanse",
-    "Symbiosis"
+    "Symbiosis",
+    "Hocus",
+    "Pocus"
   ],
   "item": [
     "Sticky Hold",
@@ -1141,7 +1177,8 @@
     "Emergency Exit",
     "Cool Exit",
     "Zen Mode",
-    "DNA Scramble"
+    "DNA Scramble",
+    "Puffed Out"
   ],
   "last": [
     "Aftermath",
@@ -1151,6 +1188,8 @@
     "Guilt Trip",
     "Haunted Spirit",
     "Vengeful Spirit",
-    "Ill Will"
+    "Ill Will",
+    "Crashout",
+    "Rabbit Hat"
   ]
 }

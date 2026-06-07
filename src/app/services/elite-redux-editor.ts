@@ -159,10 +159,10 @@ export class EliteReduxEditor extends SaveEditor {
       ...mon,
       personality,
       tint,
-      ...(mon.randomMoves ? { randomMoves: { personality } } : {}),
-      ...(mon.randomTypes ? { randomTypes: { personality } } : {}),
-      ...(mon.randomAbilities ? { randomAbilities: { personality } } : {}),
-      ...(mon.randomInnates ? { randomInnates: { personality } } : {}),
+      ...(mon.randomMoves ? { randomMoves: { ...mon.randomMoves, personality } } : {}),
+      ...(mon.randomTypes ? { randomTypes: { ...mon.randomTypes, personality } } : {}),
+      ...(mon.randomAbilities ? { randomAbilities: { ...mon.randomAbilities, personality } } : {}),
+      ...(mon.randomInnates ? { randomInnates: { ...mon.randomInnates, personality } } : {}),
     };
   }
 

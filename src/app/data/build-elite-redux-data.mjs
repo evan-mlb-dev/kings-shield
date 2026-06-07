@@ -1,5 +1,5 @@
-// Usage:  node src/app/data/build-elite-redux-data.mjs
-// Then:   node src/app/data/fetch-item-icons.mjs, for the icons Radical Red does not have
+// Usage:  node src/app/data/build-elite-redux-data.mjs [2.65.5 | 2.65-final]
+// Then, for 2.65.5 only:   node src/app/data/fetch-item-icons.mjs, for the icons Radical Red does not have
 //
 // Pokémon Elite Redux data, in the shapes the app uses for Radical Red, from ForwardFeed's dex:
 // https://github.com/ForwardFeed/ER-nextdex (GPL-3.0). Location names come from pokeemerald.
@@ -9,20 +9,53 @@
 // configuration: https://github.com/mattfleu99/er-config
 // move-rules.json says which moves abilities boost (punches, bites…) and which hit several times: worked out by hand from the
 // source code of the game, https://github.com/uepoch/eliteredux-source (commit 800646c).
+// 2.65 final only adds IDs, so both versions share sprites, item icons and most of the rules:
+// move-rules-final.json has what it changes, from the descriptions of its dex and from
+// https://github.com/Lactozilla/eliteredux-source. Its configuration is not public: FINAL_ONLY says
+// what is needed of its new Pokémon.
 // Sprites only Elite Redux has are saved in public/images/pokemon/elite-redux/.
 
 import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { crc32 } from 'node:zlib';
 import { moveTags } from './elite-redux-move-tags.mjs';
 
-const VERSION = '2.65.5';
+const VERSION = process.argv[2] ?? '2.65.5';
+const FINAL = VERSION === '2.65-final';
+if (!FINAL && VERSION !== '2.65.5') throw new Error(`Unknown version: ${VERSION}`);
 const DEX = 'https://raw.githubusercontent.com/ForwardFeed/ER-nextdex/main/static/';
 const GRAPHICS =
   'https://raw.githubusercontent.com/uepoch/eliteredux-source/upcoming/graphics/pokemon/';
 const CONFIG = 'https://raw.githubusercontent.com/mattfleu99/er-config/upcoming/';
 const LOCATIONS =
   'https://raw.githubusercontent.com/pret/pokeemerald/master/src/data/region_map/region_map_sections.json';
-const out = new URL('./elite-redux/game-data.json', import.meta.url);
+const FINAL_GRAPHICS = GRAPHICS.replace('/uepoch/', '/Lactozilla/');
+const out = new URL(`./elite-redux/game-data${FINAL ? '-final' : ''}.json`, import.meta.url);
+/** The new Pokémon of 2.65 final */
+const FINAL_ONLY = {
+  // Megas are told by their name
+  battleOnly: ['SPECIES_MINIOR_REDUX_INFLATE'],
+  drafted: 'MINIOR MINUN PLUSLE AERODACTYL PICHU PIKACHU RAICHU KLINK KLANG'
+    .split(' ')
+    .map((name) => `SPECIES_${name}_REDUX`)
+    .concat('SPECIES_KLIFTOFF'),
+  // Folder of the picture
+  graphics: {
+    2340: 'minior/redux',
+    2341: 'minior/inflated',
+    2342: 'minun/redux',
+    2343: 'plusle/redux',
+    2346: 'pichu/redux',
+    2347: 'pikachu/redux',
+    2348: 'raichu/redux',
+    2349: 'raichu/mr',
+  },
+  // No picture published yet: shown like the Pokémon they come from
+  sameAs: { 2344: 142, 2345: 'AERODACTYL_MEGA', 2350: 599, 2351: 600, 2352: 601 },
+  items: {
+    ITEM_AERODACTYLITE_R: { description: 'Enables Aerodactyl Redux to Mega Evolve.', icon: 750 },
+    ITEM_RAICHUNITE_R: { description: 'Enables Raichu Redux to Mega Evolve.', icon: 745 },
+  },
+};
 const spriteDir = new URL('../../../public/images/pokemon/elite-redux/', import.meta.url);
 
 async function get(url) {
@@ -42,6 +75,11 @@ const er = await (await get(`${DEX}js/data/gameDataV${VERSION}.json`)).json();
 const rrSpecies = await local('./species.json');
 const rrItems = new Map((await local('./items.json')).map((i) => [norm(i.name), i]));
 const moveRules = await local('./elite-redux/move-rules.json');
+if (FINAL) {
+  const changes = await local('./elite-redux/move-rules-final.json');
+  Object.assign(moveRules.abilities, changes.abilities);
+  Object.assign(moveRules.moves, changes.moves);
+}
 const realTypes = new Set((await local('./types.json')).map((t) => t.name));
 realTypes.delete('???');
 const typeName = (index) => (er.typeT[index] === 'Mystery' ? '???' : er.typeT[index]);
@@ -71,6 +109,8 @@ const SPECIAL = {
   // Its owners are Grass types
   Seaweed: { takes: { Fire: 0.5 } },
   'Sour Apple': { takes: { Ground: 0 } },
+  'Da Vinci': { adds: 'Flying' },
+  Beachball: { takes: { Normal: 0.5 } },
 };
 const byAbilityName = new Map();
 for (const a of er.abilities) if (!byAbilityName.has(a.name)) byAbilityName.set(a.name, a);
@@ -184,6 +224,8 @@ for (const move of moves) {
   const tags = tagsOf.get(er.moves.find((m) => m.id === move.id).NAME);
   if (tags?.length) move.tags = tags;
 }
+// Always lowers the Speed of the foe in 2.65 final
+if (FINAL) moves.find((m) => m.name === 'Ice Wall').tags = ['stats'];
 /** "Pok\\303\\251mon" -> "Pokémon" (bytes written in octal) */
 const unescape = (s) =>
   Buffer.from(
@@ -215,7 +257,7 @@ const itemIcons = {};
 for (const i of er.items) {
   if (i.id <= 0) continue;
   const known = rrItems.get(norm(i.name));
-  const config = itemConfig.get(i.NAME);
+  const config = itemConfig.get(i.NAME) ?? FINAL_ONLY.items[i.NAME];
   items.push({
     id: i.id,
     name: i.name,
@@ -224,15 +266,31 @@ for (const i of er.items) {
   });
   if (known) itemIcons[i.id] = known.id;
 }
+// Icons found by fetch-item-icons.mjs
+const icons = await local('./elite-redux/game-data.json').then(
+  (data) => data.itemIcons,
+  () => ({}),
+);
+for (const i of items)
+  itemIcons[i.id] =
+    icons[i.id] ??
+    icons[FINAL_ONLY.items[er.items.find((x) => x.id === i.id).NAME]?.icon] ??
+    itemIcons[i.id] ??
+    0;
 
 // ---------- Species ----------
 const rrByName = new Map();
 for (const [id, s] of Object.entries(rrSpecies))
   if (!rrByName.has(norm(s.name))) rrByName.set(norm(s.name), { id: Number(id), dex: s.dex });
 
+// The plain form has the lowest ID
+const rrByDex = new Map();
+for (const { id, dex } of rrByName.values()) if (!rrByDex.has(dex)) rrByDex.set(dex, id);
+
 const species = {};
 const sprites = {};
 const ownSprites = [];
+const speciesId = new Map(er.species.map((s) => [s.NAME, s.id]));
 for (const s of er.species) {
   if (s.id <= 0) continue;
   const [hp, atk, def, spa, spd, spe] = s.stats.base;
@@ -252,6 +310,10 @@ for (const s of er.species) {
   };
   const known = rrByName.get(norm(s.name));
   if (known && known.dex === s.dex.id && !s.NAME.includes('REDUX')) sprites[s.id] = known.id;
+  else if (FINAL_ONLY.sameAs[s.id] === 'AERODACTYL_MEGA')
+    sprites[s.id] = sprites[speciesId.get('SPECIES_AERODACTYL_MEGA')];
+  else if (FINAL_ONLY.sameAs[s.id]) sprites[s.id] = rrByDex.get(FINAL_ONLY.sameAs[s.id]);
+  else if (FINAL_ONLY.graphics[s.id]) sprites[s.id] = `elite-redux/${s.id}`;
   else {
     sprites[s.id] = `elite-redux/${s.id}`;
     ownSprites.push([s.id, s.NAME.replace('SPECIES_', '')]);
@@ -341,7 +403,6 @@ const NOT_DRAFTED =
 // Rare and legendary shinies: [species ID, tier, palette file, picture file]
 const tierSprites = [];
 const shinyTiers = {};
-const speciesId = new Map(er.species.map((s) => [s.NAME, s.id]));
 for (const block of blocks(await (await get(`${CONFIG}SpeciesList.textproto`)).text(), 'species')) {
   if (/^ {2}(mega|primal|battle_form) \{/m.test(block))
     battleOnly.add(/^ {2}id: (\w+)/m.exec(block)?.[1]);
@@ -358,6 +419,10 @@ for (const block of blocks(await (await get(`${CONFIG}SpeciesList.textproto`)).t
     tierSprites.push([id, tier, palette, front]);
     shinyTiers[id] = [...(shinyTiers[id] ?? []), tier];
   });
+}
+if (FINAL) {
+  for (const name of FINAL_ONLY.battleOnly) battleOnly.add(name);
+  draftPool.push(...FINAL_ONLY.drafted.map((name) => speciesId.get(name)));
 }
 const ITEM_FORMS = /_MEGA|_PRIMAL|^SPECIES_(ARCEUS|SILVALLY|GENESECT|OGERPON)/;
 const groups = new Map();
@@ -566,11 +631,31 @@ function recolour(png, colours) {
   return Buffer.concat(parts);
 }
 
+/** Colours of a JASC palette file */
+async function paletteOf(url) {
+  const lines = (await (await get(url)).text()).trim().split(/\r?\n/);
+  return Buffer.from(lines.slice(3).flatMap((l) => l.trim().split(/\s+/).map(Number)));
+}
+
 for (const [id, tier, palette, front] of tierSprites) {
-  const lines = (await (await get(`${GRAPHICS}${palette}.pal`)).text()).trim().split(/\r?\n/);
-  const colours = Buffer.from(lines.slice(3).flatMap((l) => l.trim().split(/\s+/).map(Number)));
+  const colours = await paletteOf(`${GRAPHICS}${palette}.pal`);
   const png = Buffer.from(await (await get(`${GRAPHICS}${front}.png`)).arrayBuffer());
   await mkdir(new URL(`${tier}/`, spriteDir), { recursive: true });
   await writeFile(new URL(`${tier}/${id}.png`, spriteDir), recolour(png, colours));
+}
+if (FINAL) {
+  for (const [id, folder] of Object.entries(FINAL_ONLY.graphics)) {
+    const png = Buffer.from(
+      await (await get(`${FINAL_GRAPHICS}${folder}/front.png`)).arrayBuffer(),
+    );
+    for (const [dir, name] of [
+      ['', 'normal'],
+      ['shiny/', 'shiny'],
+    ])
+      await writeFile(
+        new URL(`${dir}${id}.png`, spriteDir),
+        recolour(png, await paletteOf(`${FINAL_GRAPHICS}${folder}/${name}.pal`)),
+      );
+  }
 }
 console.log(`${tierSprites.length} rare or legendary shiny sprites`);

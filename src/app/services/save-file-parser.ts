@@ -4,6 +4,7 @@ import { eliteReduxData, eliteReduxSections, parseEliteRedux } from './elite-red
 import { platinumBlocks, SAVE_SIZE as PLATINUM_SAVE_SIZE } from './platinum-format';
 import { parsePlatinum } from './platinum-parser';
 import { TEXT_SYMBOLS } from './gen3-text';
+import type { EliteReduxEdition } from '../shared/elite-redux-edition';
 import type { AbilityRandomizer } from '../shared/ability-randomizer';
 
 export type { ParsedPokemon, Stats };
@@ -40,6 +41,10 @@ export interface ParsedSave {
   levelCap?: number;
   /** Elite Redux: number of the version that last wrote the save (see elite-redux-version) */
   saveVersion?: number;
+  /** Elite Redux: version whose data goes with the save; unset when the save does not tell */
+  edition?: EliteReduxEdition;
+  /** The save did not tell its edition */
+  editionGuessed?: boolean;
   /** Elite Redux: every Pokémon has its own tint (option of the run) */
   individualColors?: boolean;
   /** Elite Redux: EVs are turned off in the options */
