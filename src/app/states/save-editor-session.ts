@@ -21,6 +21,7 @@ import {
 } from '../services/save-file-parser';
 import { SaveFileWriter } from '../services/save-file-writer';
 import { experienceForLevel, type GrowthRate, levelFromExperience } from '../shared/experience';
+import { withEdition } from '../shared/elite-redux-edition';
 import { ownedTmNumbers } from '../shared/learnset';
 import { ballName, BALLS } from '../shared/balls';
 import { describeSpread, type Training, trainingOf } from '../shared/training';
@@ -373,7 +374,7 @@ export class SaveEditorSession {
    * last moves its species learns by this level.
    */
   add(speciesId: number, level: number): { mon: ParsedPokemon; inTeam: boolean } {
-    const { editor, parser } = this;
+    const { editor } = this;
     const save = this.save();
     if (!editor || !save) throw new SaveEditError('No save to edit.');
     const abilityIds = this.db.species.get(speciesId)?.abilityIds;
@@ -387,9 +388,9 @@ export class SaveEditorSession {
     try {
       const personality = newPersonality(save);
       editor.insertCopy(model, personality, save);
-      const copy = parser
-        .parseSaveFile(editor.writer.toBytes().buffer as ArrayBuffer)
-        ?.pc.find((p) => p.personality === personality && !known.has(pokemonKey(p)));
+      const copy = this.parse(editor.writer.toBytes())?.pc.find(
+        (p) => p.personality === personality && !known.has(pokemonKey(p)),
+      );
       if (!copy) throw new SaveEditError('The new Pokémon could not be written.');
 
       let mon = editor.setSpecies(copy, speciesId);
@@ -655,7 +656,7 @@ export class SaveEditorSession {
 
   /** The edited save becomes the site's save */
   private adopt(bytes: Uint8Array, name: string, edited: boolean): void {
-    const parsed = this.parser.parseSaveFile(bytes.slice().buffer);
+    const parsed = this.parse(bytes);
     const renamed = this.renamed;
     if (parsed) {
       this.gameState.replaceSaveData(parsed, renamed);
@@ -680,11 +681,18 @@ export class SaveEditorSession {
     return opened.editor.toBytes();
   }
 
+  /** Read with the version of Elite Redux in use, whatever the save tells */
+  private parse(bytes: Uint8Array): ParsedSave | null {
+    const save = this.parser.parseSaveFile(bytes.slice().buffer);
+    const edition = untracked(this.db.edition);
+    if (save?.game !== 'elite-redux' || !edition) return save;
+    const { editionGuessed } = untracked(this.gameState.pkmnData) ?? {};
+    return { ...withEdition(save, edition), editionGuessed };
+  }
+
   private reparse(): void {
     const editor = this.editor;
-    const save = editor
-      ? this.parser.parseSaveFile(editor.writer.toBytes().buffer as ArrayBuffer)
-      : null;
+    const save = editor ? this.parse(editor.writer.toBytes()) : null;
     if (editor) editor.party = save?.team ?? [];
     this.save.set(save);
   }

@@ -14,6 +14,7 @@ import {
 import { SaveFileParser } from '../../services/save-file-parser';
 import { PokemonSprite } from '../../shared/icons/pokemon-sprite';
 import { TypeIcon } from '../../shared/icons/type-icon';
+import { EliteReduxEditionState } from '../../states/elite-redux-edition';
 import { GameStateService } from '../../states/game-state';
 import { SaveBytesState } from '../../states/save-bytes';
 import { SaveEditorSession } from '../../states/save-editor-session';
@@ -87,7 +88,7 @@ interface Offer {
 })
 export class StarterDraftPanel {
   private readonly db = inject(PokemonDb, { self: true });
-  private readonly siteDb = inject(PokemonDb, { skipSelf: true });
+  private readonly editions = inject(EliteReduxEditionState);
   private readonly parser = inject(SaveFileParser);
   private readonly gameState = inject(GameStateService);
   private readonly saveBytes = inject(SaveBytesState);
@@ -268,11 +269,11 @@ export class StarterDraftPanel {
       );
       const parsed = this.parser.parseSaveFile(bytes.slice().buffer);
       if (!parsed) throw new Error('unreadable save');
-      await this.siteDb.useGame('elite-redux');
+      const save = await this.editions.prepare(parsed);
       // A new run: nobody fainted, no locked Pokémon
       this.gameState.endRun();
       this.gameState.setSaveName(`elite-redux-${trainerName.replace(/[^\w-]+/g, '_')}.sav`);
-      this.gameState.setPkmnData(parsed);
+      this.gameState.setPkmnData(save);
       this.saveBytes.set(bytes, true);
       this.createdFor.set(state.draft.id);
       this.touched.set(false);
