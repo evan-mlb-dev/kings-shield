@@ -396,7 +396,7 @@ for (const s of er.species) {
 const battleOnly = new Set();
 // What the Soul Link draft offers: no battle form, no form the player switches to, no look-alike
 const draftPool = [];
-/** Base stat total of the last evolution under which a Pokémon is not offered */
+/** Base stat total under which a Pokémon is not offered, even when it evolves into a strong one */
 const MIN_DRAFT_TOTAL = 400;
 const NOT_DRAFTED =
   /^ {2}((mega|primal|battle_form) \{|form_shift_of:|randomizer_banned: (IN_BATTLE|BANNED_OTHER))/m;
@@ -462,14 +462,8 @@ for (const s of er.species) {
     .map((e) => [e.method, Number(e.level), e.to.id]);
   if (list.length) evolutions[s.id] = list;
 }
-/** Highest base stat total a Pokémon reaches by evolving */
-function finalTotal(id, seen = []) {
-  const next = (evolutions[id] ?? [])
-    .map((evolution) => evolution[2])
-    .filter((target) => species[target] && !seen.includes(target));
-  if (next.length) return Math.max(...next.map((target) => finalTotal(target, [...seen, id])));
-  return Object.values(species[id].baseStats).reduce((sum, stat) => sum + stat, 0);
-}
+const baseStatTotal = (id) =>
+  Object.values(species[id].baseStats).reduce((sum, stat) => sum + stat, 0);
 
 // ---------- Locations ----------
 const locations = {};
@@ -569,7 +563,7 @@ await writeFile(
     itemIcons,
     locations,
     encounters,
-    draftPool: draftPool.filter((id) => finalTotal(id) >= MIN_DRAFT_TOTAL).sort((a, b) => a - b),
+    draftPool: draftPool.filter((id) => baseStatTotal(id) >= MIN_DRAFT_TOTAL).sort((a, b) => a - b),
   }),
 );
 console.log(

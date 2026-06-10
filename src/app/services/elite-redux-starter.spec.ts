@@ -81,7 +81,7 @@ describe('createStarterSave', () => {
   });
 
   it('works with every Pokémon of the draft', () => {
-    expect(db.draftPool.length).toBeGreaterThan(1300);
+    expect(db.draftPool.length).toBeGreaterThan(900);
     for (let i = 0; i < db.draftPool.length; i += 6) {
       const species = db.draftPool.slice(i, i + 6);
       const { team } = parse(create([...species]));
