@@ -38,7 +38,7 @@ import { NumberStepper } from '../../components/number-stepper/number-stepper';
 import { COLOR_TARGETS, personalityForColor, tintOf } from '../../shared/individual-colors';
 import { SHINY_TIERS } from '../../shared/shiny-tiers';
 import { bestItems } from '../../shared/best-items';
-import { buildChoices } from '../../shared/builds';
+import { buildChoices, formName } from '../../shared/builds';
 import { averageDefense } from '../../shared/average-defense';
 import { Evolution, evolutionsOf } from '../../shared/evolutions';
 import { LearnableMove, learnableMoves, progressStage } from '../../shared/learnset';
@@ -606,11 +606,22 @@ export class SaveEditorPage {
       });
   });
 
-  /** Elite Redux: the three abilities, free to change */
+  /** Elite Redux: the Mega (or Primal) the Pokémon becomes in battle with the item of the form */
+  protected readonly mega = computed(() => {
+    const parsed = this.selected()?.parsed;
+    if (!parsed || !this.isEliteRedux()) return null;
+    const base = this.evolveTo() ?? parsed.speciesId;
+    const speciesId = this.db.megas.get(base)?.get(this.heldItem());
+    const name = speciesId && this.db.species.get(speciesId)?.name;
+    if (!speciesId || !name) return null;
+    return { speciesId, name, form: formName(name, this.db.species.get(base)?.name ?? '') };
+  });
+
+  /** Elite Redux: the three abilities, free to change. A Mega has its own, in the same slots */
   protected readonly abilityChoices = computed<AbilityChoiceOption[]>(() => {
     const entry = this.selected();
     if (!entry) return [];
-    const speciesId = this.evolveTo() ?? entry.parsed.speciesId;
+    const speciesId = this.mega()?.speciesId ?? this.evolveTo() ?? entry.parsed.speciesId;
     const ids = randomizedAbilityIds(
       this.db.species.get(speciesId)?.abilityIds ?? [],
       speciesId,
@@ -640,6 +651,17 @@ export class SaveEditorPage {
 
   /** Elite Redux: the Pokémon with the level and species of the form */
   protected readonly previewMon = computed(() => (this.isEliteRedux() ? this.moveUser() : null));
+
+  /** Elite Redux: the innates, those of the Mega with its stone */
+  protected readonly innates = computed(() => {
+    const parsed = this.selected()?.parsed;
+    const mega = this.mega();
+    if (!parsed || !mega) return this.previewMon()?.innates ?? [];
+    return Pokemon.fromParsed(
+      { ...parsed, speciesId: mega.speciesId, level: this.level() },
+      this.db,
+    ).innates;
+  });
 
   /**
    * Elite Redux: which IVs and EVs count depends on the difficulty and the options of the run. The
@@ -1054,8 +1076,8 @@ export class SaveEditorPage {
     this.nature.set(build.nature.id);
     const held = this.canHold(build.item.id);
     if (held) this.heldItem.set(build.item.id);
-    // The ability of a Mega comes with the stone; a random one is not known
-    if (!mega && !entry.parsed.unknown?.abilities && !entry.parsed.randomAbilities) {
+    // The ability of a Mega needs its stone; a random one is not known
+    if ((!mega || held) && !entry.parsed.unknown?.abilities && !entry.parsed.randomAbilities) {
       const id = this.db.species.get(speciesId)?.abilityIds?.indexOf(build.ability.id) ?? -1;
       if (id >= 0) this.ability.set((id === 0 ? 2 : id - 1) as AbilityChoice);
     }

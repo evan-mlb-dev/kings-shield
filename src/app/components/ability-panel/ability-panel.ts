@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, input, output } from '@angular/core';
+import { Component, computed, input, output } from '@angular/core';
 import type { Innate } from '../../services/pokemon.models';
 import type { AbilityPart } from '../../shared/ability-parts';
 import type { ArchetypeId } from '../../shared/archetypes';
@@ -20,7 +20,12 @@ export interface AbilityChoiceOption {
   imports: [NgTemplateOutlet, ArchetypeIcon],
   template: `
     <div class="line">
-      <span class="label" id="abilities-label">Ability</span>
+      <span class="label">
+        <span id="abilities-label">Ability</span>
+        @if (mega(); as mega) {
+          <b class="mega" [title]="megaHint()">{{ mega.form }}</b>
+        }
+      </span>
       <div class="list" role="radiogroup" aria-labelledby="abilities-label">
         @for (option of options(); track option.choice) {
           <button
@@ -46,7 +51,12 @@ export interface AbilityChoiceOption {
       </div>
     </div>
     <div class="line">
-      <span class="label" title="Always active, on top of the chosen ability">Innates</span>
+      <span class="label">
+        <span title="Always active, on top of the chosen ability">Innates</span>
+        @if (mega(); as mega) {
+          <b class="mega" [title]="megaHint()">{{ mega.form }}</b>
+        }
+      </span>
       <div class="list">
         @for (innate of innates(); track $index) {
           <div class="entry" [class.locked]="!innate.unlocked" [title]="innate.ability.description">
@@ -91,5 +101,10 @@ export class AbilityPanel {
   readonly value = input.required<number>();
   readonly innates = input.required<readonly Innate[]>();
   readonly innatesKnown = input(true);
+  /** What its item makes it in battle: the abilities and innates are then those of this form */
+  readonly mega = input<{ name: string; form: string } | null>(null);
+  protected readonly megaHint = computed(
+    () => `Those of ${this.mega()?.name}, once it has changed in battle with its item`,
+  );
   readonly valueChange = output<number>();
 }

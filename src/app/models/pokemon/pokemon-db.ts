@@ -112,6 +112,8 @@ interface GameData {
   itemIcons?: Record<string, number | string>;
   /** Elite Redux: groups of species that are forms of each other */
   forms?: number[][];
+  /** Elite Redux: what a species becomes in battle with an item, as [item ID, species ID] */
+  megas?: Record<string, [number, number][]>;
   /** Elite Redux: species with their own rare / legendary shiny sprites */
   shinyTiers?: Record<string, ShinyTierName[]>;
   /** Places by ID; unset: Kanto */
@@ -202,6 +204,8 @@ export class PokemonDb implements PokemonLookup {
   readonly items = new Map<number, Item>();
   /** Elite Redux: species ID -> every form of it, itself included */
   readonly forms = new Map<number, readonly number[]>();
+  /** Elite Redux: what a species becomes in battle (Mega, Primal), by item ID */
+  readonly megas = new Map<number, ReadonlyMap<number, number>>();
   /** Elite Redux: species ID -> the shinies it has on top of the usual one */
   readonly shinyTiers = new Map<number, readonly ShinyTierName[]>();
 
@@ -361,6 +365,10 @@ export class PokemonDb implements PokemonLookup {
 
     this.forms.clear();
     for (const group of data.forms ?? []) for (const id of group) this.forms.set(id, group);
+    this.megas.clear();
+    for (const [id, stones] of Object.entries(data.megas ?? {})) {
+      this.megas.set(Number(id), new Map(stones));
+    }
 
     this.sprites = data.sprites ?? {};
     this.itemIcons = data.itemIcons ?? {};
