@@ -5,6 +5,7 @@
 //   field: sets a weather or a terrain
 //   ailment: gives a status condition (burn, poison, paralysis, sleep, frostbite, bleeding), every
 //     time it works. Not those that wait for contact or for a switch
+//   stall: heals, protects, sets a screen or a substitute. Not the attacks that drain HP
 
 const HAZARD =
   /^(SPIKES|SPIKE_HIT|TOXIC_SPIKES|STEALTH_ROCK|STEALTH_ROCK_HIT|STICKY_WEB|STICKY_WEB_HIT|CALTROPS|CREEPING_THORNS_HIT)$/;
@@ -12,6 +13,14 @@ const FIELD =
   /^((ELECTRIC|GRASSY|MISTY|PSYCHIC|TOXIC|FAIRY)_TERRAIN(_HIT)?|SUNNY_DAY|RAIN_DANCE|RAIN_HIT|SANDSTORM|SANDSTORM_HIT|HAIL|CHILLY_RECEPTION|EERIE_FOG|CLEAR_SKIES)$/;
 const AILMENT =
   /^(SLEEP|YAWN|TOXIC|TOXIC_THREAD|POISON|GASTRO_ACID|PARALYZE|PARALYZE_IGNORE_TYPE|WILL_O_WISP|SPECTRAL_FLAME|FROSTBITE|BLEED)$/;
+const STALL = new RegExp(
+  `^(${[
+    'RESTORE_HP|SOFTBOILED|REST|HEAL_BELL|PAIN_SPLIT|MORNING_SUN|SYNTHESIS|MOONLIGHT|SWALLOW|WISH',
+    'INGRAIN|REFRESH|ROOST|HEALING_WISH|AQUA_RING|HEAL_PULSE|SHORE_UP|PURIFY|JUNGLE_HEALING',
+    'REVIVAL_BLESSING|LEECH_SEED|PROTECT|ENDURE|MAT_BLOCK|QUICK_GUARD|LIGHT_SCREEN|REFLECT',
+    'AURORA_VEIL|BARRIER|SAFEGUARD|MIST|LUCKY_CHANT|SMOKESCREEN|SUBSTITUTE',
+  ].join('|')})$`,
+);
 /** Attacks: only when their chance is 100% */
 const AILMENT_HIT = /^(SLEEP|POISON|PARALYZE|BURN|FROSTBITE|BLEED)_HIT$/;
 const AILMENT_ARGUMENT = /MOVE_EFFECT_(SLEEP|POISON|TOXIC|PARALYSIS|BURN|FROSTBITE|BLEED)$/m;
@@ -51,5 +60,6 @@ export function moveTags(block) {
     ...(stats ? ['stats'] : []),
     ...(FIELD.test(effect) ? ['field'] : []),
     ...(ailment ? ['ailment'] : []),
+    ...(STALL.test(effect) ? ['stall'] : []),
   ];
 }
