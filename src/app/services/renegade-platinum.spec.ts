@@ -212,6 +212,22 @@ describe.skipIf(!existsSync(SAVE))('Renegade Platinum save', () => {
     expect(parse(writer.toBytes()).pc[0].speciesId).toBe(503);
   });
 
+  it('gives any ability, until it evolves', () => {
+    const { writer, editor } = open();
+    const [piplup, eevee] = parse(bytes()).team;
+    const levitate = [...db.abilities.values()].find((a) => a.name === 'Levitate')!;
+    editor.setAnyAbility(piplup, levitate.id);
+    const after = parse(writer.toBytes()).team;
+    expect(after[0]).toEqual({ ...piplup, abilityId: levitate.id });
+    expect(after[1]).toEqual(eevee);
+    expect(Pokemon.fromParsed(after[0], db).ability?.name).toBe('Levitate');
+    expect(() => editor.setAnyAbility(piplup, 999)).toThrow('Unknown ability');
+
+    editor.setSpecies(after[0], idOf('Prinplup'));
+    const evolved = Pokemon.fromParsed(parse(writer.toBytes()).team[0], db);
+    expect(evolved.ability?.name).toBe('Torrent');
+  });
+
   it('follows a new trainer ID, shininess kept', () => {
     const { writer, editor } = open();
     const save = parse(bytes());

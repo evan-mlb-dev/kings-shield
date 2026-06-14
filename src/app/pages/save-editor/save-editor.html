@@ -94,6 +94,17 @@
       </div>
       <button
         type="button"
+        role="switch"
+        class="ghost-button unrestricted"
+        [attr.aria-checked]="unrestricted()"
+        [title]="unrestrictedHint()"
+        (click)="toggleUnrestricted()"
+      >
+        <span class="track" aria-hidden="true"></span>
+        Unrestricted
+      </button>
+      <button
+        type="button"
         class="ghost-button"
         [disabled]="!session.hasChanges()"
         (click)="discard()"
@@ -371,6 +382,7 @@
                 [reminders]="reminderSlots()"
                 (dismissed)="dismissReminder($event)"
                 [level]="level()"
+                [unrestricted]="unrestricted()"
                 [tmsKnown]="!!session.ownedTms()"
                 [typeFilter]="moveTypeFilter()"
                 [categoryFilter]="moveCategoryFilter()"
@@ -517,7 +529,7 @@
                     <app-ability-picker
                       class="field"
                       [options]="abilityOptions()"
-                      [value]="ability()"
+                      [value]="pickedAbility()"
                       [description]="abilityDescription()"
                       [lock]="abilityLock()"
                       (valueChange)="chooseAbility($event)"

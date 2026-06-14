@@ -355,16 +355,17 @@ export class Pokemon {
       parsed.moves.map((id) => lookup.moves.get(id)).filter((m): m is Move => !!m),
       parsed.unknown?.abilities
         ? null
-        : Pokemon.resolveAbility(
-            randomizedAbilityIds(
-              species?.abilityIds ?? [],
-              parsed.speciesId,
-              parsed.randomAbilities,
+        : (parsed.abilityId && lookup.abilities.get(parsed.abilityId)) ||
+            Pokemon.resolveAbility(
+              randomizedAbilityIds(
+                species?.abilityIds ?? [],
+                parsed.speciesId,
+                parsed.randomAbilities,
+              ),
+              parsed.abilitySlot,
+              !!parsed.hiddenAbility,
+              lookup.abilities,
             ),
-            parsed.abilitySlot,
-            !!parsed.hiddenAbility,
-            lookup.abilities,
-          ),
       lookup.items.get(parsed.heldItem) ?? null,
       lookup.natures[parsed.nature ?? parsed.personality % 25] ?? null,
       level,

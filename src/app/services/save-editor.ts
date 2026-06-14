@@ -386,6 +386,11 @@ export class SaveEditor {
     BATTLE_STATS.forEach((stat, i) => bytes.setU16(PARTY.stats + i * 2, stats[stat]));
   }
 
+  /** Any ability, even one its species never has */
+  setAnyAbility(_mon: ParsedPokemon, _abilityId: number): ParsedPokemon {
+    throw new SaveEditError('This save only holds which ability of its species a Pokémon has.');
+  }
+
   setMoves(mon: ParsedPokemon, moves: readonly number[]): void {
     const ids = moves.filter((id) => id > 0);
     if (ids.length === 0) throw new SaveEditError('A Pokémon needs at least one move.');

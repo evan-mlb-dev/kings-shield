@@ -37,6 +37,8 @@ export interface ParsedPokemon {
   ivs: Stats;
   isEgg: boolean;
   abilitySlot: number;
+  /** Renegade Platinum: the ability itself, which the save holds apart from its slot */
+  abilityId?: number;
   /** Has the species' hidden ability (when it has one) */
   hiddenAbility?: boolean;
   /** Set when the run randomizes abilities: the species slots are remapped */

@@ -47,10 +47,14 @@
       }
     </ul>
     <p class="hint">
-      Learnable at level {{ level() }}: level-up moves reached, TMs in the bag, and the move tutors
-      reached (from the level cap).
+      @if (unrestricted()) {
+        Unrestricted: every move of the game, even those this Pokémon never learns (“Not legal”).
+      } @else {
+        Learnable at level {{ level() }}: level-up moves reached, TMs in the bag, and the move
+        tutors reached (from the level cap).
+      }
     </p>
-    @if (!tmsKnown()) {
+    @if (!tmsKnown() && !unrestricted()) {
       <p class="hint warning">The TM case could not be read: TMs stay greyed.</p>
     }
   </div>
@@ -58,7 +62,8 @@
   <div class="column">
     <div class="column-head">
       <h3 class="column-title accent-title">
-        Can learn <span class="count">{{ visible().length }}</span>
+        {{ unrestricted() ? 'Any move' : 'Can learn' }}
+        <span class="count">{{ visible().length }}</span>
       </h3>
       <input
         class="move-search"
@@ -78,7 +83,7 @@
       cdkDropListSortingDisabled
       (cdkDropListDropped)="dropOnLearnables($event)"
     >
-      @for (learnable of visible(); track learnable.move.id) {
+      @for (learnable of shown(); track learnable.move.id) {
         <app-move-row
           [move]="learnable.move"
           [mon]="mon()"
@@ -111,6 +116,13 @@
       } @empty {
         <li class="hint">
           {{ learnables().length ? 'No move matches these filters.' : 'No learnset data.' }}
+        </li>
+      }
+      @if (shown().length < visible().length) {
+        <li>
+          <button type="button" class="show-more" (click)="showMore()">
+            Show more ({{ visible().length - shown().length }} left)
+          </button>
         </li>
       }
     </ul>

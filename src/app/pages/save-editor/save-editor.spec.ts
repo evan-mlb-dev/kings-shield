@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { PokemonDb } from '../../models/pokemon/pokemon-db';
-import type { ParsedPokemon } from '../../services/save-file-parser';
+import type { GameId, ParsedPokemon } from '../../services/save-file-parser';
 import { SaveFileParser } from '../../services/save-file-parser';
 import { buildChoices } from '../../shared/builds';
 import { GameStateService, pokemonKey } from '../../states/game-state';
@@ -12,6 +12,8 @@ import { SaveBytesState } from '../../states/save-bytes';
 import { SaveEditorSession } from '../../states/save-editor-session';
 import { SaveEditorPage } from './save-editor';
 
+const PLATINUM = 'test-data/Renegade platinum random.sav';
+const RADICAL_RED = 'test-data/radical-red.sav';
 const SAVE_PATH = resolve(process.cwd(), 'test-data/elite-redux.sav');
 
 describe.skipIf(!existsSync(SAVE_PATH))('Save Editor, recommended builds (real save)', () => {
@@ -161,4 +163,106 @@ describe.skipIf(!existsSync(SAVE_PATH))('Save Editor, recommended builds (real s
       ['Mega Z: Sweeper', 'Charizardite Z'],
     ]);
   });
+});
+
+describe('Save Editor, unrestricted mode', () => {
+  let page: any;
+  let db: PokemonDb;
+  let session: SaveEditorSession;
+  let fixture: ComponentFixture<SaveEditorPage>;
+
+  async function open(path: string, game: GameId): Promise<void> {
+    localStorage.clear();
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    db = TestBed.inject(PokemonDb);
+    await db.useGame(game);
+    const bytes = new Uint8Array(readFileSync(resolve(process.cwd(), path)));
+    const gameState = TestBed.inject(GameStateService);
+    gameState.setSaveName('game.sav');
+    gameState.setPkmnData(TestBed.inject(SaveFileParser).parseSaveFile(bytes.slice().buffer)!);
+    TestBed.inject(SaveBytesState).set(bytes);
+    session = TestBed.inject(SaveEditorSession);
+    fixture = TestBed.createComponent(SaveEditorPage);
+    page = fixture.componentInstance;
+    await fixture.whenStable();
+    page.selectedKey.set(pokemonKey(session.save()!.team[0]));
+    await fixture.whenStable();
+  }
+  afterEach(async () => {
+    localStorage.clear();
+    await db.useGame('radical-red');
+  });
+
+  it('offers every move, writes it and keeps it once off', async () => {
+    await open('public/DEMO-REDUX.sav', 'elite-redux');
+    const before = page.learnables().length;
+    const illegal = [...db.moves.values()].find(
+      (m) => m.id > 1 && m.name !== 'Struggle' && !page.learnables().some((l: any) => l.move === m),
+    )!;
+    expect(page.allowedMoves().has(illegal.id)).toBe(false);
+    page.toggleUnrestricted();
+    await fixture.whenStable();
+    expect(page.learnables().length).toBeGreaterThan(1000);
+    expect(page.learnables().length).toBeGreaterThan(before);
+    expect(page.learnables().every((l: any) => l.available)).toBe(true);
+    const names = page.learnables().map((l: any) => l.move.name);
+    expect(new Set(names).size).toBe(names.length);
+    expect(names).not.toContain('Struggle');
+
+    page.moveSlots.set([illegal.id, 0, 0, 0]);
+    await fixture.whenStable();
+    page.toggleUnrestricted();
+    await fixture.whenStable();
+    expect(page.learnables()).toHaveLength(before);
+    expect(page.allowedMoves().has(illegal.id)).toBe(true);
+    expect(session.save()!.team[0].moves.filter((id) => id > 0)).toEqual([illegal.id]);
+  });
+
+  it('shows the long list in parts', async () => {
+    await open('public/DEMO-REDUX.sav', 'elite-redux');
+    page.tab.set('moves');
+    page.toggleUnrestricted();
+    await fixture.whenStable();
+    const rows = () => fixture.nativeElement.querySelectorAll('.learnables app-move-row').length;
+    expect(rows()).toBe(350);
+    fixture.nativeElement.querySelector('.show-more').click();
+    await fixture.whenStable();
+    expect(rows()).toBe(700);
+  });
+
+  it.skipIf(!existsSync(resolve(process.cwd(), PLATINUM)))(
+    'gives any ability where the save holds it',
+    async () => {
+      await open(PLATINUM, 'renegade-platinum');
+      const wonderGuard = [...db.abilities.values()].find((a) => a.name === 'Wonder Guard')!;
+      const own = page.pickedAbility();
+      page.chooseAbility(wonderGuard.id);
+      expect(page.pickedAbility()).toBe(own);
+      page.toggleUnrestricted();
+      await fixture.whenStable();
+      expect(page.abilityOptions()).toHaveLength(db.abilities.size);
+      page.chooseAbility(wonderGuard.id);
+      await fixture.whenStable();
+      expect(page.selected().mon.ability.name).toBe('Wonder Guard');
+      expect(session.changes()[0].ability).toBe('Wonder Guard');
+      page.toggleUnrestricted();
+      await fixture.whenStable();
+      expect(page.pickedAbility()).toBe(wonderGuard.id);
+    },
+  );
+
+  it.skipIf(!existsSync(resolve(process.cwd(), RADICAL_RED)))(
+    'leaves out Z-Moves and Max Moves, and frees the abilities of the species',
+    async () => {
+      await open(RADICAL_RED, 'radical-red');
+      page.toggleUnrestricted();
+      await fixture.whenStable();
+      const names = page.learnables().map((l: any) => l.move.name);
+      expect(names).toContain('Malignant Chain');
+      expect(names.filter((n: string) => /^(Z-Move|Placeholder|Strike$|Guard$)/.test(n))).toEqual(
+        [],
+      );
+      expect(page.abilityOptions().every((o: any) => o.allowed)).toBe(true);
+    },
+  );
 });

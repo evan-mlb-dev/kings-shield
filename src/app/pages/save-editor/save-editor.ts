@@ -41,7 +41,12 @@ import { bestItems } from '../../shared/best-items';
 import { buildChoices, formName } from '../../shared/builds';
 import { averageDefense } from '../../shared/average-defense';
 import { Evolution, evolutionsOf } from '../../shared/evolutions';
-import { LearnableMove, learnableMoves, progressStage } from '../../shared/learnset';
+import {
+  LearnableMove,
+  learnableMoves,
+  progressStage,
+  unrestrictedMoves,
+} from '../../shared/learnset';
 import { moveInsight } from '../../shared/move-insight';
 import { PokemonSprite } from '../../shared/icons/pokemon-sprite';
 import { TypeIcon } from '../../shared/icons/type-icon';
@@ -57,6 +62,7 @@ import {
   type PokemonEdit,
   SaveEditorSession,
 } from '../../states/save-editor-session';
+import { UnrestrictedState } from '../../states/unrestricted';
 import { PcFiltersState } from '../../states/pc-filters';
 import { SaveBytesState } from '../../states/save-bytes';
 import { SidePanelState } from '../../states/side-panel';
@@ -150,6 +156,27 @@ export class SaveEditorPage {
   protected readonly idIsSeed = computed(
     () => !['elite-redux', 'renegade-platinum'].includes(this.db.game()),
   );
+
+  protected readonly unrestricted = inject(UnrestrictedState).on;
+  /** The save holds the ability itself, not only which one of its species */
+  private readonly holdsAnyAbility = computed(() => this.db.game() === 'renegade-platinum');
+  protected readonly unrestrictedHint = computed(
+    () =>
+      'Any move of the game, even those a Pokémon never learns. ' +
+      (this.holdsAnyAbility()
+        ? 'Any ability too, until it evolves.'
+        : 'Abilities stay those of its species: the save only holds which one it has.'),
+  );
+
+  protected toggleUnrestricted(): void {
+    this.unrestricted.update((on) => !on);
+    this.message.set({
+      kind: 'ok',
+      text: this.unrestricted()
+        ? `Unrestricted mode on. ${this.unrestrictedHint()}`
+        : 'Unrestricted mode off. The moves and abilities already given stay.',
+    });
+  }
 
   protected readonly search = signal('');
 
@@ -568,11 +595,37 @@ export class SaveEditorPage {
     return parsed.abilitySlot === 1 && ids[2] ? 1 : 0;
   });
   protected readonly ability = linkedSignal<AbilityChoice>(() => this.currentAbility());
+  /** Renegade Platinum: the ability itself */
+  private readonly abilityId = linkedSignal(() => this.selected()?.parsed.abilityId);
+  /** What the list of abilities shows as chosen */
+  protected readonly pickedAbility = computed(() =>
+    this.holdsAnyAbility() ? (this.abilityId() ?? 0) : this.ability(),
+  );
 
   protected readonly abilityOptions = computed(() => {
     const entry = this.selected();
     if (!entry) return [];
     const speciesId = this.evolveTo() ?? entry.parsed.speciesId;
+    const unrestricted = this.unrestricted();
+    if (this.holdsAnyAbility() && this.abilityId() !== undefined) {
+      const own = (this.db.species.get(speciesId)?.abilityIds ?? []).filter((id) => id);
+      const mine = new Set([...own, this.abilityId()!]);
+      return [...this.db.abilities.values()]
+        .filter((ability) => unrestricted || mine.has(ability.id))
+        .sort(
+          (a, b) => Number(mine.has(b.id)) - Number(mine.has(a.id)) || a.name.localeCompare(b.name),
+        )
+        .map((ability) => {
+          const allowed = unrestricted || ability.id === this.abilityId();
+          return {
+            choice: ability.id,
+            name: ability.name,
+            description: ability.description,
+            allowed,
+            missing: allowed ? [] : ['an item this game does not have'],
+          };
+        });
+    }
     const ids = randomizedAbilityIds(
       this.db.species.get(speciesId)?.abilityIds ?? [],
       speciesId,
@@ -600,7 +653,7 @@ export class SaveEditorPage {
           choice,
           name: (ability?.name ?? `#${ids[i]}`) + (i === 0 ? ' (hidden)' : ''),
           description: ability?.description ?? '',
-          allowed: choice === current || missing.length === 0,
+          allowed: unrestricted || choice === current || missing.length === 0,
           missing,
         };
       });
@@ -703,6 +756,7 @@ export class SaveEditorPage {
         level: this.level(),
         heldItem: this.heldItem(),
         nature: this.nature(),
+        abilityId: this.abilityId(),
         ...this.countedStats(parsed),
         // Same numbering as currentAbility
         ...(ability === this.currentAbility()
@@ -755,11 +809,13 @@ export class SaveEditorPage {
       return;
     }
     const option = this.abilityOptions().find((o) => o.choice === value);
-    if (option?.allowed) this.ability.set(option.choice);
+    if (!option?.allowed) return;
+    if (this.holdsAnyAbility()) this.abilityId.set(value);
+    else this.ability.set(value as AbilityChoice);
   }
 
   protected readonly abilityDescription = computed(
-    () => this.abilityOptions().find((o) => o.choice === this.ability())?.description ?? '',
+    () => this.abilityOptions().find((o) => o.choice === this.pickedAbility())?.description ?? '',
   );
 
   /** Species to evolve into (null: no evolution) */
@@ -1168,7 +1224,7 @@ export class SaveEditorPage {
     const entry = this.selected();
     if (!entry) return [];
     const species = this.evolveTo() ?? entry.parsed.speciesId;
-    const moves = learnableMoves(
+    const learnset = learnableMoves(
       species,
       this.level(),
       this.session.ownedTms(),
@@ -1176,6 +1232,9 @@ export class SaveEditorPage {
       this.stage(),
       entry.parsed.randomMoves,
     );
+    const moves = this.unrestricted()
+      ? unrestrictedMoves(learnset, this.db, this.db.game())
+      : learnset;
     // Sorted again: some powers depend on the Pokémon
     const user = this.moveUser();
     const power = (l: LearnableMove) =>
@@ -1213,6 +1272,7 @@ export class SaveEditorPage {
       shinyTier:
         this.isEliteRedux() && this.shinyTier() !== mon.shinyTier ? this.shinyTier() : undefined,
       ability: this.ability() !== this.currentAbility() ? this.ability() : undefined,
+      abilityId: this.abilityId() !== entry.parsed.abilityId ? this.abilityId() : undefined,
       item: this.heldItem() !== entry.parsed.heldItem ? this.heldItem() : undefined,
       ball: this.ball() !== null && this.ball() !== entry.parsed.ball ? this.ball()! : undefined,
       moves: movesChanged ? moves.filter((id) => id > 0) : undefined,
@@ -1281,6 +1341,7 @@ export class SaveEditorPage {
     this.shiny.set(entry.mon.isShiny);
     this.shinyTier.set(entry.mon.shinyTier);
     this.ability.set(this.currentAbility());
+    this.abilityId.set(entry.parsed.abilityId);
     this.heldItem.set(entry.parsed.heldItem);
     this.ball.set(entry.parsed.ball ?? null);
     this.slotLayouts.update((layouts) => {

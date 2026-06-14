@@ -48,6 +48,8 @@ export interface PokemonEdit {
   color?: { name: string; personality: number };
   /** 0 = ability 1, 1 = ability 2, 2 = hidden */
   ability?: AbilityChoice;
+  /** Renegade Platinum: any ability */
+  abilityId?: number;
   /** Held item ID (0: none) */
   item?: number;
   /** Ball it was caught in */
@@ -329,6 +331,10 @@ export class SaveEditorSession {
           const id = ids[edit.ability === 2 ? 0 : 1 + edit.ability];
           fields.ability = this.db.abilities.get(id)?.name ?? `#${id}`;
         }
+      }
+      if (edit.abilityId !== undefined && edit.abilityId !== current.abilityId) {
+        current = editor.setAnyAbility(current, edit.abilityId);
+        fields.ability = this.db.abilities.get(edit.abilityId)?.name ?? `#${edit.abilityId}`;
       }
       if (edit.ball !== undefined && edit.ball !== current.ball) {
         current = editor.setBall(current, edit.ball);

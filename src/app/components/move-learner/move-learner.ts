@@ -1,5 +1,5 @@
 import { CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
-import { Component, computed, inject, input, model, output } from '@angular/core';
+import { Component, computed, inject, input, linkedSignal, model, output } from '@angular/core';
 import { PokemonDb } from '../../models/pokemon/pokemon-db';
 import type { Move, MoveKind, Pokemon } from '../../services/pokemon.models';
 import { LearnableMove } from '../../shared/learnset';
@@ -10,6 +10,8 @@ import { MoveRow } from '../move-row/move-row';
 
 /** What is dragged: a learnable move, or a move slot */
 type MoveDrag = { kind: 'learnable'; moveId: number } | { kind: 'slot'; slot: number };
+
+const PAGE = 350;
 
 /** "U-turn" -> "uturn" */
 const plain = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -39,6 +41,8 @@ export class MoveLearner {
   readonly hovered = output<Move | null>();
   /** The TM case could be read */
   readonly tmsKnown = input(true);
+  /** Every move of the game is offered */
+  readonly unrestricted = input(false);
 
   protected readonly slotMoves = computed(() =>
     this.slots().map((id) => (id ? (this.db.moves.get(id) ?? null) : null)),
@@ -59,6 +63,17 @@ export class MoveLearner {
         plain(l.move.name).includes(query),
     );
   });
+
+  /** A thousand rows at once would be slow: the rest on demand, longer than any learnset */
+  private readonly limit = linkedSignal({
+    source: () => [this.typeFilter(), this.categoryFilter(), this.search(), this.unrestricted()],
+    computation: () => PAGE,
+  });
+  protected readonly shown = computed(() => this.visible().slice(0, this.limit()));
+
+  protected showMore(): void {
+    this.limit.update((limit) => limit + PAGE);
+  }
 
   private ofKind(move: Move, kind: MoveKind | null): boolean {
     const mon = kind === 'priority' ? this.mon() : null;

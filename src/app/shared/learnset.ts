@@ -1,5 +1,6 @@
 import learnsetsJson from '../data/learnsets.json';
 import type { Move, PokemonLookup } from '../services/pokemon.models';
+import type { GameId } from '../services/save-file-parser';
 import { type MoveRandomizer, randomizeMove, randomizeTutorMove } from './move-randomizer';
 
 interface LearnsetData {
@@ -154,6 +155,32 @@ export function learnableMoves(
       (b.move.power ?? 0) - (a.move.power ?? 0) ||
       a.move.name.localeCompare(b.move.name),
   );
+}
+
+/** Ids from which Radical Red and Unbound only have the moves of Z-Crystals and Dynamax */
+const BATTLE_MOVES_FROM: Partial<Record<GameId, number>> = { 'radical-red': 829, unbound: 767 };
+
+/** Every move of the game, all available: those the species learns, then the others */
+export function unrestrictedMoves(
+  learnset: readonly LearnableMove[],
+  lookup: PokemonLookup,
+  game: GameId,
+): LearnableMove[] {
+  const learned = new Set(learnset.map((l) => l.move.id));
+  const end = BATTLE_MOVES_FROM[game] ?? Infinity;
+  const others = [...lookup.moves.values()].filter(
+    ({ id, name }) => !learned.has(id) && id < end && !/^(Struggle|Placeholder)$|\(N\)$/.test(name),
+  );
+  return [
+    ...learnset.map((l) => ({ ...l, available: true })),
+    ...others.map((move) => ({
+      move,
+      level: null,
+      tm: null,
+      available: true,
+      note: 'Not legal',
+    })),
+  ];
 }
 
 /** One way to learn a move */

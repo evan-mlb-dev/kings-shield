@@ -183,12 +183,25 @@ export class PlatinumEditor extends SaveEditor {
     if (ability === 2 || !abilityIds[1 + ability]) {
       throw new SaveEditError('This species does not have this ability.');
     }
-    if (ability === mon.abilitySlot) return mon;
+    const abilityId = abilityIds[1 + ability];
+    if (ability === mon.abilitySlot) return this.setAnyAbility(mon, abilityId);
     return this.edit(mon, (bytes) => {
       const personality = findPersonality(mon, mon.personality % 25, mon.isShiny, false, ability);
       bytes.setU32(0, personality);
-      bytes.setU8(MON.ability, abilityIds[1 + ability]);
-      return { ...mon, personality, abilitySlot: ability };
+      bytes.setU8(MON.ability, abilityId);
+      return { ...mon, personality, abilitySlot: ability, abilityId };
+    });
+  }
+
+  /** The game keeps it until the Pokémon evolves or changes form */
+  override setAnyAbility(mon: ParsedPokemon, abilityId: number): ParsedPokemon {
+    if (!this.lookup.abilities.has(abilityId)) {
+      throw new SaveEditError(`Unknown ability #${abilityId}.`);
+    }
+    return this.edit(mon, (bytes) => {
+      if (bytes.getU8(MON.ability) === abilityId) return mon;
+      bytes.setU8(MON.ability, abilityId);
+      return { ...mon, abilityId };
     });
   }
 
@@ -205,8 +218,9 @@ export class PlatinumEditor extends SaveEditor {
         bytes.setU8(MON.form, (bytes.getU8(MON.form) & 0x07) | (stored.form << 3));
       }
       const [, first, second] = to.abilityIds;
-      bytes.setU8(MON.ability, (mon.abilitySlot === 1 && second) || first);
-      const edited: ParsedPokemon = { ...mon, speciesId };
+      const abilityId = (mon.abilitySlot === 1 && second) || first;
+      bytes.setU8(MON.ability, abilityId);
+      const edited: ParsedPokemon = { ...mon, speciesId, abilityId };
 
       // Same level under the new experience curve
       const rate = this.rateOf(speciesId);

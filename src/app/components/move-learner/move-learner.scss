@@ -160,6 +160,22 @@ app-move-row.known {
   }
 }
 
+.show-more {
+  width: 100%;
+  padding: 8px;
+  font: inherit;
+  font-size: 0.72rem;
+  color: inherit;
+  cursor: pointer;
+  background: rgb(255 255 255 / 6%);
+  border: 1px solid rgb(255 255 255 / 14%);
+  border-radius: 6px;
+
+  &:hover {
+    border-color: var(--primary-color);
+  }
+}
+
 .hint {
   margin-top: 8px;
   font-size: 0.7rem;

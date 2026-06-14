@@ -69,6 +69,7 @@ function readMon(stored: Uint8Array): ParsedPokemon | null {
     ivs: stats((i) => (ivWord >>> (5 * i)) & 0x1f),
     isEgg: ((ivWord >>> 30) & 1) === 1,
     abilitySlot: personality & 1,
+    abilityId: data[MON.ability],
     hiddenAbility: false,
     isShiny: (trainerId ^ secretId ^ (personality >>> 16) ^ (personality & 0xffff)) < 8,
     metLocation: u16(MON.metLocation),
