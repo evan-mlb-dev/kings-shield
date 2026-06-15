@@ -49,4 +49,9 @@
       <app-type-icon [name]="t" variant="square" />
     </button>
   }
+  @for (filler of fillers(); track filler) {
+    <span class="type-chip filler" aria-hidden="true">
+      <app-type-icon name="Normal" variant="square" />
+    </span>
+  }
 </div>

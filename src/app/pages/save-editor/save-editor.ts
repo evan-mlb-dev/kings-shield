@@ -1210,6 +1210,11 @@ export class SaveEditorPage {
     (this.previewSpecies()?.types ?? this.selected()?.mon.types ?? []).map((t) => t.name),
   );
 
+  /** Types the moves of the game have */
+  protected readonly moveTypeCount = computed(
+    () => new Set([...this.db.moves.values()].map((m) => m.type.name)).size,
+  );
+
   protected readonly learnableTypes = computed(() => {
     const stab = this.stabTypes();
     const rank = (name: string) => (stab.includes(name) ? stab.indexOf(name) : stab.length);

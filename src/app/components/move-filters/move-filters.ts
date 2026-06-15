@@ -71,6 +71,8 @@ export class MoveFilters {
   /** Types to offer (those of the learnset) */
   readonly types = input.required<readonly string[]>();
   readonly stab = input<readonly string[]>([]);
+  /** Number of types to keep room for, so that the height stays the same with fewer of them */
+  readonly reserved = input(0);
   readonly type = model<string | null>(null);
   readonly category = model<MoveKind | null>(null);
 
@@ -79,6 +81,10 @@ export class MoveFilters {
     const count = types.filter((t) => this.stab().includes(t)).length;
     return count > 0 && count < types.length ? types[count - 1] : null;
   });
+
+  protected readonly fillers = computed(() =>
+    Array.from({ length: Math.max(0, this.reserved() - this.types().length) }, (_, i) => i),
+  );
 
   protected readonly categories = CATEGORIES;
   protected readonly effects = EFFECTS;
