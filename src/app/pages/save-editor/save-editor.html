@@ -11,28 +11,6 @@
     <p class="panel notice">{{ reason }}</p>
   } @else {
     <div class="panel toolbar">
-      <div class="pending">
-        @if (session.hasChanges()) {
-          @if (session.changes().length) {
-            <b>{{ session.changes().length }}</b> edited{{ session.partyChanged() ? ', ' : '' }}
-          }
-          @if (session.partyChanged()) {
-            <span title="The Team Building team becomes the party of the downloaded save"
-              >new team</span
-            >
-          }
-          @if (session.playerIdChanged()) {
-            <span [title]="'Your trainer ID changed' + (idIsSeed() ? ' (randomizer seed)' : '')"
-              >· new trainer ID</span
-            >
-          }
-          · not saved
-        } @else if (saveBytes.edited()) {
-          Saved on the site · not downloaded yet
-        } @else {
-          No change yet
-        }
-      </div>
       <app-mass-action-menu
         [actions]="massActions()"
         [disabled]="!session.save()"
@@ -89,7 +67,7 @@
           "
           (click)="applyLevelCap()"
         >
-          Apply level cap ({{ offCap() }})
+          Apply ({{ offCap() }})
         </button>
       </div>
       <button
@@ -105,11 +83,12 @@
       </button>
       <button
         type="button"
-        class="ghost-button"
+        class="ghost-button discard"
+        title="Discard the changes that are not saved yet"
         [disabled]="!session.hasChanges()"
         (click)="discard()"
       >
-        Discard changes
+        Discard
       </button>
       <button
         type="button"
@@ -123,10 +102,11 @@
       <button
         type="button"
         class="primary-button download"
+        title="Download the edited save"
         [disabled]="!session.canDownload()"
         (click)="download()"
       >
-        Download edited save
+        Download
       </button>
     </div>
 

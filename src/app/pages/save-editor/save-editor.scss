@@ -110,13 +110,9 @@ ul {
   align-items: center;
 }
 
-.pending {
-  flex: 1;
-  font-size: 0.8rem;
-
-  b {
-    color: #f0d58c;
-  }
+/* The changes on the left, what to do with them on the right */
+.discard {
+  margin-left: auto;
 }
 
 .level-cap {
@@ -124,7 +120,6 @@ ul {
   gap: 8px;
   align-items: center;
   padding: 4px 6px 4px 12px;
-  margin-right: 8px;
   background: linear-gradient(180deg, rgb(240 213 140 / 16%), rgb(240 213 140 / 8%));
   border: 1px solid rgb(240 213 140 / 40%);
   border-radius: 10px;
@@ -217,6 +212,31 @@ ul {
   }
 }
 
+// Tighter, so that the toolbar stays on one line
+@media (760px < width <= 1260px) {
+  .toolbar {
+    gap: 6px;
+
+    .ghost-button,
+    .cap-button {
+      padding-inline: 8px;
+    }
+
+    .download {
+      padding-inline: 12px;
+    }
+
+    .level-cap {
+      gap: 6px;
+      padding-left: 8px;
+    }
+
+    .trainer-id-input {
+      width: 70px;
+    }
+  }
+}
+
 // one column: a short scrolling list, the form right below
 @media (width <= 760px) {
   .layout .list-panel {
@@ -231,10 +251,6 @@ ul {
     @media (width <= 700px) {
       scroll-margin-top: 84px;
     }
-  }
-
-  .toolbar .pending {
-    flex-basis: 100%;
   }
 
   .toolbar > button {

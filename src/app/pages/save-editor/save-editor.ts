@@ -64,7 +64,6 @@ import {
 } from '../../states/save-editor-session';
 import { UnrestrictedState } from '../../states/unrestricted';
 import { PcFiltersState } from '../../states/pc-filters';
-import { SaveBytesState } from '../../states/save-bytes';
 import { SidePanelState } from '../../states/side-panel';
 
 const SMOGON_DEX = 'https://www.smogon.com/dex/';
@@ -146,7 +145,6 @@ export class SaveEditorPage {
   protected readonly typeColor = typeColor;
   protected readonly session = inject(SaveEditorSession);
   private readonly pcFilters = inject(PcFiltersState);
-  protected readonly saveBytes = inject(SaveBytesState);
   private readonly ballMatcher = inject(BallMatcher);
 
   /** Forms, innates and free ability changes exist in this game only */
