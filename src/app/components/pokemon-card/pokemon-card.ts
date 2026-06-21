@@ -1,5 +1,6 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { Pokemon } from '../../services/pokemon.models';
+import { ArchetypeIcon } from '../../shared/icons/archetype-icon';
 import { ItemIcon } from '../../shared/icons/item-icon';
 import { MoveCategoryIcon } from '../../shared/icons/move-category-icon';
 import { PokemonSprite } from '../../shared/icons/pokemon-sprite';
@@ -12,7 +13,7 @@ import { SidePanelState } from '../../states/side-panel';
 const MAX_MOVES = 4;
 
 @Component({
-  imports: [TypeIcon, ItemIcon, MoveCategoryIcon, PokemonSprite],
+  imports: [ArchetypeIcon, TypeIcon, ItemIcon, MoveCategoryIcon, PokemonSprite],
   selector: 'app-pokemon-card',
   styleUrl: './pokemon-card.scss',
   templateUrl: './pokemon-card.html',

@@ -244,11 +244,12 @@
 }
 
 .details {
+  container: card-details / inline-size;
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 3px 8px;
+  gap: 3px 5px;
   align-items: center;
-  padding: 6px 8px;
+  padding: 6px 5px;
   background: rgb(0 0 0 / 25%);
   border-radius: 8px;
 
@@ -265,9 +266,34 @@
     white-space: nowrap;
   }
 
+  .ability {
+    --archetype-icon-size: 13px;
+
+    display: flex;
+    gap: 3px;
+    align-items: flex-start;
+  }
+
+  app-archetype-icon {
+    margin-top: 1px;
+    border-radius: 4px;
+
+    // Too narrow: the names first
+    @container card-details (width < 120px) {
+      display: none;
+    }
+  }
+
+  .ability-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
   .innates {
     display: flex;
     flex-direction: column;
+    gap: 1px;
     white-space: normal;
 
     .locked {

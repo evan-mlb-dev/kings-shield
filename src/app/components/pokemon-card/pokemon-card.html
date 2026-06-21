@@ -88,20 +88,29 @@
 
     <dl class="details">
       <dt>Ability</dt>
-      <dd [title]="mon.ability?.fullDescription ?? ''">{{ mon.ability?.name ?? '?' }}</dd>
+      <dd class="ability" [title]="mon.ability?.fullDescription ?? ''">
+        @if (mon.ability?.archetype; as archetype) {
+          <app-archetype-icon [archetype]="archetype" />
+        }
+        <span class="ability-name">{{ mon.ability?.name ?? '?' }}</span>
+      </dd>
       @if (mon.innates.length) {
         <dt>Innates</dt>
         <dd class="innates">
           @for (innate of mon.innates; track $index) {
             <span
+              class="ability"
               [class.locked]="!innate.unlocked"
               [title]="
                 (innate.unlocked ? '' : 'Unlocked at level ' + innate.level + ' — ') +
                 innate.ability.fullDescription
               "
-              >{{ innate.ability.name
-              }}{{ innate.unlocked ? '' : ' (Lv ' + innate.level + ')' }}</span
             >
+              @if (innate.ability.archetype; as archetype) {
+                <app-archetype-icon [archetype]="archetype" />
+              }
+              <span class="ability-name">{{ innate.ability.name }}</span>
+            </span>
           }
         </dd>
       }
