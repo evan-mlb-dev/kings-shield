@@ -1,3 +1,5 @@
+@use '../../shared/text';
+
 :host {
   display: block;
   --type-1: #777;
@@ -46,6 +48,15 @@
     border-color: #ffd84d;
     box-shadow: 0 0 10px rgb(255 216 77 / 35%);
   }
+}
+
+// Everything but the name of the Pokémon
+.species,
+.level,
+.details,
+.moves-section,
+.skeleton-label {
+  @include text.readable;
 }
 
 .card-head {

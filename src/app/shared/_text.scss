@@ -1,0 +1,6 @@
+// Texts to read: same spirit as Audiowide (titles, names, buttons), easier on the eyes
+@mixin readable {
+  font-family: 'Exo 2', Audiowide, sans-serif;
+  font-size-adjust: 0.53; // Letters as tall as those of Audiowide
+  font-weight: 500;
+}

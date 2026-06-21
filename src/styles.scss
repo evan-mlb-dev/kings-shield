@@ -1,3 +1,5 @@
+@use 'app/shared/text';
+
 body {
   padding: 0;
   margin: 0;
@@ -34,6 +36,18 @@ img {
   max-width: 100%;
 
   -webkit-user-drag: none;
+}
+
+p,
+.hint,
+.description,
+.part,
+.row-meta,
+.legend-note,
+.order-note,
+.autosave-note,
+.status-message {
+  @include text.readable;
 }
 
 :root {
