@@ -312,6 +312,8 @@
   // The name is cut when it is too long, never the icon
   .item app-item-icon {
     flex-shrink: 0;
+    // The image has empty sides: in line with the texts above
+    margin: 0 -4px 0 -10px;
   }
 
   .item-name {
