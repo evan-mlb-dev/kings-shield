@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { SaveEditorSession } from '../../states/save-editor-session';
+import { UnrestrictedState } from '../../states/unrestricted';
 import { SpeciesAdder } from './species-adder';
 
 describe('SpeciesAdder', () => {
@@ -24,6 +25,17 @@ describe('SpeciesAdder', () => {
     type('xMasterBall!!');
     await fixture.whenStable();
     expect(button()).toBeNull();
+  });
+
+  it('shows its button in the unrestricted mode', async () => {
+    const fixture = TestBed.createComponent(SpeciesAdder);
+    const { on } = TestBed.inject(UnrestrictedState);
+    const button = () => fixture.nativeElement.querySelector('.trigger');
+    for (const shown of [true, false]) {
+      on.set(shown);
+      await fixture.whenStable();
+      expect(!!button()).toBe(shown);
+    }
   });
 
   it('ignores the fields of the form', () => {

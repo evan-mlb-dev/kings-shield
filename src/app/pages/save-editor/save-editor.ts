@@ -160,7 +160,7 @@ export class SaveEditorPage {
   private readonly holdsAnyAbility = computed(() => this.db.game() === 'renegade-platinum');
   protected readonly unrestrictedHint = computed(
     () =>
-      'Any move of the game, even those a Pokémon never learns. ' +
+      'Add any Pokémon, and give any move, even those it never learns. ' +
       (this.holdsAnyAbility()
         ? 'Any ability too, until it evolves.'
         : 'Abilities stay those of its species: the save only holds which one it has.'),

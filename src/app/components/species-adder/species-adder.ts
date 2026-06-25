@@ -13,6 +13,7 @@ import { PokemonDb } from '../../models/pokemon/pokemon-db';
 import { type DexEntry, dexEntries } from '../../shared/dex';
 import { PokemonSprite } from '../../shared/icons/pokemon-sprite';
 import { SaveEditorSession } from '../../states/save-editor-session';
+import { UnrestrictedState } from '../../states/unrestricted';
 
 /** Typed on the page, it shows the button (and hides it again) */
 const CODE = 'masterball!!';
@@ -28,7 +29,7 @@ const plain = (text: string) =>
   selector: 'app-species-adder',
   imports: [ScrollingModule, PokemonSprite],
   template: `
-    @if (session.canAdd()) {
+    @if (shown()) {
       <button
         type="button"
         class="trigger"
@@ -85,6 +86,8 @@ const plain = (text: string) =>
 })
 export class SpeciesAdder {
   protected readonly session = inject(SaveEditorSession);
+  private readonly unrestricted = inject(UnrestrictedState).on;
+  protected readonly shown = computed(() => this.unrestricted() || this.session.canAdd());
   private readonly db = inject(PokemonDb);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly searchInput = viewChild<ElementRef<HTMLInputElement>>('searchInput');
