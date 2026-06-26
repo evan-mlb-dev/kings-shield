@@ -1,12 +1,6 @@
-// Elite Redux in-game randomizer (options picked at the start of a run). No stored seed: each
-// Pokémon gets its own moves from its species and its personality value
-// (RandomizeMoves in src/pokemon.c, https://github.com/uepoch/eliteredux-source).
-// Same for its types, abilities and innates (RandomizeType, RandomizeAbility, RandomizeInnate).
-// Checked against a 2.65 save: the moves, types, abilities and innates the game shows are the ones
-// worked out here.
+// In-game randomizer of Elite Redux.
 
 export interface EliteReduxRandomizer {
-  /** Personality value of the Pokémon */
   personality: number;
   /** 2.65 final: more moves and abilities to draw from */
   final?: boolean;
@@ -18,7 +12,6 @@ const MOVES_COUNT_FINAL = 1044;
 /** Never given: Dark Void, and Airborne Slam (EFFECT_PLACEHOLDER) */
 const NEVER = new Set([464, 931]);
 
-/** ISO_RANDOMIZE1 of the game, on 32 bits */
 const next = (value: number) => (Math.imul(1103515245, value) + 24691) >>> 0;
 
 /** The move the Pokémon learns in place of this one */
@@ -32,7 +25,6 @@ export function randomizeEliteReduxMove(
   let seed = (moveId ^ next(speciesId) ^ personality) >>> 0;
   let move: number;
   do {
-    // RandRangeDeterministic(1, MOVES_COUNT - 1)
     seed = next(seed);
     move = ((seed >>> 16) % (count - 1)) + 1;
   } while (NEVER.has(move));
@@ -68,7 +60,6 @@ function randomizeType(type: number, speciesId: number, personality: number, fir
   let seed = (type ^ next(speciesId) ^ personality ^ (first ? 1 : 0)) >>> 0;
   let random: number;
   do {
-    // RandRangeDeterministic(0, NUMBER_OF_MON_TYPES - 2), with 20 types
     seed = next(seed);
     random = (seed >>> 16) % TYPES.length;
   } while (random === MYSTERY || random === type);
@@ -105,7 +96,6 @@ const BANNED_ABILITIES = new Set([
 
 const BANNED_ABILITIES_FINAL = new Set([...BANNED_ABILITIES, 440]);
 
-/** The ability or innate the Pokémon has in place of this one (RandomizeAbility, RandomizeInnate) */
 export function randomizeEliteReduxAbility(
   abilityId: number,
   speciesId: number,
@@ -117,7 +107,6 @@ export function randomizeEliteReduxAbility(
   let seed = (abilityId ^ next(speciesId) ^ personality) >>> 0;
   let ability: number;
   do {
-    // RandRangeDeterministic(1, ABILITIES_COUNT - 1)
     seed = next(seed);
     ability = ((seed >>> 16) % (count - 1)) + 1;
   } while (banned.has(ability));
