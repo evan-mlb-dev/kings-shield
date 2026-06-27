@@ -9,11 +9,12 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PokemonDb } from '../../models/pokemon/pokemon-db';
-import { type Move, type MoveKind, Pokemon } from '../../services/pokemon.models';
+import { type Ability, type Move, type MoveKind, Pokemon } from '../../services/pokemon.models';
 import { ParsedPokemon, Stats } from '../../services/save-file-parser';
 import {
   type AbilityChoiceOption,
   AbilityPanel,
+  OTHER_ABILITY,
 } from '../../components/ability-panel/ability-panel';
 import { AbilityPicker } from '../../components/ability-picker/ability-picker';
 import { ItemPicker } from '../../components/item-picker/item-picker';
@@ -62,6 +63,7 @@ import {
   type PokemonEdit,
   SaveEditorSession,
 } from '../../states/save-editor-session';
+import { pool } from '../../shared/er-slots';
 import { UnrestrictedState } from '../../states/unrestricted';
 import { PcFiltersState } from '../../states/pc-filters';
 import { SidePanelState } from '../../states/side-panel';
@@ -161,9 +163,11 @@ export class SaveEditorPage {
   protected readonly unrestrictedHint = computed(
     () =>
       'Add any Pokémon, and give any move, even those it never learns. ' +
-      (this.holdsAnyAbility()
-        ? 'Any ability too, until it evolves.'
-        : 'Abilities stay those of its species: the save only holds which one it has.'),
+      (this.isEliteRedux()
+        ? 'Any ability too, next to the innates.'
+        : this.holdsAnyAbility()
+          ? 'Any ability too, until it evolves.'
+          : 'Abilities stay those of its species: the save only holds which one it has.'),
   );
 
   protected toggleUnrestricted(): void {
@@ -544,10 +548,9 @@ export class SaveEditorPage {
     return SHINY_TIERS.flatMap((t, i) => (!t.sprites || own.includes(t.sprites) ? [i] : []));
   });
 
-  /** The colours follow the personality, which also decides what these randomizers give */
   private readonly colorsLocked = computed(() => {
     const parsed = this.selected()?.parsed;
-    return !!parsed?.unknown || isEliteReduxRandom(parsed);
+    return !!parsed?.unknown || isEliteReduxRandom(parsed, this.unrestricted());
   });
 
   protected readonly colors = computed<ColorOption[]>(() => {
@@ -593,8 +596,47 @@ export class SaveEditorPage {
     return parsed.abilitySlot === 1 && ids[2] ? 1 : 0;
   });
   protected readonly ability = linkedSignal<AbilityChoice>(() => this.currentAbility());
-  /** Renegade Platinum: the ability itself */
-  private readonly abilityId = linkedSignal(() => this.selected()?.parsed.abilityId);
+  /** The ability its species has in this slot */
+  private slotAbility(speciesId: number, choice: AbilityChoice): number | undefined {
+    const ids = this.db.species.get(speciesId)?.abilityIds;
+    return ids?.[choice === 2 ? 0 : 1 + choice] || undefined;
+  }
+
+  /** Renegade Platinum: the ability itself. Elite Redux, unrestricted: one that is not in its slot */
+  private readonly storedAbility = computed(() => {
+    const entry = this.selected();
+    if (!entry || !this.isEliteRedux()) return entry?.parsed.abilityId;
+    const id = entry.mon.ability?.id;
+    const own = this.slotAbility(entry.parsed.speciesId, this.currentAbility());
+    return this.unrestricted() && id !== own ? id : undefined;
+  });
+  private readonly abilityId = linkedSignal(() => this.storedAbility());
+
+  /** Elite Redux: every ability the game can give, by name */
+  protected readonly anyAbilities = computed<readonly Ability[]>(() => {
+    this.db.edition();
+    if (!this.isEliteRedux()) return [];
+    const ids = [...this.db.abilities.keys()];
+    return pool(ids, Math.max(...ids))
+      .map((id) => this.db.abilities.get(id)!)
+      .sort((a, b) => a.name.localeCompare(b.name));
+  });
+  protected readonly OTHER_ABILITY = OTHER_ABILITY;
+  protected readonly anyAbility = computed(() => {
+    const id = this.isEliteRedux() ? this.abilityId() : undefined;
+    return id === undefined ? null : (this.db.abilities.get(id) ?? null);
+  });
+
+  protected chooseAnyAbility(ability: Ability): void {
+    const speciesId = this.evolveTo() ?? this.selected()?.parsed.speciesId;
+    if (speciesId === undefined || !this.unrestricted()) return;
+    const own = ([this.ability(), 0, 1, 2] as const).find(
+      (choice) => this.slotAbility(speciesId, choice) === ability.id,
+    );
+    if (own !== undefined) this.chooseAbility(own);
+    else this.abilityId.set(ability.id);
+  }
+
   /** What the list of abilities shows as chosen */
   protected readonly pickedAbility = computed(() =>
     this.holdsAnyAbility() ? (this.abilityId() ?? 0) : this.ability(),
@@ -676,7 +718,7 @@ export class SaveEditorPage {
     const ids = randomizedAbilityIds(
       this.db.species.get(speciesId)?.abilityIds ?? [],
       speciesId,
-      entry.parsed.randomAbilities,
+      this.unrestricted() ? undefined : entry.parsed.randomAbilities,
     );
     const hidden = !!entry.parsed.unknown?.abilities;
     const current = this.ability();
@@ -754,7 +796,11 @@ export class SaveEditorPage {
         level: this.level(),
         heldItem: this.heldItem(),
         nature: this.nature(),
-        abilityId: this.abilityId(),
+        abilityId:
+          this.abilityId() ??
+          (this.isEliteRedux() && this.unrestricted()
+            ? this.slotAbility(speciesId, ability)
+            : undefined),
         ...this.countedStats(parsed),
         // Same numbering as currentAbility
         ...(ability === this.currentAbility()
@@ -768,13 +814,21 @@ export class SaveEditorPage {
     );
   });
 
+  private readonly hasOwnAbility = computed(() => {
+    const entry = this.selected();
+    return (
+      !!entry &&
+      entry.mon.ability?.id === this.slotAbility(entry.parsed.speciesId, this.currentAbility())
+    );
+  });
+
   /** First in the list of items */
   protected readonly bestItems = computed(() => {
     const mon = this.moveUser();
     const bag = this.session.holdableItems();
     const owned = new Set([...(bag?.items ?? []), ...(bag?.berries ?? [])]);
     const parsed = this.selected()?.parsed;
-    const random = !!parsed?.unknown || isEliteReduxRandom(parsed);
+    const random = !!parsed?.unknown || isEliteReduxRandom(parsed, this.hasOwnAbility());
     return mon ? bestItems(mon, this.db, random, owned) : [];
   });
 
@@ -804,6 +858,7 @@ export class SaveEditorPage {
   protected chooseAbility(value: number): void {
     if (this.isEliteRedux()) {
       this.ability.set(value as AbilityChoice);
+      this.abilityId.set(undefined);
       return;
     }
     const option = this.abilityOptions().find((o) => o.choice === value);
@@ -1131,9 +1186,13 @@ export class SaveEditorPage {
     const held = this.canHold(build.item.id);
     if (held) this.heldItem.set(build.item.id);
     // The ability of a Mega needs its stone; a random one is not known
-    if ((!mega || held) && !entry.parsed.unknown?.abilities && !entry.parsed.randomAbilities) {
+    if (
+      (!mega || held) &&
+      !entry.parsed.unknown?.abilities &&
+      (this.unrestricted() || !entry.parsed.randomAbilities)
+    ) {
       const id = this.db.species.get(speciesId)?.abilityIds?.indexOf(build.ability.id) ?? -1;
-      if (id >= 0) this.ability.set((id === 0 ? 2 : id - 1) as AbilityChoice);
+      if (id >= 0) this.chooseAbility(id === 0 ? 2 : id - 1);
     }
     const missing = [
       waiting.length
@@ -1275,7 +1334,11 @@ export class SaveEditorPage {
       shinyTier:
         this.isEliteRedux() && this.shinyTier() !== mon.shinyTier ? this.shinyTier() : undefined,
       ability: this.ability() !== this.currentAbility() ? this.ability() : undefined,
-      abilityId: this.abilityId() !== entry.parsed.abilityId ? this.abilityId() : undefined,
+      abilityId:
+        this.abilityId() !== this.storedAbility()
+          ? (this.abilityId() ??
+            this.slotAbility(this.evolveTo() ?? entry.parsed.speciesId, this.ability()))
+          : undefined,
       item: this.heldItem() !== entry.parsed.heldItem ? this.heldItem() : undefined,
       ball: this.ball() !== null && this.ball() !== entry.parsed.ball ? this.ball()! : undefined,
       moves: movesChanged ? moves.filter((id) => id > 0) : undefined,
@@ -1314,7 +1377,14 @@ export class SaveEditorPage {
     const slots = this.moveSlots();
     try {
       this.keepLayout([entry.key], slots);
+      const extended = this.session.extended();
       this.session.apply(entry.parsed, changes);
+      if (!extended && this.session.extended()) {
+        this.message.set({
+          kind: 'ok',
+          text: 'Any ability is now possible in this save. Your Pokémon keep theirs, but the next ones you catch, and those that evolve in the game, get a random ability until you pick it here.',
+        });
+      }
       const after = this.session.changes().at(-1)?.key;
       if (after) {
         this.keepLayout([after], slots);
@@ -1344,7 +1414,7 @@ export class SaveEditorPage {
     this.shiny.set(entry.mon.isShiny);
     this.shinyTier.set(entry.mon.shinyTier);
     this.ability.set(this.currentAbility());
-    this.abilityId.set(entry.parsed.abilityId);
+    this.abilityId.set(this.storedAbility());
     this.heldItem.set(entry.parsed.heldItem);
     this.ball.set(entry.parsed.ball ?? null);
     this.slotLayouts.update((layouts) => {
@@ -1400,12 +1470,11 @@ function withArticle(name: string): string {
   return `${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${name}`;
 }
 
-/** Elite Redux works these out from the personality: changing it changes them */
-function isEliteReduxRandom(parsed: ParsedPokemon | undefined): boolean {
+function isEliteReduxRandom(parsed: ParsedPokemon | undefined, exceptAbilities = false): boolean {
   const random = [
     parsed?.randomMoves,
     parsed?.randomTypes,
-    parsed?.randomAbilities,
+    exceptAbilities ? undefined : parsed?.randomAbilities,
     parsed?.randomInnates,
   ];
   return random.some((r) => !!r && 'personality' in r);

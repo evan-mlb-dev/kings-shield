@@ -1,6 +1,7 @@
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { PokemonDb } from '../models/pokemon/pokemon-db';
 import { Analytics } from '../services/analytics';
+import { Pokemon } from '../services/pokemon.models';
 import { createSaveEditor } from '../services/elite-redux-editor';
 import { startingMoves } from '../services/elite-redux-starter';
 import {
@@ -29,6 +30,7 @@ import { GameStateService, MAX_TEAM_SIZE, pokemonKey } from './game-state';
 import { MoveRemindersState } from './move-reminders';
 import { SaveBytesState } from './save-bytes';
 import { SoulLinkService } from './soul-link';
+import { UnrestrictedState } from './unrestricted';
 
 /** What can be changed on one Pokémon at once */
 export interface PokemonEdit {
@@ -48,7 +50,7 @@ export interface PokemonEdit {
   color?: { name: string; personality: number };
   /** 0 = ability 1, 1 = ability 2, 2 = hidden */
   ability?: AbilityChoice;
-  /** Renegade Platinum: any ability */
+  /** Any ability (Renegade Platinum, Elite Redux) */
   abilityId?: number;
   /** Held item ID (0: none) */
   item?: number;
@@ -125,11 +127,14 @@ export const ABILITY_ITEMS: Readonly<
   'renegade-platinum': { pill: null, patch: null },
 };
 
+const place = (p: ParsedPokemon) => [p.location, p.box, p.slot].join();
+
 @Injectable({
   providedIn: 'root',
 })
 export class SaveEditorSession {
   private readonly db = inject(PokemonDb);
+  private readonly unrestricted = inject(UnrestrictedState);
   private readonly parser = inject(SaveFileParser);
   private readonly saveBytes = inject(SaveBytesState);
   private readonly gameState = inject(GameStateService);
@@ -234,6 +239,9 @@ export class SaveEditorSession {
     );
   });
 
+  /** Elite Redux: any ability can be given since an edit */
+  readonly extended = signal(false);
+
   readonly hasChanges = computed(
     () => this._changes().length > 0 || this.partyChanged() || this.playerIdChanged(),
   );
@@ -251,6 +259,7 @@ export class SaveEditorSession {
     this.renamed = new Map();
     this.joining.set([]);
     this._changes.set([]);
+    this.extended.set(false);
     this.save.set(null);
     this.training.set(null);
     const bytes = this.saveBytes.bytes();
@@ -284,6 +293,9 @@ export class SaveEditorSession {
     const backup = editor.writer.bytes.slice();
     const oldKey = pokemonKey(mon);
     const fields: ChangedFields = {};
+    /** Keys of the other Pokémon this changes */
+    const renames = new Map<string, string>();
+    const wasOpen = editor.mode(1);
     try {
       let current = mon;
       if (edit.species !== undefined && edit.species !== mon.speciesId) {
@@ -332,10 +344,6 @@ export class SaveEditorSession {
           fields.ability = this.db.abilities.get(id)?.name ?? `#${id}`;
         }
       }
-      if (edit.abilityId !== undefined && edit.abilityId !== current.abilityId) {
-        current = editor.setAnyAbility(current, edit.abilityId);
-        fields.ability = this.db.abilities.get(edit.abilityId)?.name ?? `#${edit.abilityId}`;
-      }
       if (edit.ball !== undefined && edit.ball !== current.ball) {
         current = editor.setBall(current, edit.ball);
         fields.ball = ballName(edit.ball);
@@ -343,6 +351,15 @@ export class SaveEditorSession {
       if (edit.item !== undefined && edit.item !== current.heldItem) {
         current = editor.setHeldItem(current, edit.item);
         fields.item = edit.item ? (this.db.items.get(edit.item)?.name ?? `#${edit.item}`) : 'None';
+      }
+      // After the species, the colours and the item
+      const abilityId = this.wantedAbility(mon, current, edit);
+      if (abilityId !== undefined && abilityId !== this.abilityOf(current)) {
+        if (this.isEliteRedux() && !editor.mode(1)) current = this.extend(current, renames);
+        fields.ability = this.db.abilities.get(abilityId)?.name ?? `#${abilityId}`;
+      }
+      if (abilityId !== undefined) {
+        current = this.again(editor.setAnyAbility(current, abilityId));
       }
       if (edit.ivs || edit.evs) {
         const { ivs, evs } = current;
@@ -366,6 +383,8 @@ export class SaveEditorSession {
       if (Object.keys(fields).length === 0) return;
 
       const newKey = pokemonKey(current);
+      for (const [from, to] of renames) this.follow(from, to);
+      if (!wasOpen && editor.mode(1)) this.extended.set(true);
       if (newKey !== oldKey) this.rename(oldKey, newKey);
       this.recordChange(oldKey, newKey, current, fields);
       this.reparse();
@@ -373,6 +392,79 @@ export class SaveEditorSession {
       editor.writer.bytes.set(backup);
       throw error;
     }
+  }
+
+  private isEliteRedux(): boolean {
+    return this.db.game() === 'elite-redux';
+  }
+
+  /** The ability it has in the game */
+  private abilityOf(mon: ParsedPokemon): number | undefined {
+    return Pokemon.fromParsed(mon, this.db).ability?.id;
+  }
+
+  /** The ability its species has in its slot */
+  private slotAbilityOf(mon: ParsedPokemon): number | undefined {
+    const ids = this.db.species.get(mon.speciesId)?.abilityIds ?? [];
+    return (mon.hiddenAbility && ids[0]) || ids[1 + mon.abilitySlot] || ids[1] || undefined;
+  }
+
+  /** The ability to write; undefined: nothing to write */
+  private wantedAbility(
+    before: ParsedPokemon,
+    after: ParsedPokemon,
+    edit: PokemonEdit,
+  ): number | undefined {
+    if (!this.isEliteRedux()) {
+      return edit.abilityId === before.abilityId ? undefined : edit.abilityId;
+    }
+    const own = this.slotAbilityOf(after);
+    if (!this.editor!.mode(1)) return edit.abilityId === own ? undefined : edit.abilityId;
+    if (!this.unrestricted.on()) return undefined;
+    if (edit.abilityId !== undefined) return edit.abilityId;
+    if (this.editor!.mode(2)) return undefined;
+    const current = this.abilityOf(before);
+    return edit.ability !== undefined || current === this.slotAbilityOf(before) ? own : current;
+  }
+
+  private extend(mon: ParsedPokemon, renames: Map<string, string>): ParsedPokemon {
+    const editor = this.editor!;
+    const save = this.save()!;
+    if (editor.mode(2)) {
+      throw new SaveEditError('Not available in a run with random innates, types or moves.');
+    }
+    const others = [...save.team, ...save.pc].filter((p) => place(p) !== place(mon));
+    editor.extend();
+    const open = this.byPlace();
+    for (const other of others) {
+      const ability = this.abilityOf(other);
+      if (ability) editor.setAnyAbility(open.get(place(other))!, ability);
+    }
+    const now = this.byPlace();
+    for (const other of others) {
+      const key = pokemonKey(now.get(place(other))!);
+      if (key !== pokemonKey(other)) renames.set(pokemonKey(other), key);
+    }
+    return now.get(place(mon))!;
+  }
+
+  /** The working copy as it is now */
+  private byPlace(): Map<string, ParsedPokemon> {
+    const save = this.parse(this.editor!.writer.toBytes());
+    return new Map([...(save?.team ?? []), ...(save?.pc ?? [])].map((p) => [place(p), p]));
+  }
+
+  /** Elite Redux: the Pokémon read again after an edit */
+  private again(mon: ParsedPokemon): ParsedPokemon {
+    return this.isEliteRedux() ? (this.byPlace().get(place(mon)) ?? mon) : mon;
+  }
+
+  /** A Pokémon changed along with another: same pending changes, new key */
+  private follow(oldKey: string, newKey: string): void {
+    this.rename(oldKey, newKey);
+    this._changes.update((changes) =>
+      changes.map((c) => (c.key === oldKey ? { ...c, key: newKey } : c)),
+    );
   }
 
   /**
@@ -411,6 +503,10 @@ export class SaveEditorSession {
       mon = editor.setBall(mon, BALLS.indexOf('Master Ball'));
       mon = editor.setFriendship(mon, NEW_FRIENDSHIP);
       mon = editor.setSpread(mon, { ...BEST_IVS }, { ...NO_EVS });
+      const ability = this.slotAbilityOf(mon);
+      if (editor.mode(1) && this.unrestricted.on() && ability) {
+        mon = this.again(editor.setAnyAbility(mon, ability));
+      }
       editor.setLevel(mon, level);
       const moves = startingMoves(speciesId, level, this.db, mon.randomMoves);
       const kept = moves.filter((id) => editor.canStore(id));
@@ -621,8 +717,28 @@ export class SaveEditorSession {
     this.joining.update((keys) => keys.filter((k) => k !== originalKey));
     this.reminders.set(key, []);
     this._changes.update((changes) => changes.filter((c) => c.key !== key));
+    if (this.extended()) {
+      if (!this._changes().length) {
+        this.restart();
+        return originalKey;
+      }
+      this.reparse();
+      return this.keepAbility(originalKey, this.parse(original));
+    }
     this.reparse();
     return originalKey;
+  }
+
+  private keepAbility(key: string, opened: ParsedSave | null): string {
+    const all = (save: ParsedSave | null) => [...(save?.team ?? []), ...(save?.pc ?? [])];
+    const before = all(opened).find((p) => pokemonKey(p) === key);
+    const now = all(this.save()).find((p) => pokemonKey(p) === key);
+    const ability = before && this.abilityOf(before);
+    if (!now || !ability) return key;
+    const newKey = pokemonKey(this.again(this.editor!.setAnyAbility(now, ability)));
+    if (newKey !== key) this.rename(key, newKey);
+    this.reparse();
+    return newKey;
   }
 
   /** Something to download: pending changes, or a save made here not downloaded yet */

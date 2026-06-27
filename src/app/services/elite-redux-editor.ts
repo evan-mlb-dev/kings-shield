@@ -35,6 +35,7 @@ import {
   SPREAD_ORDER,
   writableName,
 } from './save-editor';
+import { mode, prepare, seat } from '../shared/er-slots';
 import { tintOf } from '../shared/individual-colors';
 import type { ParsedPokemon, ParsedSave, Stats } from './save-file-parser';
 import type { SaveFileWriter } from './save-file-writer';
@@ -227,6 +228,39 @@ export class EliteReduxEditor extends SaveEditor {
     if (get(bytes, ABILITY) === ability) return mon;
     set(bytes, ABILITY, ability);
     return { ...mon, abilitySlot: ability === 1 ? 1 : 0, hiddenAbility: ability === 2 };
+  }
+
+  override mode(bit: number): boolean {
+    return (mode(this.writer.view, this.writer.sectionOffset(0)) & bit) !== 0;
+  }
+
+  override extend(): void {
+    prepare(this.writer.view, this.writer.sectionOffset(0));
+  }
+
+  /** To be read again from the save afterwards */
+  override setAnyAbility(mon: ParsedPokemon, abilityId: number): ParsedPokemon {
+    const mega = this.megaOf(mon);
+    const forms = (mega ? [mon.speciesId, mega] : [mon.speciesId]).map((id) => [
+      id,
+      ...(this.lookup.species.get(id)?.abilityIds ?? []),
+    ]);
+    this.check(abilityId, seat(this.locate(mon), forms, abilityId, this.lastAbility));
+    return mon;
+  }
+
+  private get lastAbility(): number {
+    return Math.max(...this.lookup.abilities.keys());
+  }
+
+  private megaOf(mon: ParsedPokemon): number | undefined {
+    return this.lookup.megas?.get(mon.speciesId)?.get(mon.heldItem);
+  }
+
+  private check(abilityId: number, done: boolean): void {
+    if (done) return;
+    const name = this.lookup.abilities.get(abilityId)?.name ?? `#${abilityId}`;
+    throw new SaveEditError(`The game cannot give ${name} to this Pokémon.`);
   }
 
   override setSpecies(mon: ParsedPokemon, speciesId: number): ParsedPokemon {

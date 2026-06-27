@@ -391,6 +391,15 @@ export class SaveEditor {
     throw new SaveEditError('This save only holds which ability of its species a Pokémon has.');
   }
 
+  /** Elite Redux: what the save allows */
+  mode(_bit: number): boolean {
+    return false;
+  }
+
+  extend(): void {
+    throw new SaveEditError('This game has no such option.');
+  }
+
   setMoves(mon: ParsedPokemon, moves: readonly number[]): void {
     const ids = moves.filter((id) => id > 0);
     if (ids.length === 0) throw new SaveEditError('A Pokémon needs at least one move.');

@@ -184,6 +184,8 @@ export interface PokemonLookup {
   species: ReadonlyMap<number, SpeciesEntry>;
   /** Elite Redux: species ID -> every form of it, itself included */
   forms?: ReadonlyMap<number, readonly number[]>;
+  /** Elite Redux: species ID -> item -> the Mega it gives */
+  megas?: ReadonlyMap<number, ReadonlyMap<number, number>>;
   moves: ReadonlyMap<number, Move>;
   types?: ReadonlyMap<string, PokemonType>;
   abilities: ReadonlyMap<number, Ability>;

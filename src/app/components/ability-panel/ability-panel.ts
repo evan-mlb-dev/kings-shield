@@ -1,8 +1,9 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, input, output } from '@angular/core';
-import type { Innate } from '../../services/pokemon.models';
+import type { Ability, Innate } from '../../services/pokemon.models';
 import type { AbilityPart } from '../../shared/ability-parts';
 import type { ArchetypeId } from '../../shared/archetypes';
+import { AbilitySearch } from '../ability-search/ability-search';
 import { ArchetypeIcon } from '../../shared/icons/archetype-icon';
 
 export interface AbilityChoiceOption {
@@ -14,10 +15,13 @@ export interface AbilityChoiceOption {
   archetype?: ArchetypeId | null;
 }
 
+/** Choice of the ability that is not one of its own */
+export const OTHER_ABILITY = -1;
+
 /** Elite Redux: one ability out of three, plus the innates that are always active */
 @Component({
   selector: 'app-ability-panel',
-  imports: [NgTemplateOutlet, ArchetypeIcon],
+  imports: [AbilitySearch, ArchetypeIcon, NgTemplateOutlet],
   template: `
     <div class="line">
       <span class="label">
@@ -27,14 +31,21 @@ export interface AbilityChoiceOption {
         }
       </span>
       <div class="list" role="radiogroup" aria-labelledby="abilities-label">
-        @for (option of options(); track option.choice) {
+        @if (unrestricted()) {
+          <app-ability-search
+            [abilities]="abilities()"
+            [value]="other()?.id ?? null"
+            (pick)="otherChange.emit($event)"
+          />
+        }
+        @for (option of shown(); track option.choice) {
           <button
             type="button"
             role="radio"
             class="entry"
             [attr.aria-checked]="option.choice === value()"
             [title]="option.description"
-            (click)="valueChange.emit(option.choice)"
+            (click)="choose(option.choice)"
           >
             <b>
               @if (option.archetype; as archetype) {
@@ -107,4 +118,18 @@ export class AbilityPanel {
     () => `Those of ${this.mega()?.name}, once it has changed in battle with its item`,
   );
   readonly valueChange = output<number>();
+
+  /** Unrestricted mode: every ability, and the one given out of its own, first in the list */
+  readonly abilities = input<readonly Ability[]>([]);
+  readonly other = input<Ability | null>(null);
+  readonly unrestricted = input(false);
+  readonly otherChange = output<Ability>();
+  protected readonly shown = computed<readonly AbilityChoiceOption[]>(() => {
+    const other = this.other();
+    return other ? [{ ...other, choice: OTHER_ABILITY }, ...this.options()] : this.options();
+  });
+
+  protected choose(choice: number): void {
+    if (choice !== OTHER_ABILITY) this.valueChange.emit(choice);
+  }
 }

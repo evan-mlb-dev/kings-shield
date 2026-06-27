@@ -500,7 +500,11 @@
                   @if (previewMon()) {
                     <app-ability-panel
                       [options]="abilityChoices()"
-                      [value]="ability()"
+                      [value]="anyAbility() ? OTHER_ABILITY : ability()"
+                      [abilities]="anyAbilities()"
+                      [other]="anyAbility()"
+                      [unrestricted]="unrestricted()"
+                      (otherChange)="chooseAnyAbility($event)"
                       [innates]="innates()"
                       [mega]="mega()"
                       [innatesKnown]="!entry.parsed.unknown?.innates"
