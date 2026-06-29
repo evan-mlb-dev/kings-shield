@@ -164,7 +164,9 @@ export class SaveEditorPage {
     () =>
       'Add any Pokémon, and give any move, even those it never learns. ' +
       (this.isEliteRedux()
-        ? 'Any ability too, next to the innates.'
+        ? this.session.save()?.randomizer?.innates
+          ? 'Any ability too, or one innate of your choice.'
+          : 'Any ability too, next to the innates.'
         : this.holdsAnyAbility()
           ? 'Any ability too, until it evolves.'
           : 'Abilities stay those of its species: the save only holds which one it has.'),
@@ -635,6 +637,34 @@ export class SaveEditorPage {
     );
     if (own !== undefined) this.chooseAbility(own);
     else this.abilityId.set(ability.id);
+  }
+
+  protected readonly innatesOpen = computed(() => {
+    const parsed = this.selected()?.parsed;
+    return (
+      !!parsed &&
+      this.unrestricted() &&
+      this.session.canSetInnate(this.mega()?.speciesId ?? parsed.speciesId)
+    );
+  });
+
+  protected chooseInnate(ability: Ability): void {
+    const entry = this.selected();
+    if (!entry || !this.innatesOpen()) return;
+    const { randomAbilities, randomTypes, randomMoves } = entry.parsed;
+    this.applyEdit(entry, { innate: ability.id });
+    const after = this.selected()?.parsed;
+    if (!after || pokemonKey(after) === entry.key) return;
+    const drawn = [
+      'other innates',
+      ...(randomAbilities ? ['ability'] : []),
+      ...(randomTypes ? ['types'] : []),
+      ...(randomMoves ? ['moves to learn'] : []),
+    ];
+    this.message.set({
+      kind: 'ok',
+      text: `${ability.name} is now one of its innates. Drawn again with it: its ${drawn.join(', ')}.`,
+    });
   }
 
   /** What the list of abilities shows as chosen */

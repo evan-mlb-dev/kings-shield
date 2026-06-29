@@ -52,6 +52,8 @@ export interface PokemonEdit {
   ability?: AbilityChoice;
   /** Any ability (Renegade Platinum, Elite Redux) */
   abilityId?: number;
+  /** Elite Redux: ability ID */
+  innate?: number;
   /** Held item ID (0: none) */
   item?: number;
   /** Ball it was caught in */
@@ -80,6 +82,7 @@ export interface PendingChange {
   shinyTier?: number;
   color?: string;
   ability?: string;
+  innate?: string;
   /** Held item name ("None" when taken off) */
   item?: string;
   ball?: string;
@@ -105,6 +108,7 @@ type ChangedFields = Pick<
   | 'shinyTier'
   | 'color'
   | 'ability'
+  | 'innate'
   | 'item'
   | 'ball'
   | 'friendship'
@@ -359,7 +363,17 @@ export class SaveEditorSession {
         fields.ability = this.db.abilities.get(abilityId)?.name ?? `#${abilityId}`;
       }
       if (abilityId !== undefined) {
+        const before = pokemonKey(current);
         current = this.again(editor.setAnyAbility(current, abilityId));
+        if (pokemonKey(current) !== before) fields.innate = undefined;
+      }
+      if (edit.innate !== undefined) {
+        const before = pokemonKey(current);
+        current = this.again(editor.setInnate(current, edit.innate));
+        if (pokemonKey(current) !== before) {
+          fields.innate = this.db.abilities.get(edit.innate)?.name ?? `#${edit.innate}`;
+          if (editor.mode(1)) fields.ability = undefined;
+        }
       }
       if (edit.ivs || edit.evs) {
         const { ivs, evs } = current;
@@ -457,6 +471,10 @@ export class SaveEditorSession {
   /** Elite Redux: the Pokémon read again after an edit */
   private again(mon: ParsedPokemon): ParsedPokemon {
     return this.isEliteRedux() ? (this.byPlace().get(place(mon)) ?? mon) : mon;
+  }
+
+  canSetInnate(speciesId: number): boolean {
+    return !!this.save() && !!this.editor?.canSetInnate(speciesId);
   }
 
   /** A Pokémon changed along with another: same pending changes, new key */

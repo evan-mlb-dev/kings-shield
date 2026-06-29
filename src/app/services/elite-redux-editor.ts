@@ -35,7 +35,7 @@ import {
   SPREAD_ORDER,
   writableName,
 } from './save-editor';
-import { mode, prepare, seat } from '../shared/er-slots';
+import { mode, open, prepare, seat, seatInner } from '../shared/er-slots';
 import { tintOf } from '../shared/individual-colors';
 import type { ParsedPokemon, ParsedSave, Stats } from './save-file-parser';
 import type { SaveFileWriter } from './save-file-writer';
@@ -238,6 +238,10 @@ export class EliteReduxEditor extends SaveEditor {
     prepare(this.writer.view, this.writer.sectionOffset(0));
   }
 
+  override canSetInnate(speciesId: number): boolean {
+    return this.mode(4) && open(this.innatesOf(speciesId), this.lastAbility);
+  }
+
   /** To be read again from the save afterwards */
   override setAnyAbility(mon: ParsedPokemon, abilityId: number): ParsedPokemon {
     const mega = this.megaOf(mon);
@@ -249,12 +253,24 @@ export class EliteReduxEditor extends SaveEditor {
     return mon;
   }
 
+  /** To be read again from the save afterwards */
+  override setInnate(mon: ParsedPokemon, abilityId: number): ParsedPokemon {
+    const form = this.innatesOf(this.megaOf(mon) ?? mon.speciesId);
+    const done = this.mode(4) && seatInner(this.locate(mon), form, abilityId, this.lastAbility);
+    this.check(abilityId, done);
+    return mon;
+  }
+
   private get lastAbility(): number {
     return Math.max(...this.lookup.abilities.keys());
   }
 
   private megaOf(mon: ParsedPokemon): number | undefined {
     return this.lookup.megas?.get(mon.speciesId)?.get(mon.heldItem);
+  }
+
+  private innatesOf(speciesId: number): number[] {
+    return [speciesId, ...(this.lookup.species.get(speciesId)?.innateIds ?? [])];
   }
 
   private check(abilityId: number, done: boolean): void {

@@ -48,7 +48,12 @@ import { PendingChange } from '../../states/save-editor-session';
               ? '★ ' + tiers[change.shinyTier ?? 1].label
               : 'Not shiny'
         }}</span>
-        <span role="cell">{{ change.ability ?? '—' }}</span>
+        <span role="cell"
+          >{{ change.ability ?? (change.innate ? '' : '—') }}
+          @if (change.innate) {
+            <span class="spread">Innate: {{ change.innate }}</span>
+          }
+        </span>
         <span role="cell">{{ change.item ?? '—' }}</span>
         <span role="cell">{{ change.ball ?? '—' }}</span>
         <span role="cell">{{ change.friendship ?? '—' }}</span>

@@ -505,6 +505,8 @@
                       [other]="anyAbility()"
                       [unrestricted]="unrestricted()"
                       (otherChange)="chooseAnyAbility($event)"
+                      [innatesOpen]="innatesOpen()"
+                      (innateChange)="chooseInnate($event)"
                       [innates]="innates()"
                       [mega]="mega()"
                       [innatesKnown]="!entry.parsed.unknown?.innates"

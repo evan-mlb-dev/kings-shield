@@ -61,4 +61,16 @@ describe('AbilityPanel, unrestricted mode', () => {
       'false',
     ]);
   });
+
+  it('searches the innates only when the run allows it', async () => {
+    fixture.componentRef.setInput('unrestricted', true);
+    await fixture.whenStable();
+    expect(all('app-ability-search')).toHaveLength(1);
+    fixture.componentRef.setInput('innatesOpen', true);
+    await fixture.whenStable();
+    expect(all('app-ability-search input').map((e) => e.getAttribute('aria-label'))).toEqual([
+      'Search any ability',
+      'Search any innate',
+    ]);
+  });
 });

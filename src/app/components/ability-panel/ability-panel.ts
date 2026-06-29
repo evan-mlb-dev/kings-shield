@@ -69,6 +69,14 @@ export const OTHER_ABILITY = -1;
         }
       </span>
       <div class="list">
+        @if (innatesOpen()) {
+          <app-ability-search
+            kind="innate"
+            [abilities]="abilities()"
+            [value]="innates()[0]?.ability?.id ?? null"
+            (pick)="innateChange.emit($event)"
+          />
+        }
         @for (innate of innates(); track $index) {
           <div class="entry" [class.locked]="!innate.unlocked" [title]="innate.ability.description">
             <b>
@@ -124,6 +132,8 @@ export class AbilityPanel {
   readonly other = input<Ability | null>(null);
   readonly unrestricted = input(false);
   readonly otherChange = output<Ability>();
+  readonly innatesOpen = input(false);
+  readonly innateChange = output<Ability>();
   protected readonly shown = computed<readonly AbilityChoiceOption[]>(() => {
     const other = this.other();
     return other ? [{ ...other, choice: OTHER_ABILITY }, ...this.options()] : this.options();

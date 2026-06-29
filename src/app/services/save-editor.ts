@@ -396,8 +396,17 @@ export class SaveEditor {
     return false;
   }
 
+  /** Elite Redux: whether one innate can be chosen */
+  canSetInnate(_speciesId: number): boolean {
+    return false;
+  }
+
   extend(): void {
     throw new SaveEditError('This game has no such option.');
+  }
+
+  setInnate(_mon: ParsedPokemon, _abilityId: number): ParsedPokemon {
+    throw new SaveEditError('This game has no innates.');
   }
 
   setMoves(mon: ParsedPokemon, moves: readonly number[]): void {
