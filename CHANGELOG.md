@@ -4,6 +4,38 @@ All notable changes to King's Shield. Versions follow [Semantic Versioning](http
 **major** for breaking changes (old saves or runs no longer read), **minor** for new features,
 **patch** for fixes.
 
+## [1.8.0] - 2026-06-29
+
+### Added
+
+- Save Editor: an Unrestricted mode, off by default. It gives any move to any Pokémon, even those it
+  never learns, and adds any Pokémon of the game to the team or the PC.
+- Unrestricted mode, Elite Redux: almost any ability, with a search by name or effect. Your Pokémon
+  keep theirs, but the next ones you catch, and those that evolve in the game, get a random ability
+  until you pick it on the site. Not available in runs with random innates, types or moves, unless
+  their abilities are random too.
+- Unrestricted mode, Elite Redux: in runs with random innates, one innate of your choice for each
+  Pokémon. Its other innates are drawn again.
+- Unrestricted mode, Renegade Platinum: any ability, until the Pokémon evolves.
+- Elite Redux 2.65 final: its new Pokémon, moves, abilities and builds. The version of the save,
+  2.65.5.2b or 2.65 final, is recognized when it is loaded.
+- Elite Redux: the Save Editor shows the abilities and innates of the Mega once its stone is given.
+- Team cards: the icons of the ability and innates.
+- A Stall filter for the moves that heal, protect or set a screen.
+
+### Changed
+
+- Long texts and team cards use a font that is easier to read.
+- Save Editor: the actions are on one line.
+- The Soul Link draft only offers Pokémon with at least 400 base stats.
+- Team cards: innates that are not active yet are only greyed out, without their level.
+
+### Fixed
+
+- Elite Redux: random abilities no longer show Two-Faced or Versatile, which the game never gives.
+- Save Editor: the moves stay in place whatever the number of types in the filters.
+- Team cards: the item lines up with the other texts.
+
 ## [1.7.0] - 2026-06-03
 
 ### Added
@@ -233,6 +265,7 @@ First public release.
   history and fainted box.
 - Deployment on GitHub Pages.
 
+[1.8.0]: https://github.com/evan-mlb-dev/kings-shield/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/evan-mlb-dev/kings-shield/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/evan-mlb-dev/kings-shield/compare/v1.5.1...v1.6.0
 [1.5.1]: https://github.com/evan-mlb-dev/kings-shield/compare/v1.5.0...v1.5.1

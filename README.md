@@ -19,7 +19,7 @@ Works on desktop and on phones, with nothing to install.
 - **Team builder**: drag & drop between the team and the PC, lock team members, set fainted Pokémon aside.
 - **PC filters**: search, type, "effective vs" a type (with match-up badges), sort by base stats or Smogon tier.
 - **Coverage**: defensive and offensive tables, critical weaknesses, well resisted types and 0–100 team scores.
-- **Save Editor**: change the level, nature, ability, item, moves, EVs, IVs and shininess of your Pokémon, then download the edited save. The moves can be searched and filtered by type, category or effect. Always keep a copy of your original save.
+- **Save Editor**: change the level, nature, ability, item, moves, EVs, IVs and shininess of your Pokémon, then download the edited save. The moves can be searched and filtered by type, category or effect. Always keep a copy of your original save. An optional **Unrestricted** mode gives any move, adds any Pokémon and, in Elite Redux and Renegade Platinum, gives almost any ability.
 - **Dex**: every Pokémon of the game of the loaded save, with its stats, match-ups, forms, evolutions, abilities and moves. Search by name, number, type, ability or move.
 - **Type chart**: interactive 18×18 chart with the strengths and weaknesses of each type.
 - **Soul Link**: connect with another player (peer to peer, room code), see your linked Pokémon (same met location, or linked by hand) and run a turn-based champ select that fills both teams pair by pair.
