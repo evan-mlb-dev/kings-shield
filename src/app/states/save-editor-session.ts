@@ -63,6 +63,12 @@ export interface PokemonEdit {
   moves?: number[];
 }
 
+export interface Compatible {
+  ids: ReadonlySet<number>;
+  /** Name of the ability or innate that stays with them */
+  kept: string;
+}
+
 /** Pending changes of one Pokémon, for the summary */
 export interface PendingChange {
   /** Current key (after a nature / shiny change) */
@@ -299,7 +305,7 @@ export class SaveEditorSession {
     const fields: ChangedFields = {};
     /** Keys of the other Pokémon this changes */
     const renames = new Map<string, string>();
-    const wasOpen = editor.mode(1);
+    const wasOpen = editor.random.abilities;
     try {
       let current = mon;
       if (edit.species !== undefined && edit.species !== mon.speciesId) {
@@ -359,20 +365,30 @@ export class SaveEditorSession {
       // After the species, the colours and the item
       const abilityId = this.wantedAbility(mon, current, edit);
       if (abilityId !== undefined && abilityId !== this.abilityOf(current)) {
-        if (this.isEliteRedux() && !editor.mode(1)) current = this.extend(current, renames);
+        if (this.isEliteRedux() && !editor.random.abilities)
+          current = this.extend(current, renames);
         fields.ability = this.db.abilities.get(abilityId)?.name ?? `#${abilityId}`;
       }
       if (abilityId !== undefined) {
         const before = pokemonKey(current);
-        current = this.again(editor.setAnyAbility(current, abilityId));
-        if (pokemonKey(current) !== before) fields.innate = undefined;
-      }
-      if (edit.innate !== undefined) {
+        const both = this.setBoth(
+          current,
+          abilityId,
+          edit.innate ?? this.innateToKeep(current, oldKey),
+          edit.innate !== undefined,
+        );
+        if (!both) editor.setAnyAbility(current, abilityId);
+        current = this.again(current);
+        if (!both && pokemonKey(current) !== before) fields.innate = undefined;
+        if (both && edit.innate !== undefined) fields.innate = this.nameOf(edit.innate);
+      } else if (edit.innate !== undefined) {
         const before = pokemonKey(current);
-        current = this.again(editor.setInnate(current, edit.innate));
+        const both = this.setBoth(current, this.abilityOf(current), edit.innate);
+        if (!both) editor.setInnate(current, edit.innate);
+        current = this.again(current);
         if (pokemonKey(current) !== before) {
-          fields.innate = this.db.abilities.get(edit.innate)?.name ?? `#${edit.innate}`;
-          if (editor.mode(1)) fields.ability = undefined;
+          fields.innate = this.nameOf(edit.innate);
+          if (!both && editor.random.abilities) fields.ability = undefined;
         }
       }
       if (edit.ivs || edit.evs) {
@@ -398,7 +414,7 @@ export class SaveEditorSession {
 
       const newKey = pokemonKey(current);
       for (const [from, to] of renames) this.follow(from, to);
-      if (!wasOpen && editor.mode(1)) this.extended.set(true);
+      if (!wasOpen && editor.random.abilities) this.extended.set(true);
       if (newKey !== oldKey) this.rename(oldKey, newKey);
       this.recordChange(oldKey, newKey, current, fields);
       this.reparse();
@@ -417,6 +433,34 @@ export class SaveEditorSession {
     return Pokemon.fromParsed(mon, this.db).ability?.id;
   }
 
+  private nameOf(abilityId: number | undefined): string {
+    return this.db.abilities.get(abilityId ?? 0)?.name ?? `#${abilityId}`;
+  }
+
+  /** The innate to keep with a new ability: the one picked before, or else its first */
+  private innateToKeep(mon: ParsedPokemon, key: string): number | undefined {
+    const picked = this._changes().find((c) => c.key === key)?.innate;
+    const speciesId = this.db.megas.get(mon.speciesId)?.get(mon.heldItem) ?? mon.speciesId;
+    const innates = Pokemon.fromParsed({ ...mon, speciesId }, this.db).innates;
+    return (innates.find((i) => i.ability.name === picked) ?? innates[0])?.ability.id;
+  }
+
+  /** Not possible together: false, or an error when both were asked for */
+  private setBoth(
+    mon: ParsedPokemon,
+    abilityId: number | undefined,
+    innateId: number | undefined,
+    asked = false,
+  ): boolean {
+    const editor = this.editor!;
+    if (!editor.random.abilities || !editor.random.innates || !abilityId || !innateId) return false;
+    if (editor.setAbilityAndInnate(mon, abilityId, innateId)) return true;
+    if (!asked) return false;
+    throw new SaveEditError(
+      `The game cannot give both ${this.nameOf(abilityId)} and ${this.nameOf(innateId)} to this Pokémon.`,
+    );
+  }
+
   /** The ability its species has in its slot */
   private slotAbilityOf(mon: ParsedPokemon): number | undefined {
     const ids = this.db.species.get(mon.speciesId)?.abilityIds ?? [];
@@ -433,10 +477,10 @@ export class SaveEditorSession {
       return edit.abilityId === before.abilityId ? undefined : edit.abilityId;
     }
     const own = this.slotAbilityOf(after);
-    if (!this.editor!.mode(1)) return edit.abilityId === own ? undefined : edit.abilityId;
+    if (!this.editor!.random.abilities) return edit.abilityId === own ? undefined : edit.abilityId;
     if (!this.unrestricted.on()) return undefined;
     if (edit.abilityId !== undefined) return edit.abilityId;
-    if (this.editor!.mode(2)) return undefined;
+    if (this.editor!.random.others) return undefined;
     const current = this.abilityOf(before);
     return edit.ability !== undefined || current === this.slotAbilityOf(before) ? own : current;
   }
@@ -444,7 +488,7 @@ export class SaveEditorSession {
   private extend(mon: ParsedPokemon, renames: Map<string, string>): ParsedPokemon {
     const editor = this.editor!;
     const save = this.save()!;
-    if (editor.mode(2)) {
+    if (editor.random.others) {
       throw new SaveEditError('Not available in a run with random innates, types or moves.');
     }
     const others = [...save.team, ...save.pc].filter((p) => place(p) !== place(mon));
@@ -471,6 +515,15 @@ export class SaveEditorSession {
   /** Elite Redux: the Pokémon read again after an edit */
   private again(mon: ParsedPokemon): ParsedPokemon {
     return this.isEliteRedux() ? (this.byPlace().get(place(mon)) ?? mon) : mon;
+  }
+
+  /** Elite Redux: what can be picked without losing the innate, or the ability, it has now */
+  compatible(mon: ParsedPokemon, list: 'ability' | 'innate'): Compatible | null {
+    const { editor } = this;
+    if (!this.save() || !editor?.random.abilities || !editor.random.innates) return null;
+    const kept = list === 'innate' ? this.abilityOf(mon) : this.innateToKeep(mon, pokemonKey(mon));
+    if (!kept) return null;
+    return { ids: new Set(editor.compatible(mon, kept, list)), kept: this.nameOf(kept) };
   }
 
   canSetInnate(speciesId: number): boolean {
@@ -522,7 +575,7 @@ export class SaveEditorSession {
       mon = editor.setFriendship(mon, NEW_FRIENDSHIP);
       mon = editor.setSpread(mon, { ...BEST_IVS }, { ...NO_EVS });
       const ability = this.slotAbilityOf(mon);
-      if (editor.mode(1) && this.unrestricted.on() && ability) {
+      if (editor.random.abilities && this.unrestricted.on() && ability) {
         mon = this.again(editor.setAnyAbility(mon, ability));
       }
       editor.setLevel(mon, level);

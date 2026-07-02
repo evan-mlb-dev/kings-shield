@@ -1,3 +1,4 @@
+import type { RandomRun } from '../shared/elite-redux-personality';
 import { computeStats } from '../shared/battle-stats';
 import type { PokemonLookup } from './pokemon.models';
 import type { ParsedPokemon, ParsedSave, Stats } from './save-file-parser';
@@ -391,9 +392,9 @@ export class SaveEditor {
     throw new SaveEditError('This save only holds which ability of its species a Pokémon has.');
   }
 
-  /** Elite Redux: what the save allows */
-  mode(_bit: number): boolean {
-    return false;
+  /** Elite Redux: what the run has random */
+  get random(): RandomRun {
+    return { abilities: false, innates: false, others: false };
   }
 
   /** Elite Redux: whether one innate can be chosen */
@@ -407,6 +408,16 @@ export class SaveEditor {
 
   setInnate(_mon: ParsedPokemon, _abilityId: number): ParsedPokemon {
     throw new SaveEditError('This game has no innates.');
+  }
+
+  /** Elite Redux: both at once; false: the game has no such combination for this Pokémon */
+  setAbilityAndInnate(_mon: ParsedPokemon, _abilityId: number, _innateId: number): boolean {
+    return false;
+  }
+
+  /** Elite Redux: the innates that go with this ability, or the abilities that go with this innate */
+  compatible(_mon: ParsedPokemon, _kept: number, _list: 'ability' | 'innate'): number[] {
+    return [];
   }
 
   setMoves(mon: ParsedPokemon, moves: readonly number[]): void {

@@ -3,6 +3,7 @@ import { Component, computed, input, output } from '@angular/core';
 import type { Ability, Innate } from '../../services/pokemon.models';
 import type { AbilityPart } from '../../shared/ability-parts';
 import type { ArchetypeId } from '../../shared/archetypes';
+import type { Compatible } from '../../states/save-editor-session';
 import { AbilitySearch } from '../ability-search/ability-search';
 import { ArchetypeIcon } from '../../shared/icons/archetype-icon';
 
@@ -34,6 +35,7 @@ export const OTHER_ABILITY = -1;
         @if (unrestricted()) {
           <app-ability-search
             [abilities]="abilities()"
+            [compatible]="compatibleAbilities()"
             [value]="other()?.id ?? null"
             (pick)="otherChange.emit($event)"
           />
@@ -73,6 +75,7 @@ export const OTHER_ABILITY = -1;
           <app-ability-search
             kind="innate"
             [abilities]="abilities()"
+            [compatible]="compatibleInnates()"
             [value]="innates()[0]?.ability?.id ?? null"
             (pick)="innateChange.emit($event)"
           />
@@ -134,6 +137,9 @@ export class AbilityPanel {
   readonly otherChange = output<Ability>();
   readonly innatesOpen = input(false);
   readonly innateChange = output<Ability>();
+  /** Those that can be given without drawing the other one again; worked out when a list opens */
+  readonly compatibleAbilities = input<() => Compatible | null>(() => null);
+  readonly compatibleInnates = input<() => Compatible | null>(() => null);
   protected readonly shown = computed<readonly AbilityChoiceOption[]>(() => {
     const other = this.other();
     return other ? [{ ...other, choice: OTHER_ABILITY }, ...this.options()] : this.options();

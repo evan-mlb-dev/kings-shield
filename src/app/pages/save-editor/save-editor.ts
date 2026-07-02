@@ -63,7 +63,7 @@ import {
   type PokemonEdit,
   SaveEditorSession,
 } from '../../states/save-editor-session';
-import { pool } from '../../shared/er-slots';
+import { givableAbilities } from '../../shared/elite-redux-personality';
 import { UnrestrictedState } from '../../states/unrestricted';
 import { PcFiltersState } from '../../states/pc-filters';
 import { SidePanelState } from '../../states/side-panel';
@@ -165,7 +165,7 @@ export class SaveEditorPage {
       'Add any Pokémon, and give any move, even those it never learns. ' +
       (this.isEliteRedux()
         ? this.session.save()?.randomizer?.innates
-          ? 'Any ability too, or one innate of your choice.'
+          ? 'Any ability too, and one innate of your choice.'
           : 'Any ability too, next to the innates.'
         : this.holdsAnyAbility()
           ? 'Any ability too, until it evolves.'
@@ -619,7 +619,7 @@ export class SaveEditorPage {
     this.db.edition();
     if (!this.isEliteRedux()) return [];
     const ids = [...this.db.abilities.keys()];
-    return pool(ids, Math.max(...ids))
+    return givableAbilities(ids, Math.max(...ids))
       .map((id) => this.db.abilities.get(id)!)
       .sort((a, b) => a.name.localeCompare(b.name));
   });
@@ -648,22 +648,40 @@ export class SaveEditorPage {
     );
   });
 
+  protected readonly compatibleAbilities = computed(() => {
+    const parsed = this.selected()?.parsed;
+    return parsed && this.innatesOpen() ? this.session.compatible(parsed, 'ability') : null;
+  });
+  protected readonly compatibleInnates = computed(() => {
+    const parsed = this.selected()?.parsed;
+    return parsed && this.innatesOpen() ? this.session.compatible(parsed, 'innate') : null;
+  });
+
   protected chooseInnate(ability: Ability): void {
     const entry = this.selected();
     if (!entry || !this.innatesOpen()) return;
-    const { randomAbilities, randomTypes, randomMoves } = entry.parsed;
     this.applyEdit(entry, { innate: ability.id });
-    const after = this.selected()?.parsed;
-    if (!after || pokemonKey(after) === entry.key) return;
+    this.tellDrawn(entry, `${ability.name} is now one of its innates.`, true);
+  }
+
+  /** Run with random innates: what changed along with the ability or the innate */
+  private tellDrawn(before: Entry, done: string, innatePicked: boolean): void {
+    const after = this.selected();
+    if (!after || after.key === before.key) return;
+    const { randomTypes, randomMoves } = before.parsed;
+    const ability = after.mon.ability;
+    const keptAbility = !innatePicked || (!!ability && ability.id === before.mon.ability?.id);
+    const had = new Set(before.mon.innates.map((i) => i.ability.id));
+    const keptInnate = after.mon.innates.some((i) => had.has(i.ability.id));
     const drawn = [
-      'other innates',
-      ...(randomAbilities ? ['ability'] : []),
+      innatePicked || keptInnate ? 'other innates' : 'innates',
+      ...(before.parsed.randomAbilities && !keptAbility ? ['ability'] : []),
       ...(randomTypes ? ['types'] : []),
       ...(randomMoves ? ['moves to learn'] : []),
     ];
     this.message.set({
       kind: 'ok',
-      text: `${ability.name} is now one of its innates. Drawn again with it: its ${drawn.join(', ')}.`,
+      text: `${done} Drawn again with it: its ${drawn.join(', ')}.`,
     });
   }
 
@@ -1420,7 +1438,13 @@ export class SaveEditorPage {
         this.keepLayout([after], slots);
         this.selectedKey.set(after);
       }
+      if (changes.abilityId !== undefined && entry.parsed.randomInnates) {
+        this.tellDrawn(entry, `Its ability is now ${this.selected()?.mon.ability?.name}.`, false);
+      }
     } catch (error) {
+      // The form goes back to what the save has
+      this.ability.set(this.currentAbility());
+      this.abilityId.set(this.storedAbility());
       this.message.set({ kind: 'error', text: (error as Error).message });
     }
   }

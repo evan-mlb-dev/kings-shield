@@ -11,9 +11,19 @@ import {
   viewChild,
 } from '@angular/core';
 import type { Ability } from '../../services/pokemon.models';
+import type { Compatible } from '../../states/save-editor-session';
 import { ArchetypeIcon } from '../../shared/icons/archetype-icon';
 
 const ROW_HEIGHT = 46;
+
+/** An ability, or the title of a group */
+interface Row {
+  ability?: Ability;
+  /** Among the abilities; -1 for a title */
+  index: number;
+  title?: string;
+  note?: string;
+}
 
 const plain = (text: string) =>
   text
@@ -58,24 +68,35 @@ const plain = (text: string) =>
             [style.height.px]="listHeight()"
           >
             <div
-              *cdkVirtualFor="let ability of visible(); let i = index; trackBy: idOf"
-              class="row"
-              role="option"
-              [id]="'any-ability-' + ability.id"
-              [class.active]="i === active()"
-              [attr.aria-selected]="ability.id === value()"
-              [title]="ability.description"
-              (mouseenter)="active.set(i)"
+              *cdkVirtualFor="let row of rows(); trackBy: idOf"
+              class="line"
+              role="presentation"
               (mousedown)="$event.preventDefault()"
-              (click)="choose(ability)"
             >
-              <span class="icon">
-                @if (ability.archetype; as archetype) {
-                  <app-archetype-icon [archetype]="archetype" />
-                }
-              </span>
-              <b>{{ ability.name }}</b>
-              <span class="description">{{ ability.description }}</span>
+              @if (row.ability; as ability) {
+                <div
+                  class="row"
+                  role="option"
+                  [id]="'any-ability-' + ability.id"
+                  [class.active]="row.index === active()"
+                  [attr.aria-selected]="ability.id === value()"
+                  [title]="ability.description"
+                  (mouseenter)="active.set(row.index)"
+                  (click)="choose(ability)"
+                >
+                  <span class="icon">
+                    @if (ability.archetype; as archetype) {
+                      <app-archetype-icon [archetype]="archetype" />
+                    }
+                  </span>
+                  <b>{{ ability.name }}</b>
+                  <span class="description">{{ ability.description }}</span>
+                </div>
+              } @else {
+                <div class="group">
+                  <b>{{ row.title }}</b> <span>{{ row.note }}</span>
+                </div>
+              }
             </div>
           </cdk-virtual-scroll-viewport>
         } @else {
@@ -98,11 +119,13 @@ export class AbilitySearch {
   /** The one the Pokémon has */
   readonly value = input<number | null>(null);
   readonly pick = output<Ability>();
+  /** Listed first, apart from the others. null: one list */
+  readonly compatible = input<() => Compatible | null>(() => null);
 
   protected readonly open = signal(false);
   protected readonly query = signal('');
   protected readonly rowHeight = ROW_HEIGHT;
-  protected readonly idOf = (_: number, ability: Ability) => ability.id;
+  protected readonly idOf = (_: number, row: Row) => row.ability?.id ?? row.title;
 
   private readonly searchable = computed(() =>
     this.abilities().map((ability) => ({
@@ -112,7 +135,7 @@ export class AbilitySearch {
     })),
   );
   /** The names that start with the text, then those that have it, then the descriptions */
-  protected readonly visible = computed(() => {
+  private readonly matching = computed(() => {
     const query = plain(this.query());
     const all = this.searchable();
     if (!query) return this.abilities();
@@ -121,14 +144,41 @@ export class AbilitySearch {
     const does = all.filter((a) => !a.name.includes(query) && a.text.includes(query));
     return [...starts, ...has, ...does].map((a) => a.ability);
   });
-  /** Row under the keyboard cursor */
-  protected readonly active = linkedSignal({ source: this.visible, computation: () => 0 });
-  protected readonly listHeight = computed(() => Math.min(7, this.visible().length) * ROW_HEIGHT);
+  private readonly groups = computed(() => {
+    const compatible = this.compatible()();
+    const all = this.matching();
+    if (!compatible) return { first: all, others: [], kept: '' };
+    return {
+      first: all.filter((a) => compatible.ids.has(a.id)),
+      others: all.filter((a) => !compatible.ids.has(a.id)),
+      kept: compatible.kept,
+    };
+  });
+  protected readonly visible = computed(() => [...this.groups().first, ...this.groups().others]);
+  protected readonly rows = computed<Row[]>(() => {
+    const { first, others, kept } = this.groups();
+    const rows = this.visible().map((ability, index): Row => ({ ability, index }));
+    if (!kept) return rows;
+    const title = this.kind() === 'innate' ? 'Compatible innates' : 'Compatible abilities';
+    return [
+      ...(first.length ? [{ title, note: `keep ${kept}`, index: -1 }] : []),
+      ...rows.slice(0, first.length),
+      ...(others.length ? [{ title: 'Others', note: `${kept} is drawn again`, index: -1 }] : []),
+      ...rows.slice(first.length),
+    ];
+  });
+  /** Ability under the keyboard cursor: the best match, even among the others */
+  protected readonly active = linkedSignal(() =>
+    this.query() ? Math.max(0, this.visible().indexOf(this.matching()[0])) : 0,
+  );
+  protected readonly listHeight = computed(() => Math.min(7, this.rows().length) * ROW_HEIGHT);
 
   protected search(text: string): void {
     this.query.set(text);
     this.open.set(true);
     this.viewport()?.scrollToIndex(0);
+    // Once the new results are there
+    setTimeout(() => this.reveal(this.active()));
   }
 
   protected choose(ability: Ability | undefined): void {
@@ -167,7 +217,8 @@ export class AbilitySearch {
     const viewport = this.viewport();
     if (!viewport) return;
     const top = viewport.measureScrollOffset();
-    const row = index * ROW_HEIGHT;
+    const row = this.rows().findIndex((r) => r.index === index) * ROW_HEIGHT;
+    if (row <= ROW_HEIGHT) return viewport.scrollToOffset(0);
     if (row < top) viewport.scrollToOffset(row);
     else if (row + ROW_HEIGHT > top + this.listHeight()) {
       viewport.scrollToOffset(row + ROW_HEIGHT - this.listHeight());

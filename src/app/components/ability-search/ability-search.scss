@@ -89,6 +89,30 @@
   }
 }
 
+.group {
+  box-sizing: border-box;
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+  height: 46px;
+  padding: 0 8px 6px;
+  font-size: 0.7rem;
+  border-bottom: 1px solid rgb(255 255 255 / 12%);
+
+  b {
+    flex: none;
+    font-weight: 400;
+    color: #f0d58c;
+  }
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    opacity: 0.6;
+  }
+}
+
 .icon {
   display: flex;
   grid-row: 1 / span 2;
