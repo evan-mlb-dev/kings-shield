@@ -394,42 +394,6 @@
                     }
                   </div>
                   <div class="field">
-                    <label class="label" for="edit-trainer-id">OT ID</label>
-                    <input
-                      id="edit-trainer-id"
-                      class="text-input trainer-id-input"
-                      type="text"
-                      inputmode="numeric"
-                      maxlength="5"
-                      autocomplete="off"
-                      title="Original trainer ID (0 to 65535): Pokémon from another trainer may disobey"
-                      [value]="trainerIdLabel(entry.parsed.trainerId)"
-                      (change)="changeTrainerId($any($event.target))"
-                      (keydown.enter)="$any($event.target).blur()"
-                    />
-                    @if (myTrainerId(); as mine) {
-                      @if (
-                        mine.trainerId !== entry.parsed.trainerId ||
-                        mine.secretId !== entry.parsed.secretId
-                      ) {
-                        <button
-                          type="button"
-                          class="link-button inline"
-                          [title]="
-                            'Use your own ID (' +
-                            trainerIdLabel(mine.trainerId) +
-                            '), secret ID included'
-                          "
-                          (click)="useMyTrainerId()"
-                        >
-                          Use mine
-                        </button>
-                      } @else {
-                        <span class="hint">Yours</span>
-                      }
-                    }
-                  </div>
-                  <div class="field">
                     <label class="label" for="edit-evolution">Evolve</label>
                     @if (evolutions().length) {
                       <select

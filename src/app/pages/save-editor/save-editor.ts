@@ -342,31 +342,6 @@ export class SaveEditorPage {
     return String(id).padStart(5, '0');
   }
 
-  /** Applied on blur / Enter; the secret ID is kept */
-  protected changeTrainerId(input: HTMLInputElement): void {
-    const entry = this.selected();
-    if (!entry) return;
-    const text = input.value.trim();
-    const id = Number(text);
-    if (!/^\d{1,5}$/.test(text) || id > 0xffff) {
-      input.value = this.trainerIdLabel(entry.parsed.trainerId);
-      this.message.set({ kind: 'error', text: 'A trainer ID is a number from 0 to 65535.' });
-      return;
-    }
-    if (id === entry.parsed.trainerId) {
-      input.value = this.trainerIdLabel(id);
-      return;
-    }
-    this.applyEdit(entry, { trainerId: id });
-  }
-
-  /** Visible and secret ID of the player: the Pokémon becomes theirs */
-  protected useMyTrainerId(): void {
-    const entry = this.selected();
-    const mine = this.myTrainerId();
-    if (entry && mine) this.applyEdit(entry, mine);
-  }
-
   protected readonly teamFull = computed(
     () => this.session.editable().team.length >= MAX_TEAM_SIZE,
   );
