@@ -78,7 +78,9 @@ describe('EVs and IVs', () => {
         }
         expect(after.team.slice(1)).toEqual(before.team.slice(1));
         expect(after.pc.slice(1)).toEqual(before.pc.slice(1));
-        const stats = Pokemon.fromParsed(after.team[0], db).stats!;
+        // Turned off in this run of Elite Redux: kept, but not counted
+        const counted = before.evsDisabled ? spread(0, 0, 0, 0, 0, 0) : evs;
+        const stats = Pokemon.fromParsed({ ...after.team[0], evs: counted }, db).stats!;
         expect(after.team[0].stats!.maxHp).toBe(stats.hp);
         expect(after.team[0].stats!.atk).toBe(stats.atk);
         expect(after.team[0].stats!.spe).toBe(stats.spe);

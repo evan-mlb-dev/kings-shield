@@ -1,0 +1,222 @@
+:host {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.chip {
+  position: relative;
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  height: 32px;
+  padding: 0 8px;
+  font: inherit;
+  font-size: 0.75rem;
+  color: white;
+  cursor: pointer;
+  background: var(--tile);
+  border: 1px solid rgb(255 255 255 / 20%);
+  border-radius: 8px;
+  box-shadow: var(--tile-shadow);
+
+  &:hover,
+  &:focus-visible {
+    border-color: rgb(255 255 255 / 45%);
+  }
+
+  svg {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    color: #7db8ff;
+  }
+
+  &.girl svg {
+    color: #ff9ecb;
+  }
+}
+
+path {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Same width whatever is chosen */
+.gender {
+  min-width: 2.2em;
+  text-align: left;
+}
+
+/* Each season has its colour, on the button and in the list */
+[data-season='Spring'] {
+  --season: #ff9ecb;
+}
+
+[data-season='Summer'] {
+  --season: #ffd24d;
+}
+
+[data-season='Autumn'] {
+  --season: #ff9d5c;
+}
+
+[data-season='Winter'] {
+  --season: #9fdcff;
+}
+
+[data-season='Automatic'] {
+  --season: #b8acff;
+}
+
+.season {
+  position: relative;
+
+  .text {
+    min-width: 4.6em;
+    text-align: left;
+  }
+
+  svg {
+    color: var(--season);
+  }
+
+  .chip[aria-expanded='true'] {
+    border-color: var(--season);
+  }
+
+  .chevron {
+    width: 12px;
+    height: 12px;
+    margin-left: -2px;
+    color: white;
+    opacity: 0.6;
+    transition: transform 0.15s ease;
+  }
+
+  [aria-expanded='true'] .chevron {
+    transform: rotate(180deg);
+  }
+}
+
+.popup {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 30;
+  display: grid;
+  gap: 2px;
+  width: 190px;
+  padding: 6px;
+  background: var(--bg-dark, #121212);
+  border: 1px solid rgb(255 255 255 / 15%);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 65%);
+  transform-origin: top left;
+  animation: season-in 0.12s ease-out;
+}
+
+@keyframes season-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .popup {
+    animation: none;
+  }
+}
+
+.heading {
+  padding: 4px 8px;
+  font-size: 0.6rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  opacity: 0.5;
+}
+
+.option {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 36px;
+  padding: 4px 8px;
+  font: inherit;
+  font-size: 0.78rem;
+  color: white;
+  text-align: left;
+  cursor: pointer;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 8px;
+
+  &:hover,
+  &:focus-visible {
+    background: color-mix(in srgb, var(--season) 14%, transparent);
+    outline: none;
+  }
+
+  &[aria-checked='true'] {
+    background: color-mix(in srgb, var(--season) 18%, transparent);
+    border-color: color-mix(in srgb, var(--season) 50%, transparent);
+  }
+
+  svg {
+    flex: none;
+    width: 18px;
+    height: 18px;
+  }
+
+  small {
+    display: block;
+    font-size: 0.64rem;
+    opacity: 0.6;
+  }
+
+  .check {
+    width: 14px;
+    height: 14px;
+    margin-left: auto;
+  }
+}
+
+.track {
+  position: relative;
+  width: 24px;
+  height: 13px;
+  background: rgb(255 255 255 / 20%);
+  border-radius: 999px;
+  transition: background 0.15s ease;
+
+  &::after {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 9px;
+    height: 9px;
+    content: '';
+    background: white;
+    border-radius: 50%;
+    transition: transform 0.15s ease;
+  }
+
+  [aria-checked='true'] > & {
+    background: #3fb950;
+
+    &::after {
+      transform: translateX(11px);
+    }
+  }
+}
+
+// Icons only, so that the toolbar stays on one line
+@media (760px < width <= 1300px) {
+  .text {
+    display: none;
+  }
+}

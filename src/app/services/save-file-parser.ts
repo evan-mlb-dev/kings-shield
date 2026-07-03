@@ -1,3 +1,4 @@
+import type { RunOptions } from '../shared/elite-redux-options';
 import { Injectable } from '@angular/core';
 import type { ParsedPokemon, Stats } from '../models/pokemon/pokemon';
 import { eliteReduxData, eliteReduxSections, parseEliteRedux } from './elite-redux-parser';
@@ -49,6 +50,8 @@ export interface ParsedSave {
   individualColors?: boolean;
   /** Elite Redux: EVs are turned off in the options */
   evsDisabled?: boolean;
+  /** Elite Redux: what the player can change at any time */
+  run?: RunOptions;
   /** In-game randomizer options of the run */
   randomizer?: RandomizerOptions;
 }

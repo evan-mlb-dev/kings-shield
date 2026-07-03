@@ -6,10 +6,10 @@ import { DATA_SIZE, FLAGS } from './elite-redux-parser';
 import {
   createStarterSave,
   isTrainerName,
-  SEASONS,
   STARTER_SAVE_NAME,
   type StarterRun,
 } from './elite-redux-starter';
+import { SEASONS } from '../shared/elite-redux-options';
 import { computeStats, natureOf } from './save-editor';
 import { SaveFileParser } from './save-file-parser';
 import { SaveFileWriter } from './save-file-writer';

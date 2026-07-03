@@ -64,6 +64,8 @@ import {
   SaveEditorSession,
 } from '../../states/save-editor-session';
 import { givableAbilities } from '../../shared/elite-redux-personality';
+import type { RunOptions } from '../../shared/elite-redux-options';
+import { RunOptionsBar } from '../../components/run-options/run-options';
 import { UnrestrictedState } from '../../states/unrestricted';
 import { PcFiltersState } from '../../states/pc-filters';
 import { SidePanelState } from '../../states/side-panel';
@@ -116,6 +118,7 @@ function withoutStats(mon: ParsedPokemon, ignored: { ivs: boolean; evs: boolean 
 @Component({
   selector: 'app-save-editor-page',
   imports: [
+    RunOptionsBar,
     BallPicker,
     MassActionMenu,
     PokemonSprite,
@@ -340,6 +343,23 @@ export class SaveEditorPage {
 
   protected trainerIdLabel(id: number): string {
     return String(id).padStart(5, '0');
+  }
+
+  protected setRun(change: Partial<RunOptions>): void {
+    try {
+      this.session.setRun(change);
+      const text =
+        change.gender !== undefined
+          ? `You now play as a ${change.gender.toLowerCase()}. Your house and your rival follow.`
+          : change.season !== undefined
+            ? `Season: ${change.season === 'Automatic' ? 'automatic, by date' : change.season.toLowerCase()}.`
+            : change.evs
+              ? 'EVs are on: they count in the stats of every Pokémon.'
+              : 'EVs are off: they are kept, but no longer count in the stats.';
+      this.message.set({ kind: 'ok', text });
+    } catch (error) {
+      this.message.set({ kind: 'error', text: (error as Error).message });
+    }
   }
 
   protected readonly teamFull = computed(

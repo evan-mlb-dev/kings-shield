@@ -1,4 +1,5 @@
 import type { RandomRun } from '../shared/elite-redux-personality';
+import type { RunOptions } from '../shared/elite-redux-options';
 import { computeStats } from '../shared/battle-stats';
 import type { PokemonLookup } from './pokemon.models';
 import type { ParsedPokemon, ParsedSave, Stats } from './save-file-parser';
@@ -234,6 +235,16 @@ export class SaveEditor {
       ((secretId << 16) | trainerId) >>> 0,
       true,
     );
+  }
+
+  /** Elite Redux: options of the run. mons: the Pokémon of the player */
+  setRun(_run: Partial<RunOptions>, _mons: readonly ParsedPokemon[]): void {
+    throw new SaveEditError('This game has no such option.');
+  }
+
+  /** Elite Redux: whether the stats of the party count the EVs */
+  countEvs(_team: readonly ParsedPokemon[], _evs: boolean): void {
+    throw new SaveEditError('This game has no such option.');
   }
 
   /** Nickname (10 characters max). Returns the updated Pokémon. */

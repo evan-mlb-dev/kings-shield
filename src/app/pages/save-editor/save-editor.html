@@ -70,6 +70,9 @@
           Apply ({{ offCap() }})
         </button>
       </div>
+      @if (session.save()?.run; as run) {
+        <app-run-options [run]="run" (runChange)="setRun($event)" />
+      }
       <button
         type="button"
         role="switch"
@@ -679,6 +682,12 @@
       <h2 class="section-title" id="changes-title">
         Changes <span class="count">{{ session.changes().length }}</span>
       </h2>
+      @if (session.runChanged() && session.save()?.run; as run) {
+        <p class="hint">
+          Run: {{ run.gender }}, {{ run.season.toLowerCase() }} season, EVs
+          {{ run.evs ? 'on' : 'off' }}
+        </p>
+      }
       <app-changes-table
         class="panel"
         role="table"

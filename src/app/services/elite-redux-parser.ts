@@ -1,3 +1,4 @@
+import { SEASONS } from '../shared/elite-redux-options';
 import mapScripts from '../data/elite-redux/map-scripts.json';
 import { type EliteReduxEdition, withEdition } from '../shared/elite-redux-edition';
 import type { ParsedPokemon, Stats } from '../models/pokemon/pokemon';
@@ -19,6 +20,14 @@ const SIGNATURE = 0x08012025;
 const PLAYER = 0;
 const TRAINER_ID = 0x0a;
 const OPTIONS = 0xc88;
+/** In the third word of options */
+export const EVS_ON = 0x4;
+export const EVS_OPTION = OPTIONS + 4;
+export const GENDER = 0x08;
+/** Season in bits 3 and 4, between the battle shortcut and the colour of the menu */
+export const SEASON = 0xcb4;
+/** In a Pokémon, with its ball: its trainer is a girl */
+export const OT_GENDER_BIT = 0x40;
 export const PARTY = 2 * DATA_SIZE + 0x234;
 const PC = 8 * DATA_SIZE;
 
@@ -37,6 +46,7 @@ const MAX_ITEM_ID = 2047;
 /** Event flags, one bit each */
 export const FLAGS = 3 * DATA_SIZE + 0x984;
 const FLAG_GAME_CLEAR = 2885;
+export const FLAG_AUTOMATIC_SEASON = 3108;
 /** Script variables, 16 bits each */
 export const VARS = FLAGS + 768;
 const VAR_SAVE_VERSION = 0x6a;
@@ -59,8 +69,11 @@ const LEVEL_CAPS = [
   [16, 23, 36, 45, 50, 55, 60, 70, 80, 100],
 ];
 
+const hasFlag = (data: Uint8Array, id: number) =>
+  ((data[FLAGS + (id >>> 3)] >>> (id & 7)) & 1) === 1;
+
 function levelCap(data: Uint8Array, option: number): number {
-  const flag = (id: number) => ((data[FLAGS + (id >>> 3)] >>> (id & 7)) & 1) === 1;
+  const flag = (id: number) => hasFlag(data, id);
   let badge = flag(FLAG_GAME_CLEAR) ? 9 : 8;
   while (badge > 0 && badge < 9 && !flag(FLAG_FIRST_BADGE + badge - 1)) badge--;
   // The fourth option turns the cap off
@@ -291,7 +304,14 @@ export function parseEliteRedux(
     individualColors,
     saveVersion: eliteReduxSaveVersion(data),
     levelCap: levelCap(data, flags & 0x7),
-    evsDisabled: (view.getUint16(OPTIONS + 4, true) & 0x4) === 0,
+    evsDisabled: (view.getUint16(EVS_OPTION, true) & EVS_ON) === 0,
+    run: {
+      gender: data[GENDER] === 1 ? 'Girl' : 'Boy',
+      season: hasFlag(data, FLAG_AUTOMATIC_SEASON)
+        ? 'Automatic'
+        : SEASONS[(data[SEASON] >>> 3) & 0x3],
+      evs: (view.getUint16(EVS_OPTION, true) & EVS_ON) !== 0,
+    },
     randomizer,
   };
   return edition ? withEdition(save, edition) : save;

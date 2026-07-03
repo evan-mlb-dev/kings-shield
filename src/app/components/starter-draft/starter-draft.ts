@@ -4,13 +4,15 @@ import { PokemonDb } from '../../models/pokemon/pokemon-db';
 import {
   createStarterSave,
   isTrainerName,
+  STARTER_SAVE_NAME,
+  TRAINER_NAME_LENGTH,
+} from '../../services/elite-redux-starter';
+import {
   type Season,
   SEASONS,
-  STARTER_SAVE_NAME,
   TRAINER_GENDERS,
-  TRAINER_NAME_LENGTH,
   type TrainerGender,
-} from '../../services/elite-redux-starter';
+} from '../../shared/elite-redux-options';
 import { SaveFileParser } from '../../services/save-file-parser';
 import { PokemonSprite } from '../../shared/icons/pokemon-sprite';
 import { TypeIcon } from '../../shared/icons/type-icon';

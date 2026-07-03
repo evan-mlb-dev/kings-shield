@@ -9,11 +9,16 @@ import {
   BOX_MON_SIZE,
   DATA_SIZE,
   eliteReduxBall,
+  EVS_ON,
+  EVS_OPTION,
+  OT_GENDER_BIT,
   PARTY,
   PARTY_MON_SIZE,
   PC_MONS,
   SLOTS_PER_BOX,
 } from './elite-redux-parser';
+import { EliteReduxRun } from './elite-redux-run';
+import type { RunOptions } from '../shared/elite-redux-options';
 import { SHINY_TIERS } from '../shared/shiny-tiers';
 import { PlatinumEditor } from './platinum-editor';
 import type { PokemonLookup } from './pokemon.models';
@@ -88,6 +93,10 @@ const STATS = 0x42;
 const BATTLE_STATS = ['atk', 'def', 'spe', 'spa', 'spd'] as const;
 
 const NO_STATS: Stats = { hp: 0, atk: 0, def: 0, spe: 0, spa: 0, spd: 0 };
+
+/** As many HP lost as before; a fainted Pokémon stays so */
+const keptHp = (hp: number, oldMax: number, newMax: number) =>
+  hp === 0 ? 0 : Math.max(1, Math.min(newMax, hp + newMax - oldMax));
 
 export function createSaveEditor(writer: SaveFileWriter, lookup: PokemonLookup): SaveEditor {
   if (writer.isPlatinum) return new PlatinumEditor(writer, lookup);
@@ -373,24 +382,57 @@ export class EliteReduxEditor extends SaveEditor {
   ): ParsedPokemon {
     if (mon.location !== 'party') return change();
     const oldMax = bytes.getU16(MAX_HP);
-    const counted = [
-      { ivs: true, evs: true },
-      { ivs: true, evs: false },
-      { ivs: false, evs: true },
-      { ivs: false, evs: false },
-    ].find((counted) => {
-      const stats = this.countedStats(mon, bytes.getU8(LEVEL), counted);
-      return (
-        stats.hp === oldMax &&
-        BATTLE_STATS.every((stat, i) => stats[stat] === bytes.getU16(STATS + i * 2))
-      );
-    }) ?? { ivs: true, evs: true };
+    const counted = this.countedIn(bytes, mon);
     const edited = change();
     const stats = this.countedStats(edited, bytes.getU8(LEVEL), counted);
-    const hp = bytes.getU16(CURRENT_HP);
-    const current = hp === 0 ? 0 : Math.max(1, Math.min(stats.hp, hp + stats.hp - oldMax));
-    this.writeStats(bytes, stats, current);
+    this.writeStats(bytes, stats, keptHp(bytes.getU16(CURRENT_HP), oldMax, stats.hp));
     return edited;
+  }
+
+  private countedIn(bytes: MonBytes, mon: ParsedPokemon): { ivs: boolean; evs: boolean } {
+    // Several can fit (no EVs yet): the option of the run first
+    const on = (new EliteReduxRun(this.writer).read(EVS_OPTION) & EVS_ON) !== 0;
+    const options = [
+      { ivs: true, evs: on },
+      { ivs: true, evs: !on },
+      { ivs: false, evs: on },
+      { ivs: false, evs: !on },
+    ];
+    const found = options.find((counted) => {
+      const stats = this.countedStats(mon, bytes.getU8(LEVEL), counted);
+      return (
+        stats.hp === bytes.getU16(MAX_HP) &&
+        BATTLE_STATS.every((stat, i) => stats[stat] === bytes.getU16(STATS + i * 2))
+      );
+    });
+    return found ?? { ivs: true, evs: on };
+  }
+
+  override setRun(run: Partial<RunOptions>, mons: readonly ParsedPokemon[]): void {
+    const data = new EliteReduxRun(this.writer);
+    if (run.season !== undefined) data.setSeason(run.season);
+    if (run.gender !== undefined) {
+      data.setGender(run.gender);
+      for (const mon of mons) {
+        const bytes = this.locate(mon);
+        const rest = bytes.getU8(FLAGS) & ~OT_GENDER_BIT;
+        bytes.setU8(FLAGS, rest | (run.gender === 'Girl' ? OT_GENDER_BIT : 0));
+      }
+    }
+    if (run.evs !== undefined) {
+      data.write(EVS_OPTION, [(data.read(EVS_OPTION) & ~EVS_ON) | (run.evs ? EVS_ON : 0)]);
+    }
+  }
+
+  /** The stats of the party are in the save: worked out again with or without the EVs */
+  override countEvs(team: readonly ParsedPokemon[], evs: boolean): void {
+    for (const mon of team) {
+      const bytes = this.locate(mon);
+      const { ivs } = this.countedIn(bytes, mon);
+      const stats = this.countedStats(mon, bytes.getU8(LEVEL), { ivs, evs });
+      const hp = keptHp(bytes.getU16(CURRENT_HP), bytes.getU16(MAX_HP), stats.hp);
+      this.writeStats(bytes, stats, hp);
+    }
   }
 
   private countedStats(

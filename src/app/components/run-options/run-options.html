@@ -1,0 +1,75 @@
+<button
+  type="button"
+  class="chip"
+  [class.girl]="girl()"
+  [title]="'You play as a ' + (girl() ? 'girl' : 'boy') + ': click to change'"
+  [attr.aria-label]="'Trainer: ' + run().gender"
+  (click)="runChange.emit({ gender: girl() ? 'Boy' : 'Girl' })"
+>
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    @if (girl()) {
+      <path d="M12 3a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11M12 14v7.500M8.5 18h7" />
+    } @else {
+      <path d="M10 9a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11M14 10.500L20.5 4M15 4h5.500v5.5" />
+    }
+  </svg>
+  <span class="text gender">{{ run().gender }}</span>
+</button>
+
+<div class="season" (keydown)="onKeydown($event)" (focusout)="onFocusOut($event)">
+  <button
+    #trigger
+    type="button"
+    class="chip"
+    aria-haspopup="menu"
+    title="Season of the game: the look of the map"
+    [attr.aria-expanded]="open()"
+    [attr.aria-label]="'Season: ' + run().season"
+    [attr.data-season]="run().season"
+    (click)="open() ? open.set(false) : show()"
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icons[run().season]" /></svg>
+    <span class="text">{{ run().season === 'Automatic' ? 'Auto' : run().season }}</span>
+    <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+  </button>
+  @if (open()) {
+    <div class="popup" role="menu" aria-label="Season">
+      <span class="heading" role="presentation">Season</span>
+      @for (option of seasons; track option) {
+        <button
+          type="button"
+          role="menuitemradio"
+          class="option"
+          [attr.aria-checked]="option === run().season"
+          [attr.data-season]="option"
+          (click)="setSeason(option)"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="icons[option]" /></svg>
+          <span class="name"
+            >{{ option }}
+            @if (option === 'Automatic') {
+              <small>Follows the date</small>
+            }
+          </span>
+          @if (option === run().season) {
+            <svg class="check" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 12.5l4.5 4.5L19 7.5" />
+            </svg>
+          }
+        </button>
+      }
+    </div>
+  }
+</div>
+
+<button
+  type="button"
+  role="switch"
+  class="chip"
+  [attr.aria-checked]="run().evs"
+  title="Whether EVs count in the stats of every Pokémon (option of the game)"
+  (click)="runChange.emit({ evs: !run().evs })"
+>
+  <span class="track" aria-hidden="true"></span>
+  EVs
+</button>

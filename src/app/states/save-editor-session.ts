@@ -22,6 +22,7 @@ import {
 } from '../services/save-file-parser';
 import { SaveFileWriter } from '../services/save-file-writer';
 import { experienceForLevel, type GrowthRate, levelFromExperience } from '../shared/experience';
+import type { RunOptions } from '../shared/elite-redux-options';
 import { withEdition } from '../shared/elite-redux-edition';
 import { ownedTmNumbers } from '../shared/learnset';
 import { ballName, BALLS } from '../shared/balls';
@@ -249,11 +250,26 @@ export class SaveEditorSession {
     );
   });
 
+  /** Elite Redux: options of the run when the save was opened */
+  private readonly openedRun = signal<RunOptions | null>(null);
+  readonly runChanged = computed(() => {
+    const [run, opened] = [this.save()?.run, this.openedRun()];
+    return (
+      !!run &&
+      !!opened &&
+      (run.gender !== opened.gender || run.season !== opened.season || run.evs !== opened.evs)
+    );
+  });
+
   /** Elite Redux: any ability can be given since an edit */
   readonly extended = signal(false);
 
   readonly hasChanges = computed(
-    () => this._changes().length > 0 || this.partyChanged() || this.playerIdChanged(),
+    () =>
+      this._changes().length > 0 ||
+      this.partyChanged() ||
+      this.playerIdChanged() ||
+      this.runChanged(),
   );
 
   constructor() {
@@ -292,6 +308,7 @@ export class SaveEditorSession {
     this.reparse();
     const first = this.save();
     this.training.set(first ? trainingOf(first) : null);
+    this.openedRun.set(first?.run ?? null);
     this.openedTrainerId.set(
       first ? { trainerId: first.trainerId, secretId: first.secretId } : null,
     );
@@ -724,6 +741,27 @@ export class SaveEditorSession {
     return changed;
   }
 
+  /** Elite Redux: gender of the player, season, EVs */
+  setRun(change: Partial<RunOptions>): void {
+    const editor = this.editor;
+    const save = this.save();
+    if (!editor || !save) throw new SaveEditError('No save to edit.');
+    const mons = [...save.team, ...save.pc].filter((p) => isOwner(p, save));
+    const backup = editor.writer.bytes.slice();
+    try {
+      editor.setRun(change, mons);
+      if (change.evs !== undefined) {
+        editor.countEvs(save.team, change.evs);
+      }
+    } catch (error) {
+      editor.writer.bytes.set(backup);
+      throw error;
+    }
+    this.reparse();
+    const now = this.save();
+    if (change.evs !== undefined && now) this.training.set(trainingOf(now));
+  }
+
   /** Every Pokémon (team and PC) gets the highest friendship; returns how many changed */
   maxFriendshipToAll(): number {
     const editor = this.editor;
@@ -783,13 +821,21 @@ export class SaveEditorSession {
     if (!editor || !original) throw new SaveEditError('No save to edit.');
     const key = pokemonKey(mon);
     editor.restore(mon, original);
+    const evs = this.save()?.run?.evs;
+    if (evs !== undefined && evs !== this.openedRun()?.evs) {
+      const restored = this.parse(editor.writer.toBytes())?.team ?? [];
+      editor.countEvs(
+        restored.filter((p) => p.slot === mon.slot && mon.location === 'party'),
+        evs,
+      );
+    }
     const originalKey = [...this.renamed].find(([, current]) => current === key)?.[0] ?? key;
     this.renamed.delete(originalKey);
     this.joining.update((keys) => keys.filter((k) => k !== originalKey));
     this.reminders.set(key, []);
     this._changes.update((changes) => changes.filter((c) => c.key !== key));
     if (this.extended()) {
-      if (!this._changes().length) {
+      if (!this._changes().length && !this.runChanged() && !this.playerIdChanged()) {
         this.restart();
         return originalKey;
       }
