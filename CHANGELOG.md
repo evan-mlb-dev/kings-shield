@@ -4,6 +4,26 @@ All notable changes to King's Shield. Versions follow [Semantic Versioning](http
 **major** for breaking changes (old saves or runs no longer read), **minor** for new features,
 **patch** for fixes.
 
+## [1.8.1] - 2026-07-06
+
+### Added
+
+- Unrestricted mode, Elite Redux: in runs with random abilities and innates, an ability and an innate
+  of your choice on the same Pokémon. The lists show the compatible ones first; picking one of the
+  others draws the ability or the innate it had again. The colors of the Pokémon may change a little.
+- Save Editor, Elite Redux: the gender of your trainer, the season, and the EVs on or off.
+
+### Changed
+
+- Save Editor: a shorter toolbar, on one line.
+- Save Editor: the OT ID of each Pokémon is gone. Your trainer ID is still in the toolbar, and your
+  Pokémon follow it.
+
+### Fixed
+
+- Elite Redux: in runs with the EVs off, those given in the Save Editor no longer count in the stats
+  of the party.
+
 ## [1.8.0] - 2026-06-29
 
 ### Added
