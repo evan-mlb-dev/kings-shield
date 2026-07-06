@@ -18,7 +18,7 @@
       />
       @if (myTrainerId(); as mine) {
         <div class="level-cap ot-all">
-          <label class="cap-label" for="ot-all">Trainer ID</label>
+          <label class="cap-label" for="ot-all">TID</label>
           <input
             id="ot-all"
             class="text-input trainer-id-input"
@@ -37,19 +37,26 @@
           />
           <button
             type="button"
-            class="cap-button"
+            class="cap-button refresh"
+            aria-label="Random trainer ID"
             [title]="
               'A new random trainer ID and secret ID for you' +
               (idIsSeed() ? ': a new randomizer seed' : '')
             "
             (click)="randomOtForAll()"
           >
-            Random
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M20 11a8 8 0 0 0-14.3-4L3.5 9.5M3.5 4v5.5H9M4 13a8 8 0 0 0 14.3 4l2.2-2.5M20.5 20v-5.5H15"
+              />
+            </svg>
           </button>
         </div>
       }
       <div class="level-cap">
-        <label class="cap-label" for="level-cap" [title]="levelCapNote()">Level cap</label>
+        <label class="cap-label" for="level-cap" [title]="levelCapNote()"
+          ><span class="long">Level </span>cap</label
+        >
         <app-number-stepper
           inputId="level-cap"
           label="Level cap"

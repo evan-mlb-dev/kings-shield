@@ -26,7 +26,7 @@ export class MassActionMenu {
 
   readonly actions = input.required<readonly MassAction[]>();
   readonly disabled = input(false);
-  readonly label = input('Mass action');
+  readonly label = input('Action');
   /** Title of the open menu */
   readonly heading = input('Every Pokémon');
   readonly hint = input('Actions on every Pokémon of the team and the PC');

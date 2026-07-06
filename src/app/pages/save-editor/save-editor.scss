@@ -133,6 +133,20 @@ ul {
   opacity: 0.8;
 }
 
+.refresh {
+  display: inline-flex;
+
+  svg {
+    width: 17px;
+    height: 17px;
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}
+
 .cap-button {
   padding: 6px 12px;
   font: inherit;
@@ -213,7 +227,13 @@ ul {
 }
 
 // Tighter, so that the toolbar stays on one line
-@media (760px < width <= 1260px) {
+@media (760px < width <= 1300px) {
+  .toolbar .long {
+    display: none;
+  }
+}
+
+@media (width > 760px) {
   .toolbar {
     gap: 6px;
 
