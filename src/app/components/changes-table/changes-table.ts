@@ -49,9 +49,11 @@ import { PendingChange } from '../../states/save-editor-session';
               : 'Not shiny'
         }}</span>
         <span role="cell"
-          >{{ change.ability ?? (change.innate ? '' : '—') }}
-          @if (change.innate) {
-            <span class="spread">Innate: {{ change.innate }}</span>
+          >{{ change.ability ?? (change.innates ? '' : '—') }}
+          @for (innate of change.innates; track $index) {
+            @if (innate) {
+              <span class="spread">Innate {{ $index + 1 }}: {{ innate }}</span>
+            }
           }
         </span>
         <span role="cell">{{ change.item ?? '—' }}</span>

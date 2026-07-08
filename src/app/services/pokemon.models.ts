@@ -69,6 +69,8 @@ export class Ability {
 
 /** An ability active on top of the chosen one (Elite Redux) */
 export interface Innate {
+  /** 0 to 2 */
+  slot: number;
   ability: Ability;
   /** Level that unlocks it */
   level: number;
@@ -346,7 +348,9 @@ export class Pokemon {
             random ? randomizeEliteReduxAbility(id, parsed.speciesId, random) : id,
           );
           const unlock = parsed.innateLevels?.[i] ?? 1;
-          return ability ? [{ ability, level: unlock, unlocked: (level ?? 100) >= unlock }] : [];
+          return ability
+            ? [{ slot: i, ability, level: unlock, unlocked: (level ?? 100) >= unlock }]
+            : [];
         });
 
     return new Pokemon(

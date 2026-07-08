@@ -1,4 +1,4 @@
-import type { RandomRun } from '../shared/elite-redux-personality';
+import type { Picks, RandomRun, Target } from '../shared/elite-redux-personality';
 import type { RunOptions } from '../shared/elite-redux-options';
 import { computeStats } from '../shared/battle-stats';
 import type { PokemonLookup } from './pokemon.models';
@@ -408,26 +408,22 @@ export class SaveEditor {
     return { abilities: false, innates: false, others: false };
   }
 
-  /** Elite Redux: whether one innate can be chosen */
-  canSetInnate(_speciesId: number): boolean {
-    return false;
+  /** Elite Redux: the slots (0 to 2) of the innates that can be chosen */
+  choosableInnates(_speciesId: number): number[] {
+    return [];
   }
 
   extend(): void {
     throw new SaveEditError('This game has no such option.');
   }
 
-  setInnate(_mon: ParsedPokemon, _abilityId: number): ParsedPokemon {
+  /** Elite Redux: an ability or an innate, with as many as possible of those to keep; returns them */
+  givePick(_mon: ParsedPokemon, _target: Target, _abilityId: number, _keep: Picks): Target[] {
     throw new SaveEditError('This game has no innates.');
   }
 
-  /** Elite Redux: both at once; false: the game has no such combination for this Pokémon */
-  setAbilityAndInnate(_mon: ParsedPokemon, _abilityId: number, _innateId: number): boolean {
-    return false;
-  }
-
-  /** Elite Redux: the innates that go with this ability, or the abilities that go with this innate */
-  compatible(_mon: ParsedPokemon, _kept: number, _list: 'ability' | 'innate'): number[] {
+  /** Elite Redux: what can be given to the target with all of those to keep */
+  compatible(_mon: ParsedPokemon, _target: Target, _keep: Picks): number[] {
     return [];
   }
 

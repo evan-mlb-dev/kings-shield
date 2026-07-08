@@ -41,13 +41,15 @@ import {
   writableName,
 } from './save-editor';
 import {
-  canChooseInnate,
+  choosableInnates,
   compatibleWith,
+  type Forms,
+  give,
   giveAbility,
-  giveAbilityAndInnate,
-  giveInnate,
+  type Picks,
   type RandomRun,
   randomRun,
+  type Target,
   turnOnRandomAbilities,
 } from '../shared/elite-redux-personality';
 import { tintOf } from '../shared/individual-colors';
@@ -256,8 +258,9 @@ export class EliteReduxEditor extends SaveEditor {
     turnOnRandomAbilities(this.writer.view, this.writer.sectionOffset(0));
   }
 
-  override canSetInnate(speciesId: number): boolean {
-    return this.random.innates && canChooseInnate(this.innatesOf(speciesId), this.lastAbility);
+  override choosableInnates(speciesId: number): number[] {
+    if (!this.random.innates) return [];
+    return choosableInnates(this.innatesOf(speciesId), this.lastAbility);
   }
 
   /** To be read again from the save afterwards */
@@ -272,35 +275,25 @@ export class EliteReduxEditor extends SaveEditor {
   }
 
   /** To be read again from the save afterwards */
-  override setInnate(mon: ParsedPokemon, abilityId: number): ParsedPokemon {
-    const form = this.innatesOf(this.megaOf(mon) ?? mon.speciesId);
-    const done =
-      this.random.innates && giveInnate(this.locate(mon), form, abilityId, this.lastAbility);
-    this.check(abilityId, done);
-    return mon;
+  override givePick(mon: ParsedPokemon, target: Target, id: number, keep: Picks): Target[] {
+    const { abilities, innates } = this.random;
+    const kept =
+      innates && (abilities || target !== 'ability')
+        ? give(this.locate(mon), this.formsOf(mon), target, id, keep, this.lastAbility)
+        : null;
+    this.check(id, kept !== null);
+    return kept!;
   }
 
-  /** To be read again from the save afterwards */
-  override setAbilityAndInnate(mon: ParsedPokemon, abilityId: number, innateId: number): boolean {
-    const [own, form] = this.formsOf(mon);
-    return (
-      this.random.abilities &&
-      this.random.innates &&
-      giveAbilityAndInnate(this.locate(mon), own, abilityId, form, innateId, this.lastAbility)
-    );
+  override compatible(mon: ParsedPokemon, target: Target, keep: Picks): number[] {
+    return compatibleWith(this.locate(mon), this.formsOf(mon), target, keep, this.lastAbility);
   }
 
-  override compatible(mon: ParsedPokemon, kept: number, list: 'ability' | 'innate'): number[] {
-    const [own, form] = this.formsOf(mon);
-    return compatibleWith(this.locate(mon), own, form, kept, list === 'ability', this.lastAbility);
-  }
-
-  /** Its species with its abilities, then the form whose innates count */
-  private formsOf(mon: ParsedPokemon): [number[], number[]] {
-    return [
-      [mon.speciesId, ...(this.lookup.species.get(mon.speciesId)?.abilityIds ?? [])],
-      this.innatesOf(this.megaOf(mon) ?? mon.speciesId),
-    ];
+  private formsOf(mon: ParsedPokemon): Forms {
+    return {
+      own: [mon.speciesId, ...(this.lookup.species.get(mon.speciesId)?.abilityIds ?? [])],
+      innate: this.innatesOf(this.megaOf(mon) ?? mon.speciesId),
+    };
   }
 
   private get lastAbility(): number {

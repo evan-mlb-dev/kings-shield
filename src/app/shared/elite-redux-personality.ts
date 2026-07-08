@@ -10,9 +10,11 @@ import { drawAbility, inverseLcg, isBannedAbility, lcg } from './elite-redux-ran
  * colours, is kept, or moves as little as possible.
  *
  * The option counts for every Pokémon: when it is turned on, each of the others gets the personality
- * that gives back the ability it had. Innates work the same way with their own option, but one
- * personality gives all three, so only one can be chosen, and only in a run that already has them
- * random: the other Pokémon could not keep theirs.
+ * that gives back the ability it had. Innates work the same way with their own option, only in a run
+ * that already has them random: the other Pokémon could not keep theirs.
+ *
+ * One personality gives the ability and the three innates. Two of them can nearly always be chosen,
+ * a third among some tens, and the last one is then imposed: hence what is kept, and what fits it.
  *
  * `last` is the last ability ID: 1083 in 2.65.5 and 1119 in 2.65 final.
  */
@@ -123,55 +125,31 @@ function each(
   }
 }
 
-/**
- * A personality that meets every goal of one of the sets, as close as possible to the one it has, and
- * the index of this set; null: impossible
- */
-function solveAny(
-  personality: number,
-  sets: readonly (readonly Goal[])[],
-  last: number,
-): [number, number] | null {
-  const met = sets.findIndex((goals) =>
-    goals.every((goal) => drawn(goal, personality, last) === goal[2]),
-  );
-  if (met >= 0) return [personality, met];
-  const searches = sets.flatMap((goals, index) => {
-    // Some abilities are never replaced, nor given
-    const open = goals.filter((goal) => !isBannedAbility(goal[1], last));
-    if (goals.some((goal) => isBannedAbility(goal[1], last) && goal[1] !== goal[2])) return [];
-    if (open.some((goal) => isBannedAbility(goal[2], last))) return [];
+/** A personality that meets every goal, as close as possible to the one it has; null: impossible */
+export function solve(personality: number, goals: readonly Goal[], last: number): number | null {
+  if (goals.every((goal) => drawn(goal, personality, last) === goal[2])) return personality;
+  // Some abilities are never replaced, nor given
+  const open = goals.filter((goal) => !isBannedAbility(goal[1], last));
+  if (goals.some((goal) => isBannedAbility(goal[1], last) && goal[1] !== goal[2])) return null;
+  if (open.some((goal) => isBannedAbility(goal[2], last))) return null;
 
-    const withLow = (low: number): number | null => {
-      let found: number | null = null;
-      each(open[0], low, personality, last, (value) => {
-        if (!open.every((goal) => drawn(goal, value, last) === goal[2])) return false;
-        found = value;
-        return true;
-      });
-      return found;
-    };
-    return [{ index, withLow }];
-  });
-  const at = (low: number): [number, number] | null => {
-    for (const { index, withLow } of searches) {
-      const found = withLow(low);
-      if (found !== null) return [found, index];
-    }
-    return null;
+  const withLow = (low: number): number | null => {
+    let found: number | null = null;
+    each(open[0], low, personality, last, (value) => {
+      if (!open.every((goal) => drawn(goal, value, last) === goal[2])) return false;
+      found = value;
+      return true;
+    });
+    return found;
   };
-  const same = at(personality & 65535);
-  if (same || !searches.length) return same;
+  const same = withLow(personality & 65535);
+  if (same !== null) return same;
   for (const low of lowHalves(personality & 65535)) {
-    const found = at(low);
-    if (found) return found;
+    const found = withLow(low);
+    if (found !== null) return found;
   }
   return null;
 }
-
-/** The same for one set */
-export const solve = (personality: number, goals: readonly Goal[], last: number): number | null =>
-  solveAny(personality, [goals], last)?.[0] ?? null;
 
 /** 0 and 1: abilities 1 and 2. 2: hidden */
 const at = (slot: number) => (slot === 2 ? 1 : 2 + slot);
@@ -207,114 +185,134 @@ export function giveAbility(
   return false;
 }
 
-/** The innate that can be chosen: the three come from one personality. form: [species ID, innates] */
-const firstInnate = ([, ...innates]: readonly number[], last: number) =>
-  innates.find((id) => id && !isBannedAbility(id, last));
-export const canChooseInnate = (form: readonly number[], last: number): boolean =>
-  !!firstInnate(form, last);
+/** The ability, or the slot of an innate (0 to 2) */
+export type Target = 'ability' | number;
+export type Picks = ReadonlyMap<Target, number>;
 
-export function giveInnate(
-  bytes: Words,
-  form: readonly number[],
-  wanted: number,
-  last: number,
-): boolean {
-  const innate = firstInnate(form, last);
-  const found = innate ? solve(bytes.getU32(PERSONALITY), [[form[0], innate, wanted]], last) : null;
-  if (found === null) return false;
-  bytes.setU32(PERSONALITY, found);
-  return true;
+/** [species ID, hidden ability, ability 1, ability 2], and [species ID, innates] of its Mega if any */
+export interface Forms {
+  own: readonly number[];
+  innate: readonly number[];
 }
 
-/** Both at once. own: as in giveAbility, form: as in giveInnate. The colours may move a little */
-export function giveAbilityAndInnate(
-  bytes: Words,
-  own: readonly number[],
-  wanted: number,
-  form: readonly number[],
-  inner: number,
-  last: number,
-): boolean {
-  const innate = firstInnate(form, last);
-  if (!innate) return false;
-  const info = bytes.getU32(ABILITY_WORD);
-  const slots = slotsOf(info, own);
-  const sets = slots.map((slot): Goal[] => [
-    [own[0], own[at(slot)], wanted],
-    [form[0], innate, inner],
-  ]);
-  const found = solveAny(bytes.getU32(PERSONALITY), sets, last);
-  if (!found) return false;
-  bytes.setU32(PERSONALITY, found[0]);
-  bytes.setU32(ABILITY_WORD, ((info & 0x3fffffff) | (slots[found[1]] << 30)) >>> 0);
-  return true;
-}
+/** The slots of the innates that can be chosen: some innates are never replaced */
+export const choosableInnates = ([, ...innates]: readonly number[], last: number): number[] =>
+  innates.flatMap((id, slot) => (id && !isBannedAbility(id, last) ? [slot] : []));
+
+/** The goals for a pick: one is enough. An ability can come from each slot, the current one first */
+const goalsFor = (target: Target, wanted: number, { own, innate }: Forms, slots: number[]) =>
+  target === 'ability'
+    ? slots.map((slot): Goal => [own[0], own[at(slot)], wanted])
+    : [[innate[0], innate[1 + target], wanted] as Goal];
 
 /**
- * What can go with a picked one, by the same search as giveAbilityAndInnate. from: goals, one must be
- * met. to: [species ID, original] whose draws are listed
+ * Gives an ability or an innate, with as many as possible of those to keep, then the closest colours.
+ * Returns those that were kept; null: impossible
  */
-function compatibleGoals(
-  personality: number,
-  from: readonly Goal[],
-  to: readonly (readonly [number, number])[],
+export function give(
+  bytes: Words,
+  forms: Forms,
+  target: Target,
+  wanted: number,
+  keep: Picks,
+  last: number,
+): Target[] | null {
+  const personality = bytes.getU32(PERSONALITY);
+  const info = bytes.getU32(ABILITY_WORD);
+  const slots = slotsOf(info, forms.own);
+  const goals = goalsFor(target, wanted, forms, slots);
+  const kept = [...keep]
+    .filter(([other]) => other !== target)
+    .map(([other, id]) => ({
+      other,
+      goals: goalsFor(other, id, forms, slots),
+      // As many as possible, the ability first when it is one or the other
+      points: other === 'ability' ? 3 : 2,
+    }));
+  const most = kept.reduce((sum, { points }) => sum + points, 0);
+  const meets = (goal: Goal, value: number) => drawn(goal, value, last) === goal[2];
+
+  let best = { value: 0, goal: 0, points: -1 };
+  /** True: nothing better can be found */
+  const consider = (value: number, goal: number): boolean => {
+    let points = 0;
+    for (const one of kept) if (one.goals.some((g) => meets(g, value))) points += one.points;
+    if (points > best.points) best = { value, goal, points };
+    return points === most;
+  };
+  const search = (): void => {
+    for (const [i, goal] of goals.entries()) {
+      if (meets(goal, personality) && consider(personality, i)) return;
+    }
+    const open = [...goals.entries()].filter(
+      ([, goal]) => !isBannedAbility(goal[1], last) && !isBannedAbility(wanted, last),
+    );
+    if (!open.length) return;
+    const withLow = (low: number): boolean =>
+      open.some(([i, goal]) => {
+        let done = false;
+        each(goal, low, personality, last, (value) => (done = consider(value, i)));
+        return done;
+      });
+    if (!withLow(personality & 65535)) lowHalves(personality & 65535).some(withLow);
+  };
+  search();
+  if (best.points < 0) return null;
+
+  const met = kept.filter((one) => one.goals.some((goal) => meets(goal, best.value)));
+  const ability = met.find(({ other }) => other === 'ability');
+  const slot =
+    target === 'ability'
+      ? slots[best.goal]
+      : ability
+        ? slots[ability.goals.findIndex((goal) => meets(goal, best.value))]
+        : info >>> 30;
+  bytes.setU32(PERSONALITY, best.value);
+  bytes.setU32(ABILITY_WORD, ((info & 0x3fffffff) | (slot << 30)) >>> 0);
+  return met.map(({ other }) => other);
+}
+
+/** What can be given to the target with all of those to keep, by the same search */
+export function compatibleWith(
+  bytes: Words,
+  forms: Forms,
+  target: Target,
+  keep: Picks,
   last: number,
 ): number[] {
-  const found = new Set<number>();
+  const personality = bytes.getU32(PERSONALITY);
+  const slots = slotsOf(bytes.getU32(ABILITY_WORD), forms.own);
   const everyAbility = givableAbilities(
     Array.from({ length: last }, (_, i) => i + 1),
     last,
   );
-  // A fixed one is met by any personality: everything goes with it
-  const free = to.filter(([, id]) => !isBannedAbility(id, last));
-  for (const [, id] of to) if (isBannedAbility(id, last)) found.add(id);
-  const limit = free.length ? everyAbility.length + found.size : found.size;
-  const add = (value: number) => {
-    for (const [species, id] of free) found.add(drawAbility(id, species, value, last));
+  const originals = goalsFor(target, 0, forms, slots);
+  const free = originals.filter(([, id]) => !isBannedAbility(id, last));
+  const found = new Set(originals.map(([, id]) => id).filter((id) => isBannedAbility(id, last)));
+  const limit = found.size + (free.length ? everyAbility.length : 0);
+
+  // Those never replaced are kept by any personality
+  const kept = [...keep]
+    .filter(([other]) => other !== target)
+    .map(([other, id]) => goalsFor(other, id, forms, slots))
+    .filter((goals) => !goals.some(([, id, wanted]) => id === wanted && isBannedAbility(id, last)))
+    .map((goals) => goals.filter(([, id]) => !isBannedAbility(id, last)))
+    .sort((a, b) => a.length - b.length);
+  if (!kept.length) return free.length ? [...found, ...everyAbility] : [...found];
+  const [from, ...rest] = kept;
+  if (kept.some((goals) => !goals.length || isBannedAbility(goals[0][2], last))) return [...found];
+
+  const add = (value: number): boolean => {
+    if (rest.every((goals) => goals.some((goal) => drawn(goal, value, last) === goal[2]))) {
+      for (const goal of free) found.add(drawn(goal, value, last));
+    }
+    return false;
   };
-  const lows = [personality & 65535, ...lowHalves(personality & 65535)];
-  for (const [species, ability, wanted] of from) {
-    if (isBannedAbility(ability, last)) {
-      if (ability !== wanted) continue;
-      return [...found, ...everyAbility];
-    }
-    if (isBannedAbility(wanted, last)) continue;
-    for (const low of lows) {
-      if (found.size >= limit) return [...found];
-      each([species, ability, wanted], low, personality, last, (value) => (add(value), false));
-    }
+  for (const low of [personality & 65535, ...lowHalves(personality & 65535)]) {
+    if (found.size >= limit) break;
+    for (const goal of from) each(goal, low, personality, last, add);
   }
   return [...found];
-}
-
-/**
- * The innates that go with a picked ability, or with listAbilities, the abilities that go with a
- * picked innate. own and form: as in giveAbilityAndInnate
- */
-export function compatibleWith(
-  bytes: Words,
-  own: readonly number[],
-  form: readonly number[],
-  picked: number,
-  listAbilities: boolean,
-  last: number,
-): number[] {
-  const innate = firstInnate(form, last);
-  if (!innate) return [];
-  const abilities = slotsOf(bytes.getU32(ABILITY_WORD), own).map((slot) => own[at(slot)]);
-  return listAbilities
-    ? compatibleGoals(
-        bytes.getU32(PERSONALITY),
-        [[form[0], innate, picked]],
-        abilities.map((id) => [own[0], id] as const),
-        last,
-      )
-    : compatibleGoals(
-        bytes.getU32(PERSONALITY),
-        abilities.map((id): Goal => [own[0], id, picked]),
-        [[form[0], innate]],
-        last,
-      );
 }
 
 /** The abilities the game can give */

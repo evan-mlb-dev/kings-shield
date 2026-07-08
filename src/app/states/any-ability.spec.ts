@@ -200,6 +200,12 @@ describe('Elite Redux, any ability', () => {
 
   const innatesOf = (p: ParsedPokemon) =>
     Pokemon.fromParsed(p, db).innates.map((i) => i.ability.name);
+  const formOf = (p: ParsedPokemon) => db.megas.get(p.speciesId)?.get(p.heldItem) ?? p.speciesId;
+  /** In the first slot that can change */
+  const first = (p: ParsedPokemon, name: string) => ({
+    slot: session.choosableInnates(formOf(p))[0],
+    id: idOf(name),
+  });
   const ALL_RANDOM = `${PRIVATE}/elite-redux-all-random.sav`;
   const RANDOM_INNATES = 1 << 3;
 
@@ -216,7 +222,7 @@ describe('Elite Redux, any ability', () => {
       for (let i = 0; i < count; i++) {
         const old = all(session.save()!)[i];
         const others = all(session.save()!).filter((_, j) => j !== i);
-        session.apply(old, { innate: idOf('Huge Power') });
+        session.apply(old, { innate: first(old, 'Huge Power') });
         const now = all(reread());
         const form = db.megas.get(old.speciesId)?.get(old.heldItem) ?? old.speciesId;
         expect(innatesOf({ ...now[i], speciesId: form })).toContain('Huge Power');
@@ -232,7 +238,7 @@ describe('Elite Redux, any ability', () => {
         expect(now[i].moves).toEqual(old.moves);
       }
       expect(reread().randomizer).toEqual(before.randomizer);
-      expect(session.changes().every((c) => c.innate === 'Huge Power')).toBe(true);
+      expect(session.changes().every((c) => c.innates?.includes('Huge Power'))).toBe(true);
       while (session.changes().length) {
         const { key } = session.changes()[0];
         session.revert(all(session.save()!).find((p) => pokemonKey(p) === key)!);
@@ -245,73 +251,101 @@ describe('Elite Redux, any ability', () => {
     const { team } = await open(DEMO, RANDOM_INNATES);
     const [stone, mega] = [...db.megas.get(6)!][0];
     session.apply(team[0], { species: 6, item: stone });
-    session.apply(session.save()!.team[0], { innate: idOf('Levitate') });
+    const charizard = session.save()!.team[0];
+    session.apply(charizard, { innate: first(charizard, 'Levitate') });
     expect(innatesOf({ ...reread().team[0], speciesId: mega })[0]).toBe('Levitate');
   });
 
   const BOTH = RANDOM_INNATES | (1 << 5);
-  it.each(['ability first', 'innate first', 'at once'])('gives both: %s', async (order) => {
+  type Target = 'ability' | number;
+  const idsOf = (p: ParsedPokemon) => {
+    const { ability } = Pokemon.fromParsed(p, db);
+    const { innates } = Pokemon.fromParsed({ ...p, speciesId: formOf(p) }, db);
+    return new Map<Target, number>([
+      ['ability', ability!.id],
+      ...innates.map((i) => [i.slot, i.ability.id] as const),
+    ]);
+  };
+  const edit = (target: Target, id: number) =>
+    target === 'ability' ? { abilityId: id } : { innate: { slot: target, id } };
+
+  it.each([[['ability', 0, 1, 2]], [[2, 1, 'ability', 0]], [[1, 'ability', 2, 0]]] as [Target[]][])(
+    'picks them all among the listed ones: %s',
+    async (order) => {
+      const before = await open(DEMO, BOTH);
+      let seed = 5;
+      for (let i = 0; i < all(before).length; i++) {
+        const others = all(session.save()!).filter((_, j) => j !== i);
+        const start = all(session.save()!)[i];
+        const choosable: Target[] = ['ability', ...session.choosableInnates(formOf(start))];
+        const picked = new Map<Target, number>();
+        if (order[0] !== 'ability') session.toggleLock(start, 'ability');
+        for (const target of order.filter((t) => choosable.includes(t))) {
+          const mon = all(session.save()!)[i];
+          const listed = session.compatible(mon, target);
+          // The one it has always fits
+          if (listed) expect(listed.ids.has(idsOf(mon).get(target)!)).toBe(true);
+          const ids = listed ? [...listed.ids] : [idOf('Levitate')];
+          seed = (seed * 48271) % 2147483647;
+          const id = ids[seed % ids.length];
+          session.apply(mon, edit(target, id));
+          picked.set(target, id);
+          const now = all(reread())[i];
+          for (const [t, wanted] of picked) expect(idsOf(now).get(t)).toBe(wanted);
+          expect([...session.locksOf(now)].sort()).toEqual([...picked.keys()].sort());
+        }
+        const now = all(reread());
+        expect(now.filter((_, j) => j !== i)).toEqual(others);
+        expect(now[i].stats).toEqual(start.stats);
+        expect(now[i].moves).toEqual(start.moves);
+        for (const limit of [31, 63, 127, 191, 223]) {
+          const female = (p: ParsedPokemon) => (p.personality & 255) < limit;
+          expect(female(now[i])).toBe(female(start));
+        }
+      }
+      while (session.changes().length) {
+        const { key } = session.changes()[0];
+        session.revert(all(session.save()!).find((p) => pokemonKey(p) === key)!);
+      }
+      expect(working()).toEqual(bytes);
+    },
+  );
+
+  it('gives one that is not listed, and lets go of as few as possible', async () => {
     const before = await open(DEMO, BOTH);
-    const ids = { abilityId: idOf('Levitate'), innate: idOf('Huge Power') };
-    const edits =
-      order === 'at once' ? [ids] : [{ abilityId: ids.abilityId }, { innate: ids.innate }].slice();
-    if (order === 'innate first') edits.reverse();
-    let done = 0;
+    let tried = 0;
     for (let i = 0; i < all(before).length; i++) {
-      const others = all(session.save()!).filter((_, j) => j !== i);
-      const old = all(session.save()!)[i];
-      let refused = false;
-      for (const edit of edits) {
-        const kept = working().slice();
-        const mon = all(session.save()!)[i];
-        const list = 'innate' in edit ? ('innate' as const) : ('ability' as const);
-        const listed = session.compatible(mon, list)!.ids;
-        const last = edits.length === 2 && edit === edits[1];
-        if (order !== 'at once') {
-          session.apply(mon, edit);
-          if (last) refused = !listed.has(list === 'innate' ? ids.innate : ids.abilityId);
-          continue;
-        }
-        try {
-          session.apply(mon, edit);
-        } catch (error) {
-          expect((error as Error).message).toContain('cannot give both Levitate and Huge Power');
-          expect(working()).toEqual(kept);
-          refused = true;
-        }
-      }
-      const now = all(reread());
-      expect(now.filter((_, j) => j !== i)).toEqual(others);
-      expect(now[i].stats).toEqual(old.stats);
-      expect(now[i].moves).toEqual(old.moves);
-      const form = db.megas.get(old.speciesId)?.get(old.heldItem) ?? old.speciesId;
-      if (refused) {
-        // The last one picked is there, not the first
-        if (order === 'at once') continue;
-        const [change, both] = [session.changes().at(-1)!, ['Levitate', 'Huge Power']];
-        expect(order === 'ability first' ? change.ability : change.innate).toBeUndefined();
-        const names = [abilityOf(now[i]), innatesOf({ ...now[i], speciesId: form })[0]];
-        const at = order === 'ability first' ? 1 : 0;
-        expect(names[at]).toBe(both[at]);
-        continue;
-      }
-      done++;
-      expect(abilityOf(now[i])).toBe('Levitate');
-      expect(innatesOf({ ...now[i], speciesId: form })).toContain('Huge Power');
-      expect(session.changes().at(-1)).toMatchObject({ ability: 'Levitate', innate: 'Huge Power' });
+      const targets = () => session.choosableInnates(formOf(all(session.save()!)[i]));
+      if (targets().length < 3) continue;
+      const apply = (target: Target, name: string) =>
+        session.apply(all(session.save()!)[i], edit(target, idOf(name)));
+      apply('ability', 'Levitate');
+      const { ids } = session.compatible(all(session.save()!)[i], 0)!;
+      if (!ids.has(idOf('Huge Power'))) continue;
+      apply(0, 'Huge Power');
+      const fit = session.compatible(all(session.save()!)[i], 1)!;
+      expect(fit.kept).toEqual(expect.arrayContaining(['Levitate', 'Huge Power']));
+      if (fit.ids.has(idOf('Drought'))) continue;
+      apply(1, 'Drought');
+      tried++;
+      const now = all(reread())[i];
+      const has = idsOf(now);
+      expect(has.get(1)).toBe(idOf('Drought'));
+      const kept = [has.get('ability') === idOf('Levitate'), has.get(0) === idOf('Huge Power')];
+      expect(kept.filter(Boolean)).toHaveLength(1);
+      const change = session.changes().at(-1)!;
+      expect(change.innates?.[1]).toBe('Drought');
+      expect(change.ability).toBe(kept[0] ? 'Levitate' : undefined);
+      expect(change.innates?.[0]).toBe(kept[1] ? 'Huge Power' : undefined);
+      expect(session.locksOf(now).size).toBe(2);
     }
-    expect(done / all(before).length).toBeGreaterThan(0.7);
-    while (session.changes().length) {
-      const { key } = session.changes()[0];
-      session.revert(all(session.save()!).find((p) => pokemonKey(p) === key)!);
-    }
-    expect(working()).toEqual(bytes);
+    expect(tried).toBeGreaterThan(0);
   });
 
   it('gives an innate even when the ability it had cannot stay', async () => {
     const before = await open(DEMO, BOTH);
     for (const [i, mon] of all(before).entries()) {
-      session.apply(mon, { innate: idOf('Huge Power') });
+      session.apply(mon, { innate: first(mon, 'Huge Power') });
       const form = db.megas.get(mon.speciesId)?.get(mon.heldItem) ?? mon.speciesId;
       expect(innatesOf({ ...all(reread())[i], speciesId: form })).toContain('Huge Power');
     }
@@ -319,9 +353,13 @@ describe('Elite Redux, any ability', () => {
 
   it('refuses in a run without random innates, or an innate the game never gives', async () => {
     const { team } = await open(DEMO);
-    expect(() => session.apply(team[0], { innate: idOf('Huge Power') })).toThrow('cannot');
+    expect(() => session.apply(team[0], { innate: { slot: 0, id: idOf('Huge Power') } })).toThrow(
+      'cannot',
+    );
     const random = await open(DEMO, RANDOM_INNATES);
-    expect(() => session.apply(random.team[0], { innate: idOf('Wonder Guard') })).toThrow('cannot');
+    expect(() =>
+      session.apply(random.team[0], { innate: first(random.team[0], 'Wonder Guard') }),
+    ).toThrow('cannot');
     expect(working()).toEqual(bytes);
   });
 });

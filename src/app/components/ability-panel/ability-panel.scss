@@ -70,6 +70,68 @@
   }
 }
 
+.slot {
+  position: relative;
+  display: grid;
+}
+
+.lockable {
+  padding-right: 36px;
+}
+
+/* The innate to replace: the colour of the search */
+.target[aria-checked='true'] {
+  background: linear-gradient(180deg, #46362f, #332b29);
+  border-color: #ff9d5c;
+
+  b {
+    color: #ffb98a;
+  }
+}
+
+.lock {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  color: white;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  opacity: 0.4;
+
+  &:hover,
+  &:focus-visible {
+    background: rgb(255 255 255 / 10%);
+    opacity: 1;
+  }
+
+  &[aria-pressed='true'] {
+    color: #f0d58c;
+    opacity: 1;
+  }
+
+  svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+}
+
+.hint {
+  margin: 2px 0;
+  font-size: 0.68rem;
+  opacity: 0.6;
+}
+
 app-archetype-icon {
   margin: -5px 3px -3px 0;
 }

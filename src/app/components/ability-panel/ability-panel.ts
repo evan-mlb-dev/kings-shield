@@ -1,8 +1,9 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, input, output } from '@angular/core';
+import { Component, computed, input, linkedSignal, output } from '@angular/core';
 import type { Ability, Innate } from '../../services/pokemon.models';
 import type { AbilityPart } from '../../shared/ability-parts';
 import type { ArchetypeId } from '../../shared/archetypes';
+import type { Target } from '../../shared/elite-redux-personality';
 import type { Compatible } from '../../states/save-editor-session';
 import { AbilitySearch } from '../ability-search/ability-search';
 import { ArchetypeIcon } from '../../shared/icons/archetype-icon';
@@ -35,31 +36,41 @@ export const OTHER_ABILITY = -1;
         @if (unrestricted()) {
           <app-ability-search
             [abilities]="abilities()"
-            [compatible]="compatibleAbilities()"
+            [compatible]="fittingAbilities"
             [value]="other()?.id ?? null"
             (pick)="otherChange.emit($event)"
           />
         }
         @for (option of shown(); track option.choice) {
-          <button
-            type="button"
-            role="radio"
-            class="entry"
-            [attr.aria-checked]="option.choice === value()"
-            [title]="option.description"
-            (click)="choose(option.choice)"
-          >
-            <b>
-              @if (option.archetype; as archetype) {
-                <app-archetype-icon [archetype]="archetype" />
-              }
-              {{ option.name }}
-            </b>
-            <ng-container
-              [ngTemplateOutlet]="text"
-              [ngTemplateOutletContext]="{ $implicit: option.description, parts: option.parts }"
-            />
-          </button>
+          <div class="slot">
+            <button
+              type="button"
+              role="radio"
+              class="entry"
+              [class.lockable]="lockable('ability') && option.choice === value()"
+              [attr.aria-checked]="option.choice === value()"
+              [title]="option.description"
+              (click)="choose(option.choice)"
+            >
+              <b>
+                @if (option.archetype; as archetype) {
+                  <app-archetype-icon [archetype]="archetype" />
+                }
+                {{ option.name }}
+              </b>
+              <ng-container
+                [ngTemplateOutlet]="text"
+                [ngTemplateOutletContext]="{ $implicit: option.description, parts: option.parts }"
+              />
+            </button>
+
+            @if (lockable('ability') && option.choice === value()) {
+              <ng-container
+                [ngTemplateOutlet]="lock"
+                [ngTemplateOutletContext]="{ $implicit: 'ability', name: option.name }"
+              />
+            }
+          </div>
         }
       </div>
     </div>
@@ -70,34 +81,55 @@ export const OTHER_ABILITY = -1;
           <b class="mega" [title]="megaHint()">{{ mega.form }}</b>
         }
       </span>
-      <div class="list">
-        @if (innatesOpen()) {
+      <div
+        class="list"
+        [attr.role]="choosable().length ? 'radiogroup' : null"
+        [attr.aria-label]="choosable().length ? 'Innate to replace' : null"
+      >
+        @if (choosable().length) {
           <app-ability-search
             kind="innate"
+            [label]="'Innate ' + (slot() + 1) + ': any name'"
             [abilities]="abilities()"
-            [compatible]="compatibleInnates()"
-            [value]="innates()[0]?.ability?.id ?? null"
-            (pick)="innateChange.emit($event)"
+            [compatible]="fittingInnates"
+            [value]="replaced()?.ability?.id ?? null"
+            (pick)="pickInnate($event)"
           />
+          <p class="hint">Select the innate to replace. What is locked stays.</p>
         }
-        @for (innate of innates(); track $index) {
-          <div class="entry" [class.locked]="!innate.unlocked" [title]="innate.ability.description">
-            <b>
-              @if (innate.ability.archetype; as archetype) {
-                <app-archetype-icon [archetype]="archetype" />
-              }
-              {{ innate.ability.name }}
-              @if (!innate.unlocked) {
-                <span class="unlock">Level {{ innate.level }}</span>
-              }
-            </b>
-            <ng-container
-              [ngTemplateOutlet]="text"
-              [ngTemplateOutletContext]="{
-                $implicit: innate.ability.description,
-                parts: innate.ability.parts,
-              }"
-            />
+        @for (innate of innates(); track innate.slot) {
+          <div class="slot">
+            @if (choosable().includes(innate.slot)) {
+              <button
+                type="button"
+                role="radio"
+                class="entry target lockable"
+                [class.locked]="!innate.unlocked"
+                [attr.aria-checked]="innate.slot === slot()"
+                [title]="innate.ability.description"
+                (click)="slot.set(innate.slot)"
+              >
+                <ng-container
+                  [ngTemplateOutlet]="card"
+                  [ngTemplateOutletContext]="{ $implicit: innate }"
+                />
+              </button>
+              <ng-container
+                [ngTemplateOutlet]="lock"
+                [ngTemplateOutletContext]="{ $implicit: innate.slot, name: innate.ability.name }"
+              />
+            } @else {
+              <div
+                class="entry"
+                [class.locked]="!innate.unlocked"
+                [title]="innate.ability.description"
+              >
+                <ng-container
+                  [ngTemplateOutlet]="card"
+                  [ngTemplateOutletContext]="{ $implicit: innate }"
+                />
+              </div>
+            }
           </div>
         } @empty {
           <span class="none">{{
@@ -106,6 +138,47 @@ export const OTHER_ABILITY = -1;
         }
       </div>
     </div>
+
+    <ng-template #card let-innate>
+      <b>
+        @if (innate.ability.archetype; as archetype) {
+          <app-archetype-icon [archetype]="archetype" />
+        }
+        {{ innate.ability.name }}
+        @if (!innate.unlocked) {
+          <span class="unlock">Level {{ innate.level }}</span>
+        }
+      </b>
+      <ng-container
+        [ngTemplateOutlet]="text"
+        [ngTemplateOutletContext]="{
+          $implicit: innate.ability.description,
+          parts: innate.ability.parts,
+        }"
+      />
+    </ng-template>
+
+    <ng-template #lock let-target let-name="name">
+      <button
+        type="button"
+        class="lock"
+        [attr.aria-pressed]="locks().has(target)"
+        [attr.aria-label]="'Keep ' + name"
+        [title]="
+          locks().has(target)
+            ? 'Locked: it stays when you pick another one'
+            : 'Not locked: it may be drawn again when you pick another one'
+        "
+        (click)="lockToggle.emit(target)"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="5" y="11" width="14" height="9" rx="2" />
+          <path
+            [attr.d]="locks().has(target) ? 'M8 11V8a4 4 0 0 1 8 0v3' : 'M8 11V7a4 4 0 0 1 7.6-1.7'"
+          />
+        </svg>
+      </button>
+    </ng-template>
 
     <ng-template #text let-description let-parts="parts">
       <span class="description">{{ description }}</span>
@@ -135,11 +208,44 @@ export class AbilityPanel {
   readonly other = input<Ability | null>(null);
   readonly unrestricted = input(false);
   readonly otherChange = output<Ability>();
-  readonly innatesOpen = input(false);
-  readonly innateChange = output<Ability>();
-  /** Those that can be given without drawing the other one again; worked out when a list opens */
-  readonly compatibleAbilities = input<() => Compatible | null>(() => null);
-  readonly compatibleInnates = input<() => Compatible | null>(() => null);
+  /** The innates that can be picked: their slots, 0 to 2 */
+  readonly choosable = input<readonly number[]>([]);
+  readonly innateChange = output<{ slot: number; ability: Ability }>();
+  /** What stays when another one is picked */
+  readonly locks = input<ReadonlySet<Target>>(new Set<Target>());
+  readonly abilityLockable = input(false);
+  readonly lockToggle = output<Target>();
+  /** What can be given without losing what is locked; worked out when a list opens */
+  readonly compatible = input<(target: Target) => Compatible | null>(() => null);
+  /** Another Pokémon: back to its first innate */
+  readonly owner = input('');
+
+  /** The innate to replace */
+  protected readonly slot = linkedSignal<{ owner: string; choosable: readonly number[] }, number>({
+    source: () => ({ owner: this.owner(), choosable: this.choosable() }),
+    computation: ({ owner, choosable }, previous) =>
+      previous?.source.owner === owner && choosable.includes(previous.value)
+        ? previous.value
+        : (choosable[0] ?? 0),
+  });
+  protected readonly replaced = computed(() => this.innates().find((i) => i.slot === this.slot()));
+  protected readonly fittingAbilities = computed(() => this.compatible()('ability'));
+  protected readonly fittingInnates = computed(() => this.compatible()(this.slot()));
+
+  protected lockable(target: Target): boolean {
+    return target === 'ability'
+      ? this.abilityLockable() && this.choosable().length > 0
+      : this.choosable().includes(target);
+  }
+
+  /** Then on to the next one that is not locked */
+  protected pickInnate(ability: Ability): void {
+    const slot = this.slot();
+    this.innateChange.emit({ slot, ability });
+    const free = this.choosable().filter((s) => s !== slot && !this.locks().has(s));
+    this.slot.set(free.find((s) => s > slot) ?? free[0] ?? slot);
+  }
+
   protected readonly shown = computed<readonly AbilityChoiceOption[]>(() => {
     const other = this.other();
     return other ? [{ ...other, choice: OTHER_ABILITY }, ...this.options()] : this.options();

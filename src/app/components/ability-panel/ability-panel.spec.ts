@@ -16,6 +16,8 @@ describe('AbilityPanel, unrestricted mode', () => {
   const names = (selector: string) => all(selector).map((e) => e.textContent.trim());
 
   beforeEach(async () => {
+    // Not in the test environment
+    Element.prototype.scrollTo ??= () => {};
     fixture = TestBed.createComponent(AbilityPanel);
     fixture.componentRef.setInput('options', [{ choice: 0, name: 'Own', description: 'Mine' }]);
     fixture.componentRef.setInput('value', 0);
@@ -66,11 +68,11 @@ describe('AbilityPanel, unrestricted mode', () => {
     fixture.componentRef.setInput('unrestricted', true);
     await fixture.whenStable();
     expect(all('app-ability-search')).toHaveLength(1);
-    fixture.componentRef.setInput('innatesOpen', true);
+    fixture.componentRef.setInput('choosable', [0, 1, 2]);
     await fixture.whenStable();
     expect(all('app-ability-search input').map((e) => e.getAttribute('aria-label'))).toEqual([
       'Search any ability',
-      'Search any innate',
+      'Innate 1: any name',
     ]);
   });
 });

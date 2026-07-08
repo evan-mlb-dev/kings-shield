@@ -44,8 +44,8 @@ const plain = (text: string) =>
       class="text-input"
       type="text"
       role="combobox"
-      [placeholder]="'Search any ' + kind() + ' or effect…'"
-      [attr.aria-label]="'Search any ' + kind()"
+      [placeholder]="(label() || 'Search any ' + kind()) + ' or effect…'"
+      [attr.aria-label]="label() || 'Search any ' + kind()"
       aria-controls="any-ability"
       autocomplete="off"
       spellcheck="false"
@@ -93,7 +93,7 @@ const plain = (text: string) =>
                   <span class="description">{{ ability.description }}</span>
                 </div>
               } @else {
-                <div class="group">
+                <div class="group" [title]="row.note">
                   <b>{{ row.title }}</b> <span>{{ row.note }}</span>
                 </div>
               }
@@ -116,6 +116,8 @@ export class AbilitySearch {
   /** In the order of the list */
   readonly abilities = input.required<readonly Ability[]>();
   readonly kind = input<'ability' | 'innate'>('ability');
+  /** Instead of "Search any ability" */
+  readonly label = input('');
   /** The one the Pokémon has */
   readonly value = input<number | null>(null);
   readonly pick = output<Ability>();
@@ -147,7 +149,7 @@ export class AbilitySearch {
   private readonly groups = computed(() => {
     const compatible = this.compatible()();
     const all = this.matching();
-    if (!compatible) return { first: all, others: [], kept: '' };
+    if (!compatible) return { first: all, others: [], kept: [] };
     return {
       first: all.filter((a) => compatible.ids.has(a.id)),
       others: all.filter((a) => !compatible.ids.has(a.id)),
@@ -158,12 +160,13 @@ export class AbilitySearch {
   protected readonly rows = computed<Row[]>(() => {
     const { first, others, kept } = this.groups();
     const rows = this.visible().map((ability, index): Row => ({ ability, index }));
-    if (!kept) return rows;
+    if (!kept.length) return rows;
+    const lost = kept.length > 1 ? 'some of them are' : `${kept[0]} is`;
     const title = this.kind() === 'innate' ? 'Compatible innates' : 'Compatible abilities';
     return [
-      ...(first.length ? [{ title, note: `keep ${kept}`, index: -1 }] : []),
+      ...(first.length ? [{ title, note: `keep ${kept.join(', ')}`, index: -1 }] : []),
       ...rows.slice(0, first.length),
-      ...(others.length ? [{ title: 'Others', note: `${kept} is drawn again`, index: -1 }] : []),
+      ...(others.length ? [{ title: 'Others', note: `${lost} drawn again`, index: -1 }] : []),
       ...rows.slice(first.length),
     ];
   });
