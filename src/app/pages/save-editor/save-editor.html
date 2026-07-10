@@ -474,9 +474,9 @@
                   @if (previewMon()) {
                     <app-ability-panel
                       [options]="abilityChoices()"
-                      [value]="anyAbility() ? OTHER_ABILITY : ability()"
+                      [value]="shownAbility()"
                       [abilities]="anyAbilities()"
-                      [other]="anyAbility()"
+                      [other]="otherAbility()"
                       [unrestricted]="unrestricted()"
                       (otherChange)="chooseAnyAbility($event)"
                       [choosable]="choosableInnates()"

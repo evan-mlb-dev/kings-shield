@@ -160,6 +160,31 @@ describe('Elite Redux, any ability', () => {
     expect(abilityOf(reread().team[0])).toBe('Levitate');
   });
 
+  it.each([0, (1 << 3) | (1 << 5)])('remembers the last one out of its own (%i)', async (flags) => {
+    await open(DEMO, flags);
+    const mon = () => session.save()!.team[0];
+    const own = db.species.get(mon().speciesId)!.abilityIds!.filter(Boolean);
+    for (const name of ['Levitate', 'Drought']) {
+      session.apply(mon(), { abilityId: idOf(name) });
+      for (const abilityId of own) {
+        session.apply(mon(), { abilityId });
+        expect(Pokemon.fromParsed(mon(), db).ability!.id).toBe(abilityId);
+        expect(session.otherAbilityOf(mon())).toBe(idOf(name));
+      }
+      // By slot, as the list of the page does from one of its own to another
+      const { abilityIds } = db.species.get(mon().speciesId)!;
+      for (const ability of [0, 1, 2, 0] as const) {
+        const id = abilityIds![ability === 2 ? 0 : 1 + ability];
+        if (!id) continue;
+        session.apply(mon(), { ability });
+        expect(Pokemon.fromParsed(mon(), db).ability!.id).toBe(id);
+        expect(session.otherAbilityOf(mon())).toBe(idOf(name));
+      }
+    }
+    session.revert(mon());
+    expect(session.otherAbilityOf(mon())).toBeUndefined();
+  });
+
   it('keeps the own ability of the Mega', async () => {
     const { team } = await open(DEMO);
     const [base, stones] = [...db.megas].find(([id]) => id === 6)!;

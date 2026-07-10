@@ -165,6 +165,9 @@ export class SaveEditorSession {
   /** Elite Redux: what each Pokémon keeps when its ability or an innate is picked, by key */
   private readonly locks = signal<ReadonlyMap<string, ReadonlySet<Target>>>(new Map());
 
+  /** Elite Redux: the last ability out of its own that each Pokémon had, by key, to go back to it */
+  private readonly otherAbilities = signal<ReadonlyMap<string, number>>(new Map());
+
   /** The working copy, parsed again after every edit */
   readonly save = signal<ParsedSave | null>(null);
 
@@ -292,6 +295,7 @@ export class SaveEditorSession {
     this.editor = null;
     this.renamed = new Map();
     this.locks.set(new Map());
+    this.otherAbilities.set(new Map());
     this.joining.set([]);
     this._changes.set([]);
     this.extended.set(false);
@@ -333,6 +337,7 @@ export class SaveEditorSession {
     const renames = new Map<string, string>();
     const wasOpen = editor.random.abilities;
     let locks = this.locksOf(mon);
+    let other = this.otherAbilityOf(mon);
     try {
       let current = mon;
       if (edit.species !== undefined && edit.species !== mon.speciesId) {
@@ -402,6 +407,11 @@ export class SaveEditorSession {
       }
       const picks: [Target, number][] = [];
       if (abilityId !== undefined) picks.push(['ability', abilityId]);
+      if (edit.abilityId !== undefined && this.isEliteRedux()) {
+        const own = this.db.species.get(current.speciesId)?.abilityIds ?? [];
+        other =
+          [edit.abilityId, this.abilityOf(mon)].find((id) => id && !own.includes(id)) ?? other;
+      }
       if (edit.innate) picks.push([edit.innate.slot, edit.innate.id]);
       for (const [target, id] of picks) {
         const before = pokemonKey(current);
@@ -448,6 +458,7 @@ export class SaveEditorSession {
       if (!wasOpen && editor.random.abilities) this.extended.set(true);
       if (newKey !== oldKey) this.rename(oldKey, newKey);
       this.setLocks(newKey, locks);
+      this.setOtherAbility(newKey, other);
       this.recordChange(oldKey, newKey, current, fields);
       this.reparse();
     } catch (error) {
@@ -481,6 +492,20 @@ export class SaveEditorSession {
 
   locksOf(mon: ParsedPokemon): ReadonlySet<Target> {
     return this.locks().get(pokemonKey(mon)) ?? FIRST_LOCKS;
+  }
+
+  /** Still offered once another ability is chosen */
+  otherAbilityOf(mon: ParsedPokemon): number | undefined {
+    return this.otherAbilities().get(pokemonKey(mon));
+  }
+
+  private setOtherAbility(key: string, id: number | undefined): void {
+    this.otherAbilities.update((all) => {
+      const next = new Map(all);
+      if (id) next.set(key, id);
+      else next.delete(key);
+      return next;
+    });
   }
 
   private setLocks(key: string, locks: ReadonlySet<Target>): void {
@@ -555,9 +580,11 @@ export class SaveEditorSession {
     if (!this.editor!.random.abilities) return edit.abilityId === own ? undefined : edit.abilityId;
     if (!this.unrestricted.on()) return undefined;
     if (edit.abilityId !== undefined) return edit.abilityId;
+    // One of its own, by its slot: the one shown, not what the run draws from it
+    if (edit.ability !== undefined) return own;
     if (this.editor!.random.others) return undefined;
     const current = this.abilityOf(before);
-    return edit.ability !== undefined || current === this.slotAbilityOf(before) ? own : current;
+    return current === this.slotAbilityOf(before) ? own : current;
   }
 
   private extend(mon: ParsedPokemon, renames: Map<string, string>): ParsedPokemon {
@@ -897,6 +924,7 @@ export class SaveEditorSession {
     this.joining.update((keys) => keys.filter((k) => k !== originalKey));
     this.reminders.set(key, []);
     this.setLocks(originalKey, FIRST_LOCKS);
+    this.setOtherAbility(originalKey, undefined);
     this._changes.update((changes) => changes.filter((c) => c.key !== key));
     if (this.extended()) {
       if (!this._changes().length && !this.runChanged() && !this.playerIdChanged()) {
@@ -1012,6 +1040,7 @@ export class SaveEditorSession {
     this.reminders.rename(oldKey, newKey);
     const locks = this.locks().get(oldKey);
     if (locks) this.setLocks(newKey, locks);
+    this.setOtherAbility(newKey, this.otherAbilities().get(oldKey));
   }
 
   private recordChange(

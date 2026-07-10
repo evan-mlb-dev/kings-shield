@@ -64,6 +64,20 @@ describe('AbilityPanel, unrestricted mode', () => {
     ]);
   });
 
+  it('goes back to the ability given before', async () => {
+    const [others, owns]: [string[], number[]] = [[], []];
+    fixture.componentInstance.otherChange.subscribe((a) => others.push(a.name));
+    fixture.componentInstance.valueChange.subscribe((choice) => owns.push(choice));
+    fixture.componentRef.setInput('other', ALL[1]);
+    await fixture.whenStable();
+    const [other, own] = all('[role=radio]');
+    expect([other, own].map((e) => e.getAttribute('aria-checked'))).toEqual(['false', 'true']);
+    own.click();
+    other.click();
+    expect(others).toEqual(['Drought']);
+    expect(owns).toEqual([]);
+  });
+
   it('searches the innates only when the run allows it', async () => {
     fixture.componentRef.setInput('unrestricted', true);
     await fixture.whenStable();

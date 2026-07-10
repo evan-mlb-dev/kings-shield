@@ -620,18 +620,34 @@ export class SaveEditorPage {
       .map((id) => this.db.abilities.get(id)!)
       .sort((a, b) => a.name.localeCompare(b.name));
   });
-  protected readonly OTHER_ABILITY = OTHER_ABILITY;
-  protected readonly anyAbility = computed(() => {
+  /** The slot that has this ability, the one of the form first */
+  private ownChoice(id: number | undefined): AbilityChoice | undefined {
+    const speciesId = this.evolveTo() ?? this.selected()?.parsed.speciesId;
+    if (speciesId === undefined || !id) return undefined;
+    return ([this.ability(), 0, 1, 2] as const).find(
+      (choice) => this.slotAbility(speciesId, choice) === id,
+    );
+  }
+
+  /** The one shown as chosen. In a random run, one of its own can come from another slot */
+  protected readonly shownAbility = computed<number>(() => {
     const id = this.isEliteRedux() ? this.abilityId() : undefined;
-    return id === undefined ? null : (this.db.abilities.get(id) ?? null);
+    return id === undefined ? this.ability() : (this.ownChoice(id) ?? OTHER_ABILITY);
+  });
+
+  /** The last one out of its own, chosen or not */
+  protected readonly otherAbility = computed(() => {
+    const entry = this.selected();
+    if (!entry || !this.isEliteRedux() || !this.unrestricted()) return null;
+    const chosen = this.shownAbility() === OTHER_ABILITY;
+    const id = chosen ? this.abilityId() : this.session.otherAbilityOf(entry.parsed);
+    if (!id || (!chosen && this.ownChoice(id) !== undefined)) return null;
+    return this.db.abilities.get(id) ?? null;
   });
 
   protected chooseAnyAbility(ability: Ability): void {
-    const speciesId = this.evolveTo() ?? this.selected()?.parsed.speciesId;
-    if (speciesId === undefined || !this.unrestricted()) return;
-    const own = ([this.ability(), 0, 1, 2] as const).find(
-      (choice) => this.slotAbility(speciesId, choice) === ability.id,
-    );
+    if (!this.selected() || !this.unrestricted()) return;
+    const own = this.ownChoice(ability.id);
     if (own !== undefined) this.chooseAbility(own);
     else this.abilityId.set(ability.id);
   }
@@ -778,7 +794,8 @@ export class SaveEditorPage {
       this.unrestricted() ? undefined : entry.parsed.randomAbilities,
     );
     const hidden = !!entry.parsed.unknown?.abilities;
-    const current = this.ability();
+    const shown = this.shownAbility();
+    const current = shown === OTHER_ABILITY ? this.ability() : shown;
     const order = [ids[1], ids[2], ids[0]];
     return order.flatMap((id, choice) => {
       // Some species have the same ability twice: shown once, the current choice first
@@ -1454,7 +1471,7 @@ export class SaveEditorPage {
         this.keepLayout([after], slots);
         this.selectedKey.set(after);
       }
-      if (changes.abilityId !== undefined && entry.parsed.randomInnates) {
+      if ((changes.abilityId ?? changes.ability) !== undefined && entry.parsed.randomInnates) {
         const name = this.selected()?.mon.ability?.name;
         this.tellDrawn(entry, `Its ability is now ${name}.`, 'ability', locks);
       }

@@ -37,7 +37,7 @@ export const OTHER_ABILITY = -1;
           <app-ability-search
             [abilities]="abilities()"
             [compatible]="fittingAbilities"
-            [value]="other()?.id ?? null"
+            [value]="value() === OTHER ? (other()?.id ?? null) : null"
             (pick)="otherChange.emit($event)"
           />
         }
@@ -203,7 +203,7 @@ export class AbilityPanel {
   );
   readonly valueChange = output<number>();
 
-  /** Unrestricted mode: every ability, and the one given out of its own, first in the list */
+  /** Unrestricted mode: every ability, and the last one given out of its own, first in the list */
   readonly abilities = input<readonly Ability[]>([]);
   readonly other = input<Ability | null>(null);
   readonly unrestricted = input(false);
@@ -251,7 +251,12 @@ export class AbilityPanel {
     return other ? [{ ...other, choice: OTHER_ABILITY }, ...this.options()] : this.options();
   });
 
+  protected readonly OTHER = OTHER_ABILITY;
+
   protected choose(choice: number): void {
+    const other = this.other();
+    if (choice === this.value()) return;
     if (choice !== OTHER_ABILITY) this.valueChange.emit(choice);
+    else if (other) this.otherChange.emit(other);
   }
 }
