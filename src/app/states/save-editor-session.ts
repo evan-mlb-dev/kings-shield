@@ -268,7 +268,10 @@ export class SaveEditorSession {
     return (
       !!run &&
       !!opened &&
-      (run.gender !== opened.gender || run.season !== opened.season || run.evs !== opened.evs)
+      (run.gender !== opened.gender ||
+        run.season !== opened.season ||
+        run.evs !== opened.evs ||
+        run.innates !== opened.innates)
     );
   });
 
@@ -594,6 +597,13 @@ export class SaveEditorSession {
       throw new SaveEditError('Not available in a run with random innates, types or moves.');
     }
     const others = [...save.team, ...save.pc].filter((p) => place(p) !== place(mon));
+    this.turnOnAbilities(others, renames);
+    return this.byPlace().get(place(mon))!;
+  }
+
+  /** These Pokémon keep the ability they have */
+  private turnOnAbilities(others: readonly ParsedPokemon[], renames: Map<string, string>): void {
+    const editor = this.editor!;
     editor.extend();
     const open = this.byPlace();
     for (const other of others) {
@@ -605,7 +615,6 @@ export class SaveEditorSession {
       const key = pokemonKey(now.get(place(other))!);
       if (key !== pokemonKey(other)) renames.set(pokemonKey(other), key);
     }
-    return now.get(place(mon))!;
   }
 
   /** The working copy as it is now */
@@ -831,14 +840,19 @@ export class SaveEditorSession {
     return changed;
   }
 
-  /** Elite Redux: gender of the player, season, EVs */
+  /** Elite Redux: gender of the player, season, EVs, random innates */
   setRun(change: Partial<RunOptions>): void {
     const editor = this.editor;
     const save = this.save();
     if (!editor || !save) throw new SaveEditError('No save to edit.');
     const mons = [...save.team, ...save.pc].filter((p) => isOwner(p, save));
     const backup = editor.writer.bytes.slice();
+    const renames = new Map<string, string>();
+    // Along with the innates: afterwards, the others could not keep both
+    const { abilities, others } = editor.random;
+    const extend = !!change.innates && !abilities && !others;
     try {
+      if (extend) this.turnOnAbilities([...save.team, ...save.pc], renames);
       editor.setRun(change, mons);
       if (change.evs !== undefined) {
         editor.countEvs(save.team, change.evs);
@@ -847,7 +861,17 @@ export class SaveEditorSession {
       editor.writer.bytes.set(backup);
       throw error;
     }
+    for (const [from, to] of renames) this.follow(from, to);
+    if (extend) this.extended.set(true);
+    if (change.innates !== undefined) {
+      this.locks.set(new Map());
+      this._changes.update((all) => all.map((c) => ({ ...c, innates: undefined })));
+    }
     this.reparse();
+    if (this.extended() && !this.hasChanges()) {
+      this.restart();
+      return;
+    }
     const now = this.save();
     if (change.evs !== undefined && now) this.training.set(trainingOf(now));
   }

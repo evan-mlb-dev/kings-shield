@@ -1,11 +1,12 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, computed, input, linkedSignal, output } from '@angular/core';
+import { Component, computed, input, linkedSignal, output, signal } from '@angular/core';
 import type { Ability, Innate } from '../../services/pokemon.models';
 import type { AbilityPart } from '../../shared/ability-parts';
 import type { ArchetypeId } from '../../shared/archetypes';
 import type { Target } from '../../shared/elite-redux-personality';
 import type { Compatible } from '../../states/save-editor-session';
 import { AbilitySearch } from '../ability-search/ability-search';
+import { RandomInnates } from '../random-innates/random-innates';
 import { ArchetypeIcon } from '../../shared/icons/archetype-icon';
 
 export interface AbilityChoiceOption {
@@ -23,7 +24,7 @@ export const OTHER_ABILITY = -1;
 /** Elite Redux: one ability out of three, plus the innates that are always active */
 @Component({
   selector: 'app-ability-panel',
-  imports: [AbilitySearch, ArchetypeIcon, NgTemplateOutlet],
+  imports: [AbilitySearch, ArchetypeIcon, NgTemplateOutlet, RandomInnates],
   template: `
     <div class="line">
       <span class="label">
@@ -96,6 +97,27 @@ export const OTHER_ABILITY = -1;
             (pick)="pickInnate($event)"
           />
           <p class="hint">Select the innate to replace. What is locked stays.</p>
+        }
+        @if (innatesOffered()) {
+          <div class="offer" (keydown.escape)="asking.set(false)" (focusout)="onFocusOut($event)">
+            <button
+              type="button"
+              class="unlock-innates"
+              [attr.aria-expanded]="asking()"
+              (click)="asking.set(!asking())"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01"
+                />
+              </svg>
+              Choose custom innates
+            </button>
+            @if (asking()) {
+              <app-random-innates [on]="false" (answer)="answer($event)" />
+            }
+          </div>
+          <p class="hint">Turns on random innates for this run.</p>
         }
         @for (innate of innates(); track innate.slot) {
           <div class="slot">
@@ -210,6 +232,10 @@ export class AbilityPanel {
   readonly otherChange = output<Ability>();
   /** The innates that can be picked: their slots, 0 to 2 */
   readonly choosable = input<readonly number[]>([]);
+  /** They can be picked once the run has them random */
+  readonly innatesOffered = input(false);
+  readonly innatesAccept = output();
+  protected readonly asking = signal(false);
   readonly innateChange = output<{ slot: number; ability: Ability }>();
   /** What stays when another one is picked */
   readonly locks = input<ReadonlySet<Target>>(new Set<Target>());
@@ -250,6 +276,16 @@ export class AbilityPanel {
     const other = this.other();
     return other ? [{ ...other, choice: OTHER_ABILITY }, ...this.options()] : this.options();
   });
+
+  protected answer(yes: boolean): void {
+    this.asking.set(false);
+    if (yes) this.innatesAccept.emit();
+  }
+
+  protected onFocusOut(event: FocusEvent): void {
+    const inside = (event.currentTarget as HTMLElement).contains(event.relatedTarget as Node);
+    if (!inside) this.asking.set(false);
+  }
 
   protected readonly OTHER = OTHER_ABILITY;
 

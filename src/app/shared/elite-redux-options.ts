@@ -9,4 +9,6 @@ export interface RunOptions {
   gender: TrainerGender;
   season: Season;
   evs: boolean;
+  /** Random ones: they can then be picked */
+  innates: boolean;
 }

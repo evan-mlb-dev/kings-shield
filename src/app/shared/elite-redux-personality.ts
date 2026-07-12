@@ -60,6 +60,13 @@ export function turnOnRandomAbilities(view: DataView, section: number): void {
   view.setUint16(at, view.getUint16(at, true) | RANDOM_ABILITIES, true);
 }
 
+/** Those of every Pokémon change: none of them can be expected to keep its own */
+export function setRandomInnates(view: DataView, section: number, on: boolean): void {
+  const at = section + RANDOM_OPTIONS;
+  const others = view.getUint16(at, true) & ~RANDOM_INNATES;
+  view.setUint16(at, others | (on ? RANDOM_INNATES : 0), true);
+}
+
 /** What the game gives for this goal */
 const drawn = ([species, ability]: Goal, personality: number, last: number) =>
   drawAbility(ability, species, personality, last);

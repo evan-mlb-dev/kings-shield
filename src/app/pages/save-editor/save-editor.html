@@ -78,7 +78,7 @@
         </button>
       </div>
       @if (session.save()?.run; as run) {
-        <app-run-options [run]="run" (runChange)="setRun($event)" />
+        <app-run-options [run]="run" [unrestricted]="unrestricted()" (runChange)="setRun($event)" />
       }
       <button
         type="button"
@@ -480,6 +480,8 @@
                       [unrestricted]="unrestricted()"
                       (otherChange)="chooseAnyAbility($event)"
                       [choosable]="choosableInnates()"
+                      [innatesOffered]="unrestricted() && session.save()?.run?.innates === false"
+                      (innatesAccept)="setRun({ innates: true })"
                       [compatible]="compatible"
                       [locks]="locks()"
                       [abilityLockable]="!!entry.parsed.randomAbilities"
@@ -695,7 +697,7 @@
       @if (session.runChanged() && session.save()?.run; as run) {
         <p class="hint">
           Run: {{ run.gender }}, {{ run.season.toLowerCase() }} season, EVs
-          {{ run.evs ? 'on' : 'off' }}
+          {{ run.evs ? 'on' : 'off' }}, {{ run.innates ? 'random' : 'normal' }} innates
         </p>
       }
       <app-changes-table

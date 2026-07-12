@@ -78,6 +78,27 @@ describe('AbilityPanel, unrestricted mode', () => {
     expect(owns).toEqual([]);
   });
 
+  it('offers the innates, and asks before', async () => {
+    let accepted = 0;
+    fixture.componentInstance.innatesAccept.subscribe(() => accepted++);
+    expect(all('.offer')).toHaveLength(0);
+    fixture.componentRef.setInput('innatesOffered', true);
+    await fixture.whenStable();
+    for (const [answer, count] of [
+      ['Cancel', 0],
+      ['Turn on', 1],
+    ] as const) {
+      all('.offer button')[0].click();
+      await fixture.whenStable();
+      all('app-random-innates button')
+        .find((e) => e.textContent.trim() === answer)
+        .click();
+      await fixture.whenStable();
+      expect(accepted).toBe(count);
+      expect(all('app-random-innates')).toHaveLength(0);
+    }
+  });
+
   it('searches the innates only when the run allows it', async () => {
     fixture.componentRef.setInput('unrestricted', true);
     await fixture.whenStable();

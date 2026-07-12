@@ -2,11 +2,13 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { TestBed } from '@angular/core/testing';
 import { PokemonDb } from '../models/pokemon/pokemon-db';
+import { Pokemon } from '../services/pokemon.models';
 import { SaveFileParser } from '../services/save-file-parser';
 import { SEASONS } from '../shared/elite-redux-options';
 import { GameStateService } from './game-state';
 import { SaveBytesState } from './save-bytes';
 import { SaveEditorSession } from './save-editor-session';
+import { UnrestrictedState } from './unrestricted';
 
 describe('Elite Redux, options of the run', () => {
   let db: PokemonDb;
@@ -32,13 +34,18 @@ describe('Elite Redux, options of the run', () => {
 
   it('changes the gender and the season, and nothing else', () => {
     const before = without();
-    expect(session.save()!.run).toEqual({ gender: 'Boy', season: 'Autumn', evs: false });
+    expect(session.save()!.run).toEqual({
+      gender: 'Boy',
+      season: 'Autumn',
+      evs: false,
+      innates: false,
+    });
     session.setRun({ gender: 'Girl' });
     expect(session.save()!.run!.gender).toBe('Girl');
     expect(session.hasChanges()).toBe(true);
     for (const season of SEASONS) {
       session.setRun({ season });
-      expect(session.save()!.run).toEqual({ gender: 'Girl', season, evs: false });
+      expect(session.save()!.run).toEqual({ gender: 'Girl', season, evs: false, innates: false });
     }
     expect(without()).toEqual(before);
     session.setRun({ gender: 'Boy', season: 'Autumn' });
@@ -67,5 +74,55 @@ describe('Elite Redux, options of the run', () => {
     expect(stats()).toEqual(on);
     session.setRun({ evs: false });
     expect(without()).toEqual(before);
+  });
+
+  const all = () => [...session.save()!.team, ...session.save()!.pc];
+  const abilities = () => all().map((p) => Pokemon.fromParsed(p, db).ability?.name);
+  const innates = (i: number) =>
+    Pokemon.fromParsed(all()[i], db).innates.map((innate) => innate.ability.name);
+  const bytes = () =>
+    (
+      session as unknown as { editor: { writer: { toBytes(): Uint8Array } } }
+    ).editor.writer.toBytes();
+  const rest = () =>
+    all().map((p) => ({
+      ...p,
+      personality: 0,
+      tint: null,
+      abilitySlot: 0,
+      hiddenAbility: false,
+      randomAbilities: null,
+      randomInnates: null,
+    }));
+
+  it('makes the innates random: abilities kept, innates to pick, and back', () => {
+    const opened = bytes().slice();
+    const [before, kept] = [rest(), abilities()];
+    const own = innates(0);
+    session.setRun({ innates: true });
+    expect(session.save()!.randomizer).toMatchObject({ abilities: true, innates: true });
+    expect(abilities()).toEqual(kept);
+    expect(rest()).toEqual(before);
+    expect(innates(0)).not.toEqual(own);
+    TestBed.inject(UnrestrictedState).on.set(true);
+    const id = [...db.abilities.values()].find((a) => a.name === 'Huge Power')!.id;
+    const others = all().slice(1);
+    session.apply(all()[0], { innate: { slot: 1, id } });
+    expect(innates(0)[1]).toBe('Huge Power');
+    expect(abilities()).toEqual(kept);
+    expect(all().slice(1)).toEqual(others);
+    // Off with a change pending: the innates of the species, the abilities still kept
+    session.setRun({ innates: false });
+    expect(innates(0)).toEqual(own);
+    expect(abilities()).toEqual(kept);
+    session.revert(all()[0]);
+    expect(session.hasChanges()).toBe(false);
+    expect(bytes()).toEqual(opened);
+    // Off with nothing else changed: the save as it was
+    session.setRun({ innates: true });
+    session.setRun({ innates: false });
+    expect(session.hasChanges()).toBe(false);
+    expect(bytes()).toEqual(opened);
+    TestBed.inject(UnrestrictedState).on.set(false);
   });
 });

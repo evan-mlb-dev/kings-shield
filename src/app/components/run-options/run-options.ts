@@ -8,6 +8,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { RandomInnates } from '../random-innates/random-innates';
 import { type RunOptions, type Season, SEASONS } from '../../shared/elite-redux-options';
 
 /** Strokes of the icons, on a 24 x 24 grid */
@@ -25,12 +26,17 @@ const SEASON_ICONS: Readonly<Record<Season, string>> = {
 /** Elite Redux: what the game lets the player be and see, kept in the save */
 @Component({
   selector: 'app-run-options',
+  imports: [RandomInnates],
   templateUrl: './run-options.html',
   styleUrl: './run-options.scss',
 })
 export class RunOptionsBar {
   readonly run = input.required<RunOptions>();
   readonly runChange = output<Partial<RunOptions>>();
+  /** Unrestricted mode: the innates can be made random */
+  readonly unrestricted = input(false);
+  protected readonly asking = signal(false);
+  private readonly innates = viewChild<ElementRef<HTMLButtonElement>>('innates');
 
   protected readonly seasons = SEASONS;
   protected readonly girl = computed(() => this.run().gender === 'Girl');
@@ -56,6 +62,21 @@ export class RunOptionsBar {
   protected setSeason(season: Season): void {
     this.close();
     if (season !== this.run().season) this.runChange.emit({ season });
+  }
+
+  protected ask(): void {
+    this.asking.update((asking) => !asking);
+  }
+
+  protected answer(yes: boolean): void {
+    this.asking.set(false);
+    this.innates()?.nativeElement.focus();
+    if (yes) this.runChange.emit({ innates: !this.run().innates });
+  }
+
+  protected onAskFocusOut(event: FocusEvent): void {
+    const inside = (event.currentTarget as HTMLElement).contains(event.relatedTarget as Node);
+    if (!inside) this.asking.set(false);
   }
 
   private close(): void {

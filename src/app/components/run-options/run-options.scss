@@ -119,6 +119,27 @@ path {
   animation: season-in 0.12s ease-out;
 }
 
+.ask {
+  position: relative;
+}
+
+.short {
+  display: none;
+}
+
+.dots {
+  stroke-width: 3;
+}
+
+.question {
+  right: 0;
+  display: block;
+  width: 270px;
+  padding: 12px;
+  left: auto;
+  transform-origin: top right;
+}
+
 @keyframes season-in {
   from {
     opacity: 0;
@@ -218,5 +239,44 @@ path {
 @media (760px < width <= 1300px) {
   .text {
     display: none;
+  }
+}
+
+@media (760px < width <= 1440px) {
+  // The die alone, green when it is on
+  .ask > .chip {
+    .text,
+    .track {
+      display: none;
+    }
+
+    .short {
+      display: block;
+      color: rgb(255 255 255 / 55%);
+    }
+
+    &[aria-checked='true'] {
+      border-color: #3fb950;
+
+      .short {
+        color: #56d364;
+      }
+    }
+  }
+}
+
+// From the left of the bar: it stays on the screen
+@media (width <= 760px) {
+  :host {
+    position: relative;
+  }
+
+  .ask {
+    position: static;
+  }
+
+  .question {
+    right: auto;
+    left: 0;
   }
 }

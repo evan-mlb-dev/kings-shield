@@ -49,6 +49,7 @@ import {
   type Picks,
   type RandomRun,
   randomRun,
+  setRandomInnates,
   type Target,
   turnOnRandomAbilities,
 } from '../shared/elite-redux-personality';
@@ -411,6 +412,9 @@ export class EliteReduxEditor extends SaveEditor {
         const rest = bytes.getU8(FLAGS) & ~OT_GENDER_BIT;
         bytes.setU8(FLAGS, rest | (run.gender === 'Girl' ? OT_GENDER_BIT : 0));
       }
+    }
+    if (run.innates !== undefined) {
+      setRandomInnates(this.writer.view, this.writer.sectionOffset(0), run.innates);
     }
     if (run.evs !== undefined) {
       data.write(EVS_OPTION, [(data.read(EVS_OPTION) & ~EVS_ON) | (run.evs ? EVS_ON : 0)]);

@@ -169,7 +169,7 @@ export class SaveEditorPage {
       (this.isEliteRedux()
         ? this.session.save()?.randomizer?.innates
           ? 'Any ability and innates too, as long as the game has them together.'
-          : 'Any ability too, next to the innates.'
+          : 'Any ability too. Turn on Random innates to pick the innates as well.'
         : this.holdsAnyAbility()
           ? 'Any ability too, until it evolves.'
           : 'Abilities stay those of its species: the save only holds which one it has.'),
@@ -346,8 +346,22 @@ export class SaveEditorPage {
   }
 
   protected setRun(change: Partial<RunOptions>): void {
+    // Its key can change with the innates
+    const place = this.selected()?.parsed;
     try {
       this.session.setRun(change);
+      const save = this.session.save();
+      const same = [...(save?.team ?? []), ...(save?.pc ?? [])].find(
+        (p) => p.location === place?.location && p.box === place.box && p.slot === place.slot,
+      );
+      if (same) this.selectedKey.set(pokemonKey(same));
+      if (change.innates !== undefined) {
+        const text = change.innates
+          ? 'Innates are random: you can now pick those of each Pokémon.'
+          : 'Every Pokémon has the innates of its species again.';
+        this.message.set({ kind: 'ok', text });
+        return;
+      }
       const text =
         change.gender !== undefined
           ? `You now play as a ${change.gender.toLowerCase()}. Your house and your rival follow.`

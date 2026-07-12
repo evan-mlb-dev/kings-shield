@@ -311,6 +311,7 @@ export function parseEliteRedux(
         ? 'Automatic'
         : SEASONS[(data[SEASON] >>> 3) & 0x3],
       evs: (view.getUint16(EVS_OPTION, true) & EVS_ON) !== 0,
+      innates: randomizer.innates === true,
     },
     randomizer,
   };
