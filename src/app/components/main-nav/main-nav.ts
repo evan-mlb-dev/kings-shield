@@ -6,7 +6,7 @@ interface NavTab {
   label: string;
   /** Label on phones */
   short: string;
-  icon: 'team' | 'chart' | 'dex' | 'link' | 'edit';
+  icon: 'team' | 'chart' | 'dex' | 'link' | 'edit' | 'builds';
 }
 
 @Component({
@@ -18,9 +18,10 @@ interface NavTab {
 export class MainNav {
   protected readonly tabs: readonly NavTab[] = [
     { path: '/team-building', label: 'Team Building', short: 'Team', icon: 'team' },
-    { path: '/type-chart', label: 'Type Chart', short: 'Types', icon: 'chart' },
-    { path: '/save-editor', label: 'Save Editor', short: 'Editor', icon: 'edit' },
     { path: '/dex', label: 'Dex', short: 'Dex', icon: 'dex' },
+    { path: '/save-editor', label: 'Save Editor', short: 'Editor', icon: 'edit' },
+    { path: '/builds', label: 'Builds', short: 'Builds', icon: 'builds' },
+    { path: '/type-chart', label: 'Type Chart', short: 'Types', icon: 'chart' },
     { path: '/soul-link', label: 'Soul Link', short: 'Soul Link', icon: 'link' },
   ];
 }
