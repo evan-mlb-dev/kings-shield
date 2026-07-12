@@ -4,6 +4,23 @@ All notable changes to King's Shield. Versions follow [Semantic Versioning](http
 **major** for breaking changes (old saves or runs no longer read), **minor** for new features,
 **patch** for fixes.
 
+## [1.9.0] - 2026-07-12
+
+### Added
+
+- Unrestricted mode, Elite Redux: the three innates of a Pokémon can be picked, along with its
+  ability. Lock what must stay, and the list shows the compatible ones first. Two picks nearly always
+  work, a third one leaves fewer choices, and the fourth is mostly decided by the game.
+- Unrestricted mode, Elite Redux: random innates can be turned on in any save, from the toolbar or
+  above the innates, to pick your own. All your Pokémon get new innates and keep their abilities, but
+  the next ones you catch may get a random ability.
+
+### Fixed
+
+- Elite Redux: the custom ability stays in the list after another one is picked.
+- Elite Redux: in runs with random abilities, going from one ability of a Pokémon to another gives
+  the right one, no longer a random one.
+
 ## [1.8.1] - 2026-07-06
 
 ### Added
