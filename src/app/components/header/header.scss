@@ -29,7 +29,7 @@
 }
 
 // the save takes the room it needs: the tabs are no longer exactly in the middle
-@media (width <= 1680px) {
+@media (width <= 1960px) {
   .header {
     grid-template-columns: max-content minmax(max-content, 1fr) minmax(0, max-content);
 
@@ -39,7 +39,7 @@
   }
 }
 
-@media (width <= 1360px) {
+@media (width <= 1450px) {
   .header {
     grid-template-columns: max-content minmax(0, 1fr);
     gap: 8px 12px;
