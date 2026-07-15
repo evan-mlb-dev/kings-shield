@@ -9,33 +9,56 @@ describe('SpeciesAdder', () => {
       target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
   };
 
-  it('shows its button once the code is typed, and hides it the next time', async () => {
+  const create = async () => {
     const fixture = TestBed.createComponent(SpeciesAdder);
-    const session = TestBed.inject(SaveEditorSession);
-    const button = () => fixture.nativeElement.querySelector('.trigger');
+    const find = (selector: string) => fixture.nativeElement.querySelector(selector);
+    const click = async (selector: string) => {
+      find(selector).click();
+      await fixture.whenStable();
+    };
     await fixture.whenStable();
-    expect(button()).toBeNull();
+    return { fixture, find, click };
+  };
+  afterEach(() => TestBed.inject(UnrestrictedState).on.set(false));
 
+  it('lists the Pokémon once the code is typed, and asks again the next time', async () => {
+    const { fixture, find, click } = await create();
+    const session = TestBed.inject(SaveEditorSession);
     type('masterball');
     expect(session.canAdd()).toBe(false);
     type('!!');
-    await fixture.whenStable();
-    expect(button()).not.toBeNull();
+    await click('.trigger');
+    expect(find('input')).not.toBeNull();
+    expect(TestBed.inject(UnrestrictedState).on()).toBe(false);
 
     type('xMasterBall!!');
     await fixture.whenStable();
-    expect(button()).toBeNull();
+    await click('.trigger');
+    expect(find('input')).toBeNull();
+    expect(find('[role=alertdialog]')).not.toBeNull();
   });
 
-  it('shows its button in the unrestricted mode', async () => {
-    const fixture = TestBed.createComponent(SpeciesAdder);
+  it('asks to turn on the unrestricted mode, then lists the Pokémon', async () => {
+    const { find, click } = await create();
     const { on } = TestBed.inject(UnrestrictedState);
-    const button = () => fixture.nativeElement.querySelector('.trigger');
-    for (const shown of [true, false]) {
-      on.set(shown);
-      await fixture.whenStable();
-      expect(!!button()).toBe(shown);
-    }
+    await click('.trigger');
+    expect(find('input')).toBeNull();
+    await click('.chip');
+    expect(find('.popup')).toBeNull();
+    expect(on()).toBe(false);
+
+    await click('.trigger');
+    await click('.yes');
+    expect(on()).toBe(true);
+    expect(find('[role=alertdialog]')).toBeNull();
+    expect(find('input')).not.toBeNull();
+  });
+
+  it('lists the Pokémon at once in the unrestricted mode', async () => {
+    TestBed.inject(UnrestrictedState).on.set(true);
+    const { find, click } = await create();
+    await click('.trigger');
+    expect(find('input')).not.toBeNull();
   });
 
   it('ignores the fields of the form', () => {

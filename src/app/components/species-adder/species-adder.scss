@@ -1,11 +1,6 @@
 :host {
   position: relative;
   display: block;
-
-  /* Locked: no gap left in the column */
-  &:empty {
-    display: none;
-  }
 }
 
 .trigger {
@@ -41,6 +36,47 @@
   border: 1px solid rgb(255 255 255 / 15%);
   border-radius: 10px;
   box-shadow: 0 10px 30px rgb(0 0 0 / 60%);
+}
+
+.ask {
+  padding: 12px;
+  font-size: 0.78rem;
+  line-height: 1.4;
+
+  p {
+    margin: 0;
+    opacity: 0.8;
+  }
+}
+
+.answers {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+  margin-top: 4px;
+}
+
+.chip {
+  height: 32px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 0.75rem;
+  color: white;
+  cursor: pointer;
+  background: var(--tile);
+  border: 1px solid rgb(255 255 255 / 20%);
+  border-radius: 8px;
+
+  &:hover,
+  &:focus-visible {
+    border-color: rgb(255 255 255 / 60%);
+  }
+}
+
+.yes {
+  color: #1d1a14;
+  background: #f0d58c;
+  border-color: #f0d58c;
 }
 
 .list {

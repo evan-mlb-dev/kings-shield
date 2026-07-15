@@ -15,7 +15,7 @@ import { PokemonSprite } from '../../shared/icons/pokemon-sprite';
 import { SaveEditorSession } from '../../states/save-editor-session';
 import { UnrestrictedState } from '../../states/unrestricted';
 
-/** Typed on the page, it shows the button (and hides it again) */
+/** Typed on the page, it adds without the Unrestricted mode (and no longer does, the next time) */
 const CODE = 'masterball!!';
 
 const plain = (text: string) =>
@@ -29,52 +29,67 @@ const plain = (text: string) =>
   selector: 'app-species-adder',
   imports: [ScrollingModule, PokemonSprite],
   template: `
-    @if (shown()) {
-      <button
-        type="button"
-        class="trigger"
-        aria-haspopup="dialog"
-        [attr.aria-expanded]="open()"
-        [title]="
-          teamFull()
-            ? 'Your team is full: the Pokémon goes to the PC'
-            : 'Any Pokémon of the game, at the level cap'
-        "
-        (click)="toggle()"
+    <button
+      type="button"
+      class="trigger"
+      aria-haspopup="dialog"
+      [attr.aria-expanded]="open()"
+      [title]="
+        teamFull()
+          ? 'Your team is full: the Pokémon goes to the PC'
+          : 'Any Pokémon of the game, at the level cap'
+      "
+      (click)="toggle()"
+    >
+      + Add a Pokémon to the {{ teamFull() ? 'PC' : 'team' }}
+    </button>
+    @if (open() && !allowed()) {
+      <div
+        class="popup ask"
+        role="alertdialog"
+        aria-labelledby="add-title"
+        aria-describedby="add-text"
       >
-        + Add a Pokémon to the {{ teamFull() ? 'PC' : 'team' }}
-      </button>
-      @if (open()) {
-        <div class="popup" role="dialog" aria-label="Add a Pokémon">
-          <input
-            #searchInput
-            class="text-input"
-            type="search"
-            placeholder="Search a name or a number…"
-            aria-label="Search the Pokémon to add"
-            autocomplete="off"
-            [value]="query()"
-            (input)="query.set($any($event.target).value)"
-            (keydown.enter)="choose(visible()[0])"
-          />
-          @if (visible().length) {
-            <cdk-virtual-scroll-viewport class="list" itemSize="44">
-              <button
-                *cdkVirtualFor="let entry of visible(); trackBy: rowId"
-                type="button"
-                class="row"
-                (click)="choose(entry)"
-              >
-                <app-pokemon-sprite [speciesId]="entry.id" [name]="entry.name" />
-                <span class="name">{{ entry.name }}</span>
-                <small>BST {{ entry.total }}</small>
-              </button>
-            </cdk-virtual-scroll-viewport>
-          } @else {
-            <p class="no-match">No Pokémon found.</p>
-          }
+        <b id="add-title">Turn on Unrestricted mode?</b>
+        <p id="add-text">
+          It is needed to add a Pokémon. It also lets you give any move, and more abilities in some
+          games. You can turn it off at any time.
+        </p>
+        <div class="answers">
+          <button #cancel type="button" class="chip" (click)="open.set(false)">Cancel</button>
+          <button type="button" class="chip yes" (click)="turnOn()">Turn on</button>
         </div>
-      }
+      </div>
+    } @else if (open()) {
+      <div class="popup" role="dialog" aria-label="Add a Pokémon">
+        <input
+          #searchInput
+          class="text-input"
+          type="search"
+          placeholder="Search a name or a number…"
+          aria-label="Search the Pokémon to add"
+          autocomplete="off"
+          [value]="query()"
+          (input)="query.set($any($event.target).value)"
+          (keydown.enter)="choose(visible()[0])"
+        />
+        @if (visible().length) {
+          <cdk-virtual-scroll-viewport class="list" itemSize="44">
+            <button
+              *cdkVirtualFor="let entry of visible(); trackBy: rowId"
+              type="button"
+              class="row"
+              (click)="choose(entry)"
+            >
+              <app-pokemon-sprite [speciesId]="entry.id" [name]="entry.name" />
+              <span class="name">{{ entry.name }}</span>
+              <small>BST {{ entry.total }}</small>
+            </button>
+          </cdk-virtual-scroll-viewport>
+        } @else {
+          <p class="no-match">No Pokémon found.</p>
+        }
+      </div>
     }
   `,
   styleUrl: './species-adder.scss',
@@ -87,9 +102,10 @@ const plain = (text: string) =>
 export class SpeciesAdder {
   protected readonly session = inject(SaveEditorSession);
   private readonly unrestricted = inject(UnrestrictedState).on;
-  protected readonly shown = computed(() => this.unrestricted() || this.session.canAdd());
+  protected readonly allowed = computed(() => this.unrestricted() || this.session.canAdd());
   private readonly db = inject(PokemonDb);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly cancel = viewChild<ElementRef<HTMLButtonElement>>('cancel');
   private readonly searchInput = viewChild<ElementRef<HTMLInputElement>>('searchInput');
 
   readonly teamFull = input(false);
@@ -130,7 +146,17 @@ export class SpeciesAdder {
   protected toggle(): void {
     this.open.update((open) => !open);
     this.query.set('');
-    if (this.open()) setTimeout(() => this.searchInput()?.nativeElement.focus());
+    if (this.open()) this.focusInside();
+  }
+
+  /** Then straight on to the list */
+  protected turnOn(): void {
+    this.unrestricted.set(true);
+    this.focusInside();
+  }
+
+  private focusInside(): void {
+    setTimeout(() => (this.searchInput() ?? this.cancel())?.nativeElement.focus());
   }
 
   protected choose(entry: DexEntry | undefined): void {
