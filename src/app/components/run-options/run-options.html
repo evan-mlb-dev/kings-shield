@@ -74,6 +74,9 @@
   EVs
 </button>
 
+<!-- The Unrestricted switch: what it brings comes after it, nothing before it moves -->
+<ng-content />
+
 @if (unrestricted()) {
   <div class="ask" (keydown.escape)="answer(false)" (focusout)="onAskFocusOut($event)">
     <button

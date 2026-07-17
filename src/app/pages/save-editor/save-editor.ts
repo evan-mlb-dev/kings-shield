@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   Component,
   computed,
@@ -118,6 +119,7 @@ function withoutStats(mon: ParsedPokemon, ignored: { ivs: boolean; evs: boolean 
 @Component({
   selector: 'app-save-editor-page',
   imports: [
+    NgTemplateOutlet,
     RunOptionsBar,
     BallPicker,
     MassActionMenu,

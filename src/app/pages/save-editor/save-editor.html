@@ -78,19 +78,25 @@
         </button>
       </div>
       @if (session.save()?.run; as run) {
-        <app-run-options [run]="run" [unrestricted]="unrestricted()" (runChange)="setRun($event)" />
+        <app-run-options [run]="run" [unrestricted]="unrestricted()" (runChange)="setRun($event)">
+          <ng-container [ngTemplateOutlet]="mode" />
+        </app-run-options>
+      } @else {
+        <ng-container [ngTemplateOutlet]="mode" />
       }
-      <button
-        type="button"
-        role="switch"
-        class="ghost-button unrestricted"
-        [attr.aria-checked]="unrestricted()"
-        [title]="unrestrictedHint()"
-        (click)="toggleUnrestricted()"
-      >
-        <span class="track" aria-hidden="true"></span>
-        Unrestricted
-      </button>
+      <ng-template #mode>
+        <button
+          type="button"
+          role="switch"
+          class="ghost-button unrestricted"
+          [attr.aria-checked]="unrestricted()"
+          [title]="unrestrictedHint()"
+          (click)="toggleUnrestricted()"
+        >
+          <span class="track" aria-hidden="true"></span>
+          Unrestricted
+        </button>
+      </ng-template>
       <button
         type="button"
         class="ghost-button discard"
