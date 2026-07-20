@@ -4,8 +4,9 @@ import type { Ability, Innate } from '../../services/pokemon.models';
 import type { AbilityPart } from '../../shared/ability-parts';
 import type { ArchetypeId } from '../../shared/archetypes';
 import type { Target } from '../../shared/elite-redux-personality';
-import type { Compatible } from '../../states/save-editor-session';
+import type { ComboChoice, Compatible } from '../../states/save-editor-session';
 import { AbilitySearch } from '../ability-search/ability-search';
+import { ComboSearch } from '../combo-search/combo-search';
 import { RandomInnates } from '../random-innates/random-innates';
 import { ArchetypeIcon } from '../../shared/icons/archetype-icon';
 
@@ -24,8 +25,22 @@ export const OTHER_ABILITY = -1;
 /** Elite Redux: one ability out of three, plus the innates that are always active */
 @Component({
   selector: 'app-ability-panel',
-  imports: [AbilitySearch, ArchetypeIcon, NgTemplateOutlet, RandomInnates],
+  imports: [AbilitySearch, ArchetypeIcon, ComboSearch, NgTemplateOutlet, RandomInnates],
   template: `
+    @if (choosable().length || innatesOffered()) {
+      <div class="line">
+        <span class="label">Combo</span>
+        <div class="list">
+          <app-combo-search
+            [abilities]="abilities()"
+            [find]="combos()"
+            [innatesOff]="innatesOffered()"
+            (innatesAccept)="innatesAccept.emit()"
+            (pick)="comboChange.emit($event)"
+          />
+        </div>
+      </div>
+    }
     <div class="line">
       <span class="label">
         <span id="abilities-label">Ability</span>
@@ -243,6 +258,9 @@ export class AbilityPanel {
   readonly lockToggle = output<Target>();
   /** What can be given without losing what is locked; worked out when a list opens */
   readonly compatible = input<(target: Target) => Compatible | null>(() => null);
+  /** Every way to have some abilities together */
+  readonly combos = input<(ids: readonly number[]) => readonly ComboChoice[]>(() => []);
+  readonly comboChange = output<ComboChoice>();
   /** Another Pokémon: back to its first innate */
   readonly owner = input('');
 

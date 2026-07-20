@@ -61,6 +61,7 @@ import { MoveRemindersState } from '../../states/move-reminders';
 import { LevelCapState } from '../../states/level-cap';
 import {
   ABILITY_ITEMS,
+  type ComboChoice,
   type PokemonEdit,
   SaveEditorSession,
 } from '../../states/save-editor-session';
@@ -690,6 +691,25 @@ export class SaveEditorPage {
       ? this.session.compatible(parsed, target)
       : null;
   };
+
+  protected readonly combos = (ids: readonly number[]): readonly ComboChoice[] => {
+    const parsed = this.selected()?.parsed;
+    return parsed && ids.length > 1 ? this.session.combos(parsed, ids) : [];
+  };
+
+  protected chooseCombo(combo: ComboChoice): void {
+    const entry = this.selected();
+    if (!entry || !this.choosableInnates().length) return;
+    if (!this.applyEdit(entry, { combo })) return;
+    const names = combo.parts.filter((part) => part.wanted).map((part) => part.name);
+    const { randomTypes, randomMoves } = entry.parsed;
+    const drawn = [...(randomTypes ? ['types'] : []), ...(randomMoves ? ['moves to learn'] : [])];
+    const text = [
+      `It now has ${names.slice(0, -1).join(', ')} and ${names.at(-1)}.`,
+      ...(drawn.length ? [`Drawn again: its ${drawn.join(', ')}.`] : []),
+    ].join(' ');
+    this.message.set({ kind: 'ok', text });
+  }
 
   protected chooseInnate({ slot, ability }: { slot: number; ability: Ability }): void {
     const entry = this.selected();

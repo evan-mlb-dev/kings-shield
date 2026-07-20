@@ -42,10 +42,13 @@ import {
 } from './save-editor';
 import {
   choosableInnates,
+  type Combo,
   compatibleWith,
+  findCombos,
   type Forms,
   give,
   giveAbility,
+  giveCombo,
   type Picks,
   type RandomRun,
   randomRun,
@@ -288,6 +291,17 @@ export class EliteReduxEditor extends SaveEditor {
 
   override compatible(mon: ParsedPokemon, target: Target, keep: Picks): number[] {
     return compatibleWith(this.locate(mon), this.formsOf(mon), target, keep, this.lastAbility);
+  }
+
+  override combos(mon: ParsedPokemon, wanted: readonly number[]): Combo[] {
+    const { abilities, innates } = this.random;
+    if (!innates) return [];
+    return findCombos(this.locate(mon), this.formsOf(mon), wanted, abilities, this.lastAbility);
+  }
+
+  /** To be read again from the save afterwards */
+  override setCombo(mon: ParsedPokemon, combo: Combo): void {
+    giveCombo(this.locate(mon), combo);
   }
 
   private formsOf(mon: ParsedPokemon): Forms {

@@ -23,7 +23,7 @@ import {
 import { SaveFileWriter } from '../services/save-file-writer';
 import { experienceForLevel, type GrowthRate, levelFromExperience } from '../shared/experience';
 import type { RunOptions } from '../shared/elite-redux-options';
-import type { Target } from '../shared/elite-redux-personality';
+import type { Combo, Target } from '../shared/elite-redux-personality';
 import { withEdition } from '../shared/elite-redux-edition';
 import { ownedTmNumbers } from '../shared/learnset';
 import { ballName, BALLS } from '../shared/balls';
@@ -56,6 +56,8 @@ export interface PokemonEdit {
   abilityId?: number;
   /** Elite Redux: slot (0 to 2) and ability ID */
   innate?: { slot: number; id: number };
+  /** Elite Redux: several at once, one of those combos() found */
+  combo?: ComboChoice;
   /** Held item ID (0: none) */
   item?: number;
   /** Ball it was caught in */
@@ -69,6 +71,14 @@ export interface Compatible {
   ids: ReadonlySet<number>;
   /** Names of the ability and innates that stay with them */
   kept: readonly string[];
+}
+
+/** One way to have some abilities together */
+export interface ComboChoice extends Combo {
+  /** Its ability then its innates ; wanted: one of those asked for */
+  parts: readonly { target: Target; name: string; wanted: boolean }[];
+  /** The Pokémon has it already */
+  current: boolean;
 }
 
 /** What stays when another one is picked, until the player says otherwise */
@@ -429,8 +439,21 @@ export class SaveEditorSession {
         fields.innates = this.pickedInnates(
           current,
           'innates' in fields ? fields.innates : previous,
-          target,
+          new Set([target]),
         );
+      }
+      if (edit.combo) {
+        const { parts } = edit.combo;
+        const before = this.abilityOf(current);
+        editor.setCombo(current, edit.combo);
+        current = this.again(current);
+        const ability = this.abilityOf(current);
+        if (ability !== before) fields.ability = this.nameOf(ability);
+        const own = this.db.species.get(current.speciesId)?.abilityIds ?? [];
+        other = [ability, before].find((id) => id && !own.includes(id)) ?? other;
+        locks = new Set(parts.filter((part) => part.wanted).map((part) => part.target));
+        const previous = this._changes().find((c) => c.key === oldKey)?.innates;
+        fields.innates = this.pickedInnates(current, previous, locks);
       }
       if (edit.ivs || edit.evs) {
         const { ivs, evs } = current;
@@ -550,16 +573,16 @@ export class SaveEditorSession {
     return [];
   }
 
-  /** The innates picked so far that it still has, and the new one */
+  /** The innates picked so far that it still has, and the new ones */
   private pickedInnates(
     mon: ParsedPokemon,
     before: PendingChange['innates'],
-    target: Target,
+    given: ReadonlySet<Target>,
   ): PendingChange['innates'] {
     const now = this.picksOf(mon);
     const picked = [0, 1, 2].map((slot) => {
       const name = now.has(slot) ? this.nameOf(now.get(slot)) : undefined;
-      return slot === target || before?.[slot] === name ? name : undefined;
+      return given.has(slot) || before?.[slot] === name ? name : undefined;
     });
     return picked.some(Boolean) ? picked : undefined;
   }
@@ -638,6 +661,26 @@ export class SaveEditorSession {
     return {
       ids: new Set(editor.compatible(mon, target, kept)),
       kept: [...kept.values()].map((id) => this.nameOf(id)),
+    };
+  }
+
+  /** Elite Redux: every way to have these abilities together, as ability or innates */
+  combos(mon: ParsedPokemon, wanted: readonly number[]): ComboChoice[] {
+    if (!this.save() || !this.editor) return [];
+    return this.editor.combos(mon, wanted).map((combo) => this.choiceOf(combo, wanted, mon));
+  }
+
+  private choiceOf(combo: Combo, wanted: readonly number[], mon: ParsedPokemon): ComboChoice {
+    return {
+      ...combo,
+      parts: [...combo.picks].map(([target, id]) => ({
+        target,
+        name: this.nameOf(id),
+        wanted: wanted.includes(id),
+      })),
+      current:
+        combo.personality === mon.personality >>> 0 &&
+        combo.picks.get('ability') === this.abilityOf(mon),
     };
   }
 

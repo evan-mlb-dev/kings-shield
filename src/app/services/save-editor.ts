@@ -1,4 +1,4 @@
-import type { Picks, RandomRun, Target } from '../shared/elite-redux-personality';
+import type { Combo, Picks, RandomRun, Target } from '../shared/elite-redux-personality';
 import type { RunOptions } from '../shared/elite-redux-options';
 import { computeStats } from '../shared/battle-stats';
 import type { PokemonLookup } from './pokemon.models';
@@ -425,6 +425,15 @@ export class SaveEditor {
   /** Elite Redux: what can be given to the target with all of those to keep */
   compatible(_mon: ParsedPokemon, _target: Target, _keep: Picks): number[] {
     return [];
+  }
+
+  /** Elite Redux: every placement of these abilities and innates together */
+  combos(_mon: ParsedPokemon, _wanted: readonly number[]): Combo[] {
+    return [];
+  }
+
+  setCombo(_mon: ParsedPokemon, _combo: Combo): void {
+    throw new SaveEditError('This game has no innates.');
   }
 
   setMoves(mon: ParsedPokemon, moves: readonly number[]): void {

@@ -489,6 +489,8 @@
                       [innatesOffered]="unrestricted() && session.save()?.run?.innates === false"
                       (innatesAccept)="setRun({ innates: true })"
                       [compatible]="compatible"
+                      [combos]="combos"
+                      (comboChange)="chooseCombo($event)"
                       [locks]="locks()"
                       [abilityLockable]="!!entry.parsed.randomAbilities"
                       (lockToggle)="toggleLock($event)"

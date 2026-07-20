@@ -336,6 +336,87 @@ describe('Elite Redux, any ability', () => {
     },
   );
 
+  it.each([RANDOM_INNATES, BOTH])(
+    'finds every placement of a combo (options %i)',
+    async (flags) => {
+      const before = await open(DEMO, flags);
+      const wanted = ['Levitate', 'Huge Power'].map(idOf);
+      let checked = 0;
+      for (let i = 0; i < all(before).length; i++) {
+        const start = all(session.save()!)[i];
+        if (session.choosableInnates(formOf(start)).length < 3) continue;
+        if (checked++ === 2) break; // Slow: one after the other, for every placement
+        const others = all(session.save()!).filter((_, j) => j !== i);
+        const combos = session.combos(start, wanted);
+        const placed = combos.map((c) =>
+          c.parts
+            .filter((p) => p.wanted)
+            .map((p) => `${p.target} ${p.name}`)
+            .join(),
+        );
+        expect(new Set(placed).size).toBe(combos.length);
+        // The same ones as by picking one, then the other among those that fit
+        const targets: Target[] = [...(flags === BOTH ? ['ability' as const] : []), 0, 1, 2];
+        const oneByOne: string[] = [];
+        for (const target of targets) {
+          session.apply(all(session.save()!)[i], edit(target, wanted[0]));
+          const mon = all(session.save()!)[i];
+          for (const other of session.locksOf(mon)) {
+            if (other !== target) session.toggleLock(mon, other);
+          }
+          for (const second of targets.filter((t) => t !== target)) {
+            if (!session.compatible(mon, second)!.ids.has(wanted[1])) continue;
+            const pair = [`${target} Levitate`, `${second} Huge Power`];
+            // In the order of the parts: the ability, then the innates
+            oneByOne.push(
+              (targets.indexOf(target) < targets.indexOf(second) ? pair : pair.reverse()).join(),
+            );
+          }
+        }
+        expect([...placed].sort()).toEqual(oneByOne.sort());
+        for (const combo of [combos[0], combos.at(-1)!]) {
+          session.apply(all(session.save()!)[i], { combo });
+          const now = all(reread());
+          expect(idsOf(now[i])).toEqual(combo.picks);
+          expect(now.filter((_, j) => j !== i)).toEqual(others);
+          expect(now[i].stats).toEqual(start.stats);
+          for (const limit of [31, 63, 127, 191, 223]) {
+            expect((now[i].personality & 255) < limit).toBe((start.personality & 255) < limit);
+          }
+          expect([...session.locksOf(now[i])].sort()).toEqual(
+            combo.parts
+              .filter((p) => p.wanted)
+              .map((p) => p.target)
+              .sort(),
+          );
+        }
+        // What it has is told apart
+        const current = session.combos(all(session.save()!)[i], wanted).filter((c) => c.current);
+        expect(current).toHaveLength(1);
+      }
+      while (session.changes().length) {
+        const { key } = session.changes()[0];
+        session.revert(all(session.save()!).find((p) => pokemonKey(p) === key)!);
+      }
+      expect(working()).toEqual(bytes);
+    },
+    30_000,
+  );
+
+  it('finds a combo of three only where the game has it', async () => {
+    const before = await open(DEMO, BOTH);
+    const mon = all(before).find((p) => session.choosableInnates(formOf(p)).length === 3)!;
+    const own = [...idsOf(mon).values()];
+    const combos = session.combos(mon, own.slice(0, 3));
+    expect(combos[0].current).toBe(true);
+    for (const combo of combos) {
+      const has = [...combo.picks.values()];
+      expect(own.slice(0, 3).every((id) => has.includes(id))).toBe(true);
+    }
+    // The four it has: no other Pokémon of the list is needed
+    expect(session.combos(mon, own)[0].parts.every((p) => p.wanted)).toBe(true);
+  });
+
   it('gives one that is not listed, and lets go of as few as possible', async () => {
     const before = await open(DEMO, BOTH);
     let tried = 0;

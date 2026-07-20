@@ -322,6 +322,87 @@ export function compatibleWith(
   return [...found];
 }
 
+/** Where the abilities wanted together can be, on one Pokémon */
+export interface Combo {
+  personality: number;
+  /** Ability slot of the save */
+  slot: number;
+  /** Its ability and innates then, wanted or not */
+  picks: Picks;
+}
+/** More would not be read */
+const MAX_COMBOS = 12;
+
+/**
+ * Every placement of these abilities, as ability or innate in any order: the closest colours first.
+ * With three or more, what comes with them is told apart too. abilities: random in this run
+ */
+export function findCombos(
+  bytes: Words,
+  forms: Forms,
+  wanted: readonly number[],
+  abilities: boolean,
+  last: number,
+): Combo[] {
+  const { own } = forms;
+  const personality = bytes.getU32(PERSONALITY);
+  const slots = slotsOf(bytes.getU32(ABILITY_WORD), own);
+  const innates = forms.innate.slice(1).flatMap((id, slot) => (id ? [{ id, slot }] : []));
+  const found = new Map<string, Combo>();
+
+  const consider = (value: number): boolean => {
+    const ids = innates.map(({ id }) => drawn([forms.innate[0], id, 0], value, last));
+    const missing = wanted.filter((id) => !ids.includes(id));
+    if (missing.length > 1) return false;
+    for (const slot of slots) {
+      const original = own[at(slot)];
+      const ability = abilities ? drawn([own[0], original, 0], value, last) : original;
+      if (missing.length && ability !== missing[0]) continue;
+      const picks = new Map<Target, number>([
+        ['ability', ability],
+        ...innates.map((innate, i) => [innate.slot, ids[i]] as const),
+      ]);
+      const told = [...picks].filter(([, id]) => wanted.length > 2 || wanted.includes(id));
+      // One of the two twice: only a worse version of another placement
+      if (wanted.length === 2 && told.length > 2) continue;
+      const key = told.join();
+      if (!found.has(key)) found.set(key, { personality: value, slot, picks });
+      break;
+    }
+    return found.size >= MAX_COMBOS;
+  };
+
+  // All of them have the first one somewhere, or the next when the first needs no draw
+  const goals: Goal[] = [];
+  for (const id of wanted) {
+    for (const innate of innates) goals.push([forms.innate[0], innate.id, id]);
+    if (abilities) for (const slot of slots) goals.push([own[0], own[at(slot)], id]);
+    const still = [
+      ...innates.map((innate) => innate.id).filter((original) => isBannedAbility(original, last)),
+      ...slots
+        .map((slot) => own[at(slot)])
+        .filter((original) => !abilities || isBannedAbility(original, last)),
+    ];
+    if (!still.includes(id)) break;
+  }
+  const open = goals.filter(
+    ([, original, id]) => !isBannedAbility(original, last) && !isBannedAbility(id, last),
+  );
+  if (consider(personality)) return [...found.values()];
+  for (const low of [personality & 65535, ...lowHalves(personality & 65535)]) {
+    for (const goal of open) each(goal, low, personality, last, consider);
+    if (found.size >= MAX_COMBOS) break;
+  }
+  return [...found.values()];
+}
+
+/** Gives one of those found */
+export function giveCombo(bytes: Words, { personality, slot }: Combo): void {
+  const info = bytes.getU32(ABILITY_WORD);
+  bytes.setU32(PERSONALITY, personality);
+  bytes.setU32(ABILITY_WORD, ((info & 0x3fffffff) | (slot << 30)) >>> 0);
+}
+
 /** The abilities the game can give */
 export const givableAbilities = (ids: readonly number[], last: number): number[] =>
   ids.filter((id) => !isBannedAbility(id, last));
