@@ -480,8 +480,12 @@ export class SaveEditorPage {
     }
   }
 
-  protected readonly selectedKey = signal<string | null>(null);
+  /** At first, the one just added from the Dex */
+  protected readonly selectedKey = signal<string | null>(this.session.lastAdded());
   protected readonly message = signal<{ kind: 'ok' | 'error'; text: string } | null>(null);
+
+  /** Only the first time */
+  private readonly forgetAdded = effect(() => this.session.lastAdded.set(null));
 
   private readonly hideMessage = effect((onCleanup) => {
     const message = this.message();

@@ -754,6 +754,43 @@ export class SaveEditorSession {
     }
   }
 
+  /** Elite Redux: why one cannot be added with a combo; null: it can, once the innates are random */
+  readonly comboBlocked = computed<string | null>(() => {
+    const save = this.save();
+    if (save?.game !== 'elite-redux') return 'Load an Elite Redux save first.';
+    const { abilities, innates, types, learnsets } = save.randomizer ?? {};
+    return !abilities && (innates || types || learnsets)
+      ? 'Not possible in this run: it has random innates, types or moves, but not abilities.'
+      : null;
+  });
+
+  /** Elite Redux: adds one that already has this ability and these innates */
+  addWithCombo(
+    speciesId: number,
+    level: number,
+    combo: Combo,
+    wanted: readonly number[],
+  ): { mon: ParsedPokemon; inTeam: boolean } {
+    const random = this.editor?.random;
+    if (!random?.abilities || !random.innates) {
+      throw new SaveEditError(this.comboBlocked() ?? 'Random innates have to be turned on.');
+    }
+    const mons = () => [...(this.save()?.team ?? []), ...(this.save()?.pc ?? [])];
+    // They could not be told apart
+    if (mons().some((p) => p.personality >>> 0 === combo.personality)) {
+      throw new SaveEditError('You already have this exact one.');
+    }
+    const { mon, inTeam } = this.add(speciesId, level);
+    const at = place(mon);
+    this.apply(mon, { combo: this.choiceOf(combo, wanted, mon) });
+    const added = mons().find((p) => place(p) === at)!;
+    this.lastAdded.set(pokemonKey(added));
+    return { mon: added, inTeam };
+  }
+
+  /** Added from another page: the editor opens on it */
+  readonly lastAdded = signal<string | null>(null);
+
   levelCapAction(mon: ParsedPokemon, cap: number): 'raise' | 'lower' | 'unknown' | null {
     const growth = this.growthRate(mon);
     if (!growth) return 'unknown';

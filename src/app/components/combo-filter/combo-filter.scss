@@ -1,0 +1,62 @@
+/* On top of those of the combo search */
+.open.active {
+  background: rgb(255 157 92 / 16%);
+  border-color: #ff9d5c;
+}
+
+.summary {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+
+  button {
+    height: 32px;
+    font: inherit;
+    font-size: 0.75rem;
+    color: white;
+    cursor: pointer;
+    background: var(--tile);
+    border: 1px solid rgb(255 255 255 / 20%);
+    border-radius: 8px;
+
+    &:hover,
+    &:focus-visible {
+      border-color: rgb(255 255 255 / 60%);
+    }
+
+    &[aria-checked='true'] {
+      color: #ffb98a;
+      background: rgb(255 157 92 / 16%);
+      border-color: #ff9d5c;
+    }
+  }
+}
+
+/* Two lines in both modes: nothing moves from one to the other */
+.hint {
+  min-height: 2.8em;
+}
+
+.end {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.75rem;
+}
+
+.done {
+  height: 32px;
+  padding: 0 14px;
+  font: inherit;
+  color: #1d1a14;
+  cursor: pointer;
+  background: #f0d58c;
+  border: 0;
+  border-radius: 8px;
+}

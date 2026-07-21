@@ -4,6 +4,8 @@ import { resolve } from 'node:path';
 import { PokemonDb } from '../models/pokemon/pokemon-db';
 import { Pokemon } from '../services/pokemon.models';
 import { type ParsedPokemon, type ParsedSave, SaveFileParser } from '../services/save-file-parser';
+import { experienceForLevel } from '../shared/experience';
+import { comboOf, speciesWithCombo } from '../shared/elite-redux-combos';
 import { givableAbilities, solve } from '../shared/elite-redux-personality';
 import { SaveFileWriter } from '../services/save-file-writer';
 import { withEdition } from '../shared/elite-redux-edition';
@@ -402,6 +404,37 @@ describe('Elite Redux, any ability', () => {
     },
     30_000,
   );
+
+  it('adds a Pokémon that already has a combo', async () => {
+    const before = await open(DEMO);
+    const wanted = ['Hadron Engine', 'Surge Surfer'].map(idOf);
+    const JOLTEON = 135;
+    const species = db.species.get(JOLTEON)!;
+    const last = Math.max(...db.abilities.keys());
+    const ways = speciesWithCombo([[JOLTEON, species]], wanted, last).get(JOLTEON)!;
+    expect(ways.length).toBeGreaterThan(1);
+    const [combo, other] = ways.map((way) => comboOf(JOLTEON, species, way, last));
+    // Only once the innates are random
+    expect(() => session.addWithCombo(JOLTEON, 20, combo, wanted)).toThrow('Random innates');
+    session.setRun({ innates: true });
+    const others = all(session.save()!);
+    const { mon } = session.addWithCombo(JOLTEON, 20, combo, wanted);
+    expect(session.lastAdded()).toBe(pokemonKey(mon));
+    expect(() => session.addWithCombo(JOLTEON, 20, combo, wanted)).toThrow('already');
+    session.addWithCombo(JOLTEON, 20, other, wanted);
+
+    const now = all(reread());
+    expect(now).toHaveLength(all(before).length + 2);
+    for (const { personality, picks } of [combo, other]) {
+      const added = now.find((p) => p.personality >>> 0 === personality)!;
+      expect(added.speciesId).toBe(JOLTEON);
+      expect(added.experience).toBe(experienceForLevel('slow', 20));
+      expect(idsOf(added)).toEqual(picks);
+    }
+    const key = (p: ParsedPokemon) => pokemonKey(p);
+    expect(now.filter((p) => others.some((o) => key(o) === key(p)))).toEqual(others);
+    expect(session.changes().filter((c) => c.added)).toHaveLength(2);
+  }, 30_000);
 
   it('finds a combo of three only where the game has it', async () => {
     const before = await open(DEMO, BOTH);

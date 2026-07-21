@@ -1,3 +1,4 @@
+import { RouterLink } from '@angular/router';
 import { CdkVirtualScrollViewport, ScrollingModule } from '@angular/cdk/scrolling';
 import { NgTemplateOutlet } from '@angular/common';
 import {
@@ -28,6 +29,8 @@ import {
   levelsOf,
   speciesIn,
 } from '../../shared/encounters';
+import { comboOf, hasCombo, speciesWithCombo } from '../../shared/elite-redux-combos';
+import { type Combo, givableAbilities } from '../../shared/elite-redux-personality';
 import { evolutionLine } from '../../shared/evolutions';
 import { ArchetypeIcon } from '../../shared/icons/archetype-icon';
 import { ItemIcon } from '../../shared/icons/item-icon';
@@ -38,9 +41,14 @@ import { isOfKind } from '../../shared/move-tags';
 import { STAT_LABELS } from '../../shared/training';
 import { typeColor } from '../../shared/type-colors';
 import { TYPE_ORDER } from '../../shared/type-order';
+import { ComboFilter } from '../../components/combo-filter/combo-filter';
 import { MoveFilters } from '../../components/move-filters/move-filters';
 import { MoveRow } from '../../components/move-row/move-row';
-import { GameStateService } from '../../states/game-state';
+import { RandomInnates } from '../../components/random-innates/random-innates';
+import { GameStateService, MAX_TEAM_SIZE } from '../../states/game-state';
+import { LevelCapState } from '../../states/level-cap';
+import { SaveEditorSession } from '../../states/save-editor-session';
+import { UnrestrictedState } from '../../states/unrestricted';
 
 const STATS = [
   ['hp', 'HP'],
@@ -82,11 +90,14 @@ const plain = (text: string) =>
     NgTemplateOutlet,
     ScrollingModule,
     ArchetypeIcon,
+    ComboFilter,
     ItemIcon,
     PokemonSprite,
     TypeIcon,
     MoveFilters,
     MoveRow,
+    RandomInnates,
+    RouterLink,
   ],
   templateUrl: './dex.html',
   styleUrl: './dex.scss',
@@ -183,18 +194,128 @@ export class DexPage {
     return moves && learnersOf(moves, this.db, this.randomMoves());
   });
 
+  // ---------- Combo (Elite Redux) ----------
+  /** Abilities and innates wanted on the same Pokémon */
+  protected readonly combo = linkedSignal<readonly Ability[]>(() => {
+    this.db.game();
+    this.db.edition(); // Its abilities are read again
+    return [];
+  });
+  /** With random abilities and innates, or those of the species */
+  private readonly unrestricted = inject(UnrestrictedState).on;
+  protected readonly comboUnrestricted = signal(this.unrestricted());
+  protected readonly comboAbilities = computed<readonly Ability[]>(() => {
+    this.db.edition();
+    const ids = this.comboUnrestricted()
+      ? givableAbilities([...this.db.abilities.keys()], this.lastAbility())
+      : [...new Set(this.all().flatMap((e) => this.abilityIdsOf(e)))];
+    return ids
+      .flatMap((id) => this.db.abilities.get(id) ?? [])
+      .sort((a, b) => a.name.localeCompare(b.name));
+  });
+  private lastAbility(): number {
+    return Math.max(...this.db.abilities.keys());
+  }
+  /** Unrestricted: where they go, by species */
+  private readonly comboPlaces = computed(() => {
+    const wanted = this.combo().map((a) => a.id);
+    if (!wanted.length || !this.comboUnrestricted()) return null;
+    // A Mega only lasts for the battle: it is the Pokémon itself that is edited
+    const megas = new Set([...this.db.megas.values()].flatMap((forms) => [...forms.values()]));
+    const species = [...this.db.species].filter(([id, s]) => s.dex && !megas.has(id));
+    return speciesWithCombo(species, wanted, this.lastAbility());
+  });
+  private readonly withCombo = computed<((speciesId: number) => boolean) | null>(() => {
+    const wanted = this.combo().map((a) => a.id);
+    if (!wanted.length) return null;
+    const places = this.comboPlaces();
+    return (id) => {
+      const species = this.db.species.get(id);
+      return places ? places.has(id) : !!species && hasCombo(species, wanted);
+    };
+  });
+  /** The ways the Pokémon shown can have them, with what comes along */
+  protected readonly comboWays = computed(() => {
+    const entry = this.selected();
+    const places = this.comboPlaces();
+    if (!entry || !places) return null;
+    const last = this.lastAbility();
+    return (places.get(entry.id) ?? []).map((placement) => {
+      const combo = comboOf(entry.id, entry.species, placement, last);
+      const parts = [...combo.picks].map(([target, id]) => ({
+        place: target === 'ability' ? 'Ability' : `Innate ${target + 1}`,
+        ability: this.db.abilities.get(id),
+        wanted: placement.targets.includes(target),
+      }));
+      return { combo, parts };
+    });
+  });
+
+  // ---------- Adding one to the save ----------
+  protected readonly session = inject(SaveEditorSession);
+  private readonly levelCap = inject(LevelCapState).cap;
+  protected readonly teamFull = computed(
+    () => (this.session.plannedTeam() ?? this.session.save()?.team ?? []).length >= MAX_TEAM_SIZE,
+  );
+  /** Waits for the innates of the run to be made random */
+  protected readonly asking = linkedSignal<Combo | null>(() => {
+    this.comboWays();
+    return null;
+  });
+  protected readonly message = signal<{ ok: boolean; text: string } | null>(null);
+  private readonly hideMessage = effect((onCleanup) => {
+    if (!this.message()) return;
+    const timer = setTimeout(() => this.message.set(null), 8000);
+    onCleanup(() => clearTimeout(timer));
+  });
+
+  protected addWith(combo: Combo): void {
+    if (this.session.save()?.run?.innates === false) this.asking.set(combo);
+    else this.addNow(combo);
+  }
+
+  protected answer(yes: boolean): void {
+    const combo = this.asking();
+    this.asking.set(null);
+    if (!yes || !combo) return;
+    try {
+      this.session.setRun({ innates: true });
+    } catch (error) {
+      this.message.set({ ok: false, text: (error as Error).message });
+      return;
+    }
+    this.addNow(combo);
+  }
+
+  private addNow(combo: Combo): void {
+    const entry = this.selected();
+    if (!entry) return;
+    try {
+      const wanted = this.combo().map((a) => a.id);
+      const { inTeam } = this.session.addWithCombo(entry.id, this.levelCap(), combo, wanted);
+      // Its innates can then be seen and changed in the editor
+      this.unrestricted.set(true);
+      const where = inTeam ? 'joined your team' : 'went to the PC: your team is full';
+      this.message.set({ ok: true, text: `${entry.name} ${where}.` });
+    } catch (error) {
+      this.message.set({ ok: false, text: (error as Error).message });
+    }
+  }
+
   protected readonly visible = computed<DexEntry[]>(() => {
     const query = plain(this.name());
     const number = /^#?(\d+)$/.exec(this.name().trim())?.[1];
     const types = this.pickedTypes();
     const abilities = this.withAbility();
     const learners = this.withMove();
+    const combo = this.withCombo();
     const found = this.all().filter(
       (e) =>
         (number ? e.dex === Number(number) : plain(e.name).includes(query)) &&
         types.every((t) => e.types.includes(t)) &&
         (!abilities || this.abilityIdsOf(e).some((id) => abilities.has(id))) &&
-        (!learners || learners.has(e.id)),
+        (!learners || learners.has(e.id)) &&
+        (!combo || combo(e.id)),
     );
     const sort = this.sort();
     if (sort === 'dex') return found;
@@ -203,7 +324,14 @@ export class DexPage {
   });
 
   protected readonly filtered = computed(
-    () => !!(this.name() || this.abilityName() || this.moveName() || this.pickedTypes().length),
+    () =>
+      !!(
+        this.name() ||
+        this.abilityName() ||
+        this.moveName() ||
+        this.pickedTypes().length ||
+        this.combo().length
+      ),
   );
 
   private value(entry: DexEntry, sort: Exclude<Sort, 'dex' | 'name'>): number {
@@ -237,6 +365,7 @@ export class DexPage {
     this.name.set('');
     this.abilityName.set('');
     this.moveName.set('');
+    this.combo.set([]);
     this.pickedTypes.set([]);
   }
 
@@ -446,6 +575,7 @@ export class DexPage {
     const picked = this.pickedTypes();
     const abilities = this.withAbility();
     const learners = this.withMove();
+    const combo = this.withCombo();
     const random = this.randomAbilities();
     return (speciesId: number) => {
       const species = this.db.species.get(speciesId);
@@ -458,7 +588,8 @@ export class DexPage {
       return (
         picked.every((type) => own.includes(type)) &&
         (!abilities || abilityIds.some((id) => abilities.has(id))) &&
-        (!learners || learners.has(speciesId))
+        (!learners || learners.has(speciesId)) &&
+        (!combo || combo(speciesId))
       );
     };
   });

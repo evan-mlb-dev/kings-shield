@@ -359,6 +359,54 @@
             </section>
           </div>
 
+          @if (comboWays(); as ways) {
+            <section class="card combo-card" (keydown.escape)="asking.set(null)">
+              <h3 class="accent-title">
+                Combo <span class="count">{{ ways.length }}</span>
+              </h3>
+              <p class="hint">
+                With random abilities and innates; in grey, what comes along. Add one that has them
+                already, or use Find a combo in the Save Editor for one you have: it may not have
+                every way.
+              </p>
+              <ul class="combo-ways">
+                @for (way of ways; track $index) {
+                  <li>
+                    <div class="parts">
+                      @for (part of way.parts; track part.place) {
+                        <span
+                          class="part"
+                          [class.wanted]="part.wanted"
+                          [title]="part.ability?.description ?? ''"
+                          ><small>{{ part.place }}</small> {{ part.ability?.name }}</span
+                        >
+                      }
+                    </div>
+                    <button
+                      type="button"
+                      class="add"
+                      [disabled]="session.comboBlocked() !== null"
+                      [title]="
+                        session.comboBlocked() ??
+                        (teamFull()
+                          ? 'Your team is full: it goes to the PC'
+                          : 'At the level cap, with these abilities')
+                      "
+                      (click)="addWith(way.combo)"
+                    >
+                      + Add to {{ teamFull() ? 'PC' : 'team' }}
+                    </button>
+                  </li>
+                } @empty {
+                  <li class="hint">This Pokémon cannot have them together.</li>
+                }
+              </ul>
+              @if (asking()) {
+                <app-random-innates [on]="false" (answer)="answer($event)" />
+              }
+            </section>
+          }
+
           <section class="card ability-section" [class.with-innates]="abilitiesCount()">
             <h3 class="accent-title">Abilities</h3>
             <ul class="abilities">
@@ -518,6 +566,15 @@
       }
     </div>
   </div>
+
+  @if (message(); as message) {
+    <p class="message" [class.error]="!message.ok" role="status">
+      {{ message.text }}
+      @if (message.ok) {
+        <a routerLink="/save-editor">Open it in the Save Editor</a>
+      }
+    </p>
+  }
 </section>
 
 <ng-template #typeChips>
@@ -558,6 +615,15 @@
     [value]="moveName()"
     (input)="moveName.set($any($event.target).value)"
   />
+  @if (abilitiesCount()) {
+    <app-combo-filter
+      class="wide"
+      [abilities]="comboAbilities()"
+      [(wanted)]="combo"
+      [(unrestricted)]="comboUnrestricted"
+      [count]="visible().length"
+    />
+  }
   <datalist id="dex-abilities">
     @for (option of abilityNames(); track option) {
       <option [value]="option"></option>

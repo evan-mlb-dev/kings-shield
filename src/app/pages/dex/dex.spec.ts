@@ -146,6 +146,46 @@ describe('Dex', () => {
       expect(count()).toBe(all);
     });
 
+    it('finds the Pokémon that can have a combo, with or without random innates', async () => {
+      await open('radical-red');
+      expect(page().querySelector('app-combo-filter')).toBeNull();
+      await open('elite-redux');
+      const count = () => Number(text('.list-head .count')!.split(' ')[0]);
+      const click = async (selector: string) => {
+        page().querySelector<HTMLButtonElement>(selector)!.click();
+        await fixture.whenStable();
+      };
+      const all = count();
+      await click('app-combo-filter .open');
+      const add = async (name: string) => {
+        await type('Add one: any name', name);
+        const field = page().querySelector('app-combo-filter input')!;
+        field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+        await fixture.whenStable();
+      };
+      // Those of Bulbasaur: an ability and an innate
+      const bulbasaur = db.species.get(1)!;
+      for (const id of [bulbasaur.abilityIds[1], bulbasaur.innateIds![0]]) {
+        await add(db.abilities.get(id)!.name);
+      }
+      const restricted = count();
+      expect(restricted).toBeGreaterThan(0);
+      expect(restricted).toBeLessThan(all);
+      expect(text('.row.selected .row-name')).toBe('Bulbasaur');
+      expect(page().querySelector('.combo-ways')).toBeNull();
+
+      await click('.modes button:last-child');
+      expect(count()).toBeGreaterThan(restricted);
+      expect(page().querySelectorAll('.combo-ways li').length).toBeGreaterThan(1);
+      // All four are told, the two wanted apart ; without a save, none can be added
+      expect(page().querySelectorAll('.combo-ways li:first-child .part')).toHaveLength(4);
+      expect(page().querySelectorAll('.combo-ways li:first-child .wanted')).toHaveLength(2);
+      expect(page().querySelector<HTMLButtonElement>('.add')!.disabled).toBe(true);
+      await click('.link-button'); // Clear
+      expect(count()).toBe(all);
+      expect(page().querySelector('.combo-ways')).toBeNull();
+    }, 30_000); // Every seed is looked at
+
     it('searches the moves of the sheet, until another Pokémon is opened', async () => {
       await open('radical-red');
       const moves = () => page().querySelectorAll('.moves app-move-row').length;
