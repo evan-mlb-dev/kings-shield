@@ -116,7 +116,8 @@ describe('Dex', () => {
     it('shows the game of the save, and follows it', async () => {
       await open('radical-red');
       expect(text('.subtitle')).toContain('Radical Red');
-      expect(text('h2')).toBe('Bulbasaur #1');
+      expect(text('h2')).toBe('Bulbasaur');
+      expect(text('.facts span')).toBe('#1');
       expect(page().querySelector('.run-note')).toBeNull();
       await db.useGame('elite-redux');
       await fixture.whenStable();
@@ -217,7 +218,8 @@ describe('Dex', () => {
       const last = [...page().querySelectorAll<HTMLButtonElement>('.line .member')].at(-1)!;
       last.click();
       await fixture.whenStable();
-      expect(text('h2')).toBe('Venusaur #3');
+      expect(text('h2')).toBe('Venusaur');
+      expect(text('.facts span')).toBe('#3');
     });
 
     it('tells when the run is randomized', async () => {
