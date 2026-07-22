@@ -4,6 +4,26 @@ All notable changes to King's Shield. Versions follow [Semantic Versioning](http
 **major** for breaking changes (old saves or runs no longer read), **minor** for new features,
 **patch** for fixes.
 
+## [1.10.0] - 2026-07-22
+
+### Added
+
+- Dex, Elite Redux: find a combo. Pick up to four abilities and see the Pokémon that can have them
+  together: by themselves (Restricted), or with random abilities and innates (Unrestricted). Each way
+  is shown in full, with a button to add the Pokémon to your team with these abilities.
+- Save Editor, Elite Redux: find a combo for a Pokémon you have. Pick up to four abilities, and
+  choose among the ways it can have them, as ability or innates. Not every Pokémon can have all of
+  them: it depends on the individual.
+- A Builds tab, coming soon.
+
+### Changed
+
+- Dex: a new banner for each Pokémon, with larger sprites and the symbols of its types.
+- Save Editor: the button to add a Pokémon is always there, and offers to turn on the Unrestricted
+  mode when it is off.
+- Save Editor, Elite Redux: the Random innates switch comes right after the Unrestricted one.
+- The tabs all have the same width, and the Dex comes right after Team Building.
+
 ## [1.9.0] - 2026-07-12
 
 ### Added
