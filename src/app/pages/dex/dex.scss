@@ -369,7 +369,9 @@
   }
 }
 
+/* Over the symbols */
 .forms {
+  position: relative;
   min-width: 0;
 
   &.alone {
@@ -389,6 +391,12 @@
   .member {
     flex-shrink: 0;
     height: 130px;
+  }
+
+  /* The symbols are guessed through, without disturbing the names */
+  .member:not(.current) {
+    background: rgb(33 31 40 / 55%);
+    box-shadow: none;
   }
 
   .member-name {
