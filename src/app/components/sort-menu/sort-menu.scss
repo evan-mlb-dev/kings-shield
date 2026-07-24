@@ -1,0 +1,137 @@
+:host {
+  position: relative;
+  display: block;
+}
+
+.trigger {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  height: 30px;
+  padding: 0 8px;
+  font: inherit;
+  font-size: 0.75rem;
+  color: white;
+  cursor: pointer;
+  background: var(--tile);
+  border: 1px solid rgb(255 255 255 / 20%);
+  border-radius: 8px;
+  box-shadow: var(--tile-shadow);
+
+  &:hover,
+  &:focus-visible {
+    border-color: rgb(255 255 255 / 45%);
+  }
+
+  &[aria-expanded='true'] {
+    border-color: #a99bff;
+  }
+}
+
+/* Same width whatever is chosen */
+.text {
+  min-width: 8.2em;
+  text-align: left;
+}
+
+svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  color: #a99bff;
+}
+
+path {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.chevron {
+  width: 12px;
+  height: 12px;
+  color: white;
+  opacity: 0.6;
+  transition: transform 0.15s ease;
+
+  [aria-expanded='true'] & {
+    transform: rotate(180deg);
+  }
+}
+
+.popup {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 30;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  width: 230px;
+  padding: 8px;
+  background: var(--bg-dark, #121212);
+  border: 1px solid rgb(255 255 255 / 15%);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 65%);
+  transform-origin: top right;
+  animation: sort-in 0.12s ease-out;
+}
+
+@keyframes sort-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .popup {
+    animation: none;
+  }
+}
+
+.heading {
+  grid-column: 1 / -1;
+  padding: 0 4px 2px;
+  font-size: 0.66rem;
+  opacity: 0.55;
+}
+
+.option {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 8px;
+  font: inherit;
+  font-size: 0.75rem;
+  color: white;
+  cursor: pointer;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 8px;
+
+  small {
+    font-size: 0.66rem;
+    opacity: 0.55;
+  }
+
+  &.stat {
+    grid-column: auto;
+    justify-content: center;
+    background: var(--tile);
+  }
+
+  &:hover,
+  &:focus-visible {
+    border-color: rgb(255 255 255 / 35%);
+    outline: none;
+  }
+
+  &[aria-checked='true'] {
+    background: var(--picked);
+    border-color: var(--primary-color);
+  }
+}

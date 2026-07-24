@@ -44,6 +44,7 @@ import { TYPE_ORDER } from '../../shared/type-order';
 import { ComboFilter } from '../../components/combo-filter/combo-filter';
 import { MoveFilters } from '../../components/move-filters/move-filters';
 import { MoveRow } from '../../components/move-row/move-row';
+import { SortMenu, type SortOption } from '../../components/sort-menu/sort-menu';
 import { RandomInnates } from '../../components/random-innates/random-innates';
 import { GameStateService, MAX_TEAM_SIZE } from '../../states/game-state';
 import { LevelCapState } from '../../states/level-cap';
@@ -98,6 +99,7 @@ const plain = (text: string) =>
     MoveRow,
     RandomInnates,
     RouterLink,
+    SortMenu,
   ],
   templateUrl: './dex.html',
   styleUrl: './dex.scss',
@@ -112,7 +114,11 @@ export class DexPage {
   private readonly gameState = inject(GameStateService);
 
   protected readonly gameName = computed(() => GAME_NAMES[this.db.game()]);
-  protected readonly sorts = SORTS;
+  protected readonly sorts = SORTS.map(([key, label]): SortOption => {
+    if (key === 'dex') return { key, label, order: 'By number' };
+    if (key === 'name') return { key, label, order: 'A to Z' };
+    return { key, label, order: 'Highest first', stat: key !== 'total' };
+  });
   protected readonly types = TYPE_ORDER;
 
   // ---------- Randomized run ----------
@@ -349,6 +355,12 @@ export class DexPage {
   private abilityIdsOf(entry: DexEntry): number[] {
     const ids = randomizedAbilityIds(entry.species.abilityIds, entry.id, this.randomAbilities());
     return [...ids, ...(entry.species.innateIds ?? [])].filter((id) => id);
+  }
+
+  /** From the first one again */
+  protected sortBy(sort: Sort): void {
+    this.sort.set(sort);
+    this.viewport()?.scrollToIndex(0);
   }
 
   protected isPicked(type: string): boolean {

@@ -113,16 +113,12 @@
               Clear
             </button>
           }
-          <label class="sort">
-            Sort
-            <select class="text-input" (change)="sort.set($any($event.target).value)">
-              @for (option of sorts; track option[0]) {
-                <option [value]="option[0]" [selected]="option[0] === sort()">
-                  {{ option[1] }}
-                </option>
-              }
-            </select>
-          </label>
+          <app-sort-menu
+            class="sort"
+            [options]="sorts"
+            [value]="sort()"
+            (valueChange)="sortBy($any($event))"
+          />
         </div>
 
         @if (visible().length) {
