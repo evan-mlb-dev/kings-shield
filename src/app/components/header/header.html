@@ -1,4 +1,5 @@
-<header class="header">
+<!-- Its links and images are not to be dragged around -->
+<header class="header" (dragstart)="$event.preventDefault()">
   <app-logo-app />
   <app-main-nav />
   <app-load-save />
