@@ -12,9 +12,9 @@ import { SaveBytesState } from '../../states/save-bytes';
 import { SaveEditorSession } from '../../states/save-editor-session';
 import { SaveEditorPage } from './save-editor';
 
-const PLATINUM = 'test-data/Renegade platinum random.sav';
-const RADICAL_RED = 'test-data/radical-red.sav';
-const SAVE_PATH = resolve(process.cwd(), 'test-data/elite-redux.sav');
+const PLATINUM = 'test-data/renegade-platinum/random.sav';
+const RADICAL_RED = 'test-data/radical-red/team-level-34.sav';
+const SAVE_PATH = resolve(process.cwd(), 'test-data/elite-redux/team-level-16.sav');
 
 describe.skipIf(!existsSync(SAVE_PATH))('Save Editor, recommended builds (real save)', () => {
   let db: PokemonDb;

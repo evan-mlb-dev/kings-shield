@@ -10,10 +10,10 @@ import { describeSpread, maxEv, trainingOf } from './training';
 
 const path = (name: string) => resolve(process.cwd(), 'test-data', name);
 const SAVES = {
-  'radical-red': path('radical-red.sav'),
-  unbound: path('unbound.sav'),
-  'elite-redux': path('elite-redux.sav'),
-  'renegade-platinum': path('Renegade platinum random.sav'),
+  'radical-red': path('radical-red/team-level-34.sav'),
+  unbound: path('unbound/team-level-100.sav'),
+  'elite-redux': path('elite-redux/team-level-16.sav'),
+  'renegade-platinum': path('renegade-platinum/random.sav'),
 } as const;
 
 const spread = (hp: number, atk: number, def: number, spa: number, spd: number, spe: number) =>

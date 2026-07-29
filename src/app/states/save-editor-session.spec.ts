@@ -11,7 +11,7 @@ import { SaveBytesState } from './save-bytes';
 import { SaveEditorSession } from './save-editor-session';
 import { SoulLinkService } from './soul-link';
 
-const SAVE_PATH = resolve(process.cwd(), 'test-data/radical-red.sav');
+const SAVE_PATH = resolve(process.cwd(), 'test-data/radical-red/team-level-34.sav');
 const hasSave = existsSync(SAVE_PATH);
 
 describe.skipIf(!hasSave)('SaveEditorSession (real save)', () => {

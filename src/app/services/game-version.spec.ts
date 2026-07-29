@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { gameVersion } from './game-version';
 import { SaveFileParser } from './save-file-parser';
 
-const FINAL_SAVE = resolve(process.cwd(), 'test-data/Pokémon Elite Redux (2.65 final).sav');
+const FINAL_SAVE = resolve(process.cwd(), 'test-data/elite-redux/2.65-final.sav');
 
 describe('gameVersion', () => {
   const ofFile = (path: string) => {
@@ -59,10 +59,10 @@ describe('gameVersion', () => {
   });
 
   it.each([
-    ['test-data/radical-red.sav', 'Radical Red'],
-    ['test-data/unbound.sav', 'Unbound'],
-    ['test-data/Renegade platinum random.sav', 'Renegade Platinum'],
-    ['test-data/elite-redux(2).sav', 'Elite Redux'],
+    ['test-data/radical-red/team-level-34.sav', 'Radical Red'],
+    ['test-data/unbound/team-level-100.sav', 'Unbound'],
+    ['test-data/renegade-platinum/random.sav', 'Renegade Platinum'],
+    ['test-data/elite-redux/team-level-18.sav', 'Elite Redux'],
   ])('recognizes %s', (path, game) => {
     if (existsSync(resolve(process.cwd(), path))) expect(ofFile(path).game).toBe(game);
   });

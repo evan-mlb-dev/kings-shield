@@ -10,10 +10,10 @@ import { SaveBytesState } from './save-bytes';
 import { SaveEditorSession } from './save-editor-session';
 
 const SAVES = [
-  ['radical-red', 'radical-red.sav'],
-  ['unbound', 'unbound.sav'],
-  ['elite-redux', 'before-flora.sav'],
-  ['renegade-platinum', 'Renegade platinum random.sav'],
+  ['radical-red', 'radical-red/team-level-34.sav'],
+  ['unbound', 'unbound/team-level-100.sav'],
+  ['elite-redux', 'elite-redux/before-flora.sav'],
+  ['renegade-platinum', 'renegade-platinum/random.sav'],
 ] as const;
 const pathOf = (file: string) => resolve(process.cwd(), 'test-data', file);
 

@@ -17,7 +17,7 @@ import {
 import { ParsedPokemon, ParsedSave, SaveFileParser } from './save-file-parser';
 import { SaveFileWriter } from './save-file-writer';
 
-const SAVE_PATH = resolve(process.cwd(), 'test-data/radical-red.sav');
+const SAVE_PATH = resolve(process.cwd(), 'test-data/radical-red/team-level-34.sav');
 const hasSave = existsSync(SAVE_PATH);
 
 describe.skipIf(!hasSave)('SaveEditor (real save)', () => {

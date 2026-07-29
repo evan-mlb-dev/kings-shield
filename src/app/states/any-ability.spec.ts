@@ -19,9 +19,9 @@ const DEMO = 'public/DEMO-REDUX.sav';
 const PRIVATE = 'test-data';
 const SAVES = [
   DEMO,
-  ...(existsSync(PRIVATE) ? readdirSync(PRIVATE) : [])
-    .filter((name) => /redux.*\.sav$/i.test(name) && name !== 'DEMO-REDUX.sav')
-    .map((name) => `${PRIVATE}/${name}`),
+  ...(existsSync(`${PRIVATE}/elite-redux`) ? readdirSync(`${PRIVATE}/elite-redux`) : [])
+    .filter((name) => name.endsWith('.sav') && !name.startsWith('demo'))
+    .map((name) => `${PRIVATE}/elite-redux/${name}`),
 ];
 
 const OPTIONS = 0xc88;
@@ -109,7 +109,7 @@ describe('Elite Redux, any ability', () => {
     expect(solve(1, [[149, 136, 161]], top)).toBeNull();
   });
 
-  const CHECKED = `${PRIVATE}/TRY-any-ability.sav`;
+  const CHECKED = `${PRIVATE}/elite-redux/demo-any-ability.sav`;
   it.skipIf(!existsSync(CHECKED))('writes the save that was checked in the game', async () => {
     await open(DEMO);
     ['Drought', 'Intimidate', 'Huge Power'].forEach((name, i) =>
@@ -233,7 +233,7 @@ describe('Elite Redux, any ability', () => {
     slot: session.choosableInnates(formOf(p))[0],
     id: idOf(name),
   });
-  const ALL_RANDOM = `${PRIVATE}/elite-redux-all-random.sav`;
+  const ALL_RANDOM = `${PRIVATE}/elite-redux/all-random.sav`;
   const RANDOM_INNATES = 1 << 3;
 
   it.each([

@@ -18,7 +18,7 @@ import { computeStats } from './save-editor';
 import { type ParsedPokemon, SaveFileParser } from './save-file-parser';
 import { SaveFileWriter } from './save-file-writer';
 
-const SAVE = resolve(process.cwd(), 'test-data/Renegade platinum random.sav');
+const SAVE = resolve(process.cwd(), 'test-data/renegade-platinum/random.sav');
 
 let db: PokemonDb;
 const idOf = (name: string) => [...db.species].find(([, s]) => s.name === name)![0];

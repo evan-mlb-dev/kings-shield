@@ -6,7 +6,7 @@ import { Pokemon } from '../services/pokemon.models';
 import { SaveFileParser } from '../services/save-file-parser';
 import { randomizeAbility, randomizedAbilityIds } from './ability-randomizer';
 
-const SAVE_PATH = resolve(process.cwd(), 'test-data/radical-red.sav');
+const SAVE_PATH = resolve(process.cwd(), 'test-data/radical-red/team-level-34.sav');
 
 describe('randomizeAbility', () => {
   it('follows the game formula', () => {

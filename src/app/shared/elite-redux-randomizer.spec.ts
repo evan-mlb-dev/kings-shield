@@ -7,7 +7,7 @@ import { type ParsedPokemon, SaveFileParser } from '../services/save-file-parser
 import { randomizeEliteReduxAbility, randomizeEliteReduxMove } from './elite-redux-randomizer';
 import { learnableMoves } from './learnset';
 
-const SAVE_PATH = resolve(process.cwd(), 'test-data/elite-redux-all-random.sav');
+const SAVE_PATH = resolve(process.cwd(), 'test-data/elite-redux/all-random.sav');
 
 describe('Elite Redux randomizer', () => {
   it('give the moves the game gave a Polartic', async () => {

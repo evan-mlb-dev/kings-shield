@@ -10,7 +10,7 @@ import { Pokemon } from './pokemon.models';
 import { SaveFileParser } from './save-file-parser';
 import { SaveFileWriter } from './save-file-writer';
 
-const SAVE = resolve(process.cwd(), 'test-data/elite-redux(2).sav');
+const SAVE = resolve(process.cwd(), 'test-data/elite-redux/team-level-18.sav');
 
 describe.skipIf(!existsSync(SAVE))('Pokémon Elite Redux save', () => {
   const bytes = () => new Uint8Array(readFileSync(SAVE));

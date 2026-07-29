@@ -8,7 +8,7 @@ import { SaveFileParser } from './save-file-parser';
 import { SaveFileWriter } from './save-file-writer';
 import { learnableMoves } from '../shared/learnset';
 
-const UNBOUND_SAVE = resolve(process.cwd(), 'test-data/unbound.sav');
+const UNBOUND_SAVE = resolve(process.cwd(), 'test-data/unbound/team-level-100.sav');
 
 describe.skipIf(!existsSync(UNBOUND_SAVE))('Pokémon Unbound save', () => {
   const bytes = () => new Uint8Array(readFileSync(UNBOUND_SAVE));
