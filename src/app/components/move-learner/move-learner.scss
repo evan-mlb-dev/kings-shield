@@ -2,10 +2,10 @@
   display: grid;
   grid-template-columns: minmax(260px, 400px) minmax(0, 560px);
   gap: 24px;
-  align-items: start;
   justify-content: start;
 
   @container form-panel (width < 860px) {
+    grid-template-rows: auto minmax(0, 1fr);
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -62,8 +62,16 @@
   list-style: none;
 }
 
+/* Down to the bottom of the section */
+.column {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
 .learnables {
-  max-height: 420px;
+  flex: 1 1 420px;
+  min-height: 0;
   padding: 3px 8px 3px 3px;
   overflow-y: auto;
   scrollbar-color: rgb(135 116 245 / 55%) transparent;

@@ -306,12 +306,8 @@
           </div>
 
           <form class="form" (submit)="$event.preventDefault()">
-            <div
-              class="tabs-row"
-              [class.panel]="tab() !== 'moves'"
-              [class.with-filters]="tab() === 'moves'"
-            >
-              <div class="tabs-start" [class.panel]="tab() === 'moves'">
+            <div class="tabs-row panel">
+              <div class="tabs-start">
                 <div class="tabs" role="tablist" aria-label="Edit">
                   <button
                     type="button"
@@ -355,38 +351,40 @@
                   >
                 }
               </div>
+            </div>
+
+            <div class="tab-body">
               @if (tab() === 'moves') {
-                <div class="filters-part">
-                  <app-move-filters
-                    [types]="learnableTypes()"
-                    [stab]="stabTypes()"
-                    [reserved]="moveTypeCount()"
-                    [(type)]="moveTypeFilter"
-                    [(category)]="moveCategoryFilter"
+                <div class="moves-tab">
+                  <div class="filters-part">
+                    <app-move-filters
+                      [types]="learnableTypes()"
+                      [stab]="stabTypes()"
+                      [reserved]="moveTypeCount()"
+                      [(type)]="moveTypeFilter"
+                      [(category)]="moveCategoryFilter"
+                    />
+                  </div>
+                  <app-move-learner
+                    class="panel"
+                    [(slots)]="moveSlots"
+                    [learnables]="learnables()"
+                    [mon]="moveUser()"
+                    (hovered)="hoveredMove.set($event)"
+                    [allowed]="allowedMoves()"
+                    [reminders]="reminderSlots()"
+                    (dismissed)="dismissReminder($event)"
+                    [level]="level()"
+                    [unrestricted]="unrestricted()"
+                    [tmsKnown]="!!session.ownedTms()"
+                    [typeFilter]="moveTypeFilter()"
+                    [categoryFilter]="moveCategoryFilter()"
+                    [(search)]="moveSearch"
                   />
                 </div>
               }
-            </div>
-
-            @if (tab() === 'moves') {
-              <app-move-learner
-                class="panel"
-                [(slots)]="moveSlots"
-                [learnables]="learnables()"
-                [mon]="moveUser()"
-                (hovered)="hoveredMove.set($event)"
-                [allowed]="allowedMoves()"
-                [reminders]="reminderSlots()"
-                (dismissed)="dismissReminder($event)"
-                [level]="level()"
-                [unrestricted]="unrestricted()"
-                [tmsKnown]="!!session.ownedTms()"
-                [typeFilter]="moveTypeFilter()"
-                [categoryFilter]="moveCategoryFilter()"
-                [(search)]="moveSearch"
-              />
-            } @else {
-              <div class="details">
+              <!-- Kept behind the moves: both tabs have its height -->
+              <div class="details" [class.behind]="tab() === 'moves'" [inert]="tab() === 'moves'">
                 <div class="panel details-fields">
                   <div class="field">
                     <label class="label" for="edit-nickname">Name</label>
@@ -674,7 +672,7 @@
                   }
                 </aside>
               </div>
-            }
+            </div>
 
             <div class="panel actions">
               @if (editedKeys().has(entry.key)) {
