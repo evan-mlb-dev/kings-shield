@@ -36,6 +36,7 @@ import { ArchetypeIcon } from '../../shared/icons/archetype-icon';
 import { ItemIcon } from '../../shared/icons/item-icon';
 import { PokemonSprite } from '../../shared/icons/pokemon-sprite';
 import { TypeIcon } from '../../shared/icons/type-icon';
+import { TypeSymbols } from '../../shared/icons/type-symbols';
 import { learnersOf, type LearnsetMove, learnsetOf } from '../../shared/learnset';
 import { isOfKind } from '../../shared/move-tags';
 import { STAT_LABELS } from '../../shared/training';
@@ -95,6 +96,7 @@ const plain = (text: string) =>
     ItemIcon,
     PokemonSprite,
     TypeIcon,
+    TypeSymbols,
     MoveFilters,
     MoveRow,
     RandomInnates,

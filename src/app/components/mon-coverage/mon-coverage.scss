@@ -8,7 +8,7 @@
   display: flex;
   gap: 8px;
   align-items: center;
-  min-height: 20px;
+  height: 21px;
 }
 
 .label {
@@ -21,14 +21,18 @@
 }
 
 .types {
-  --type-icon-size: 17px;
-
   display: flex;
-  flex-wrap: wrap;
+  flex: 1;
   gap: 2px;
+  min-width: 0;
+  container-type: inline-size;
 }
 
+/* Always on one line: smaller when there are many. 6.5px: the gap, the padding and the
+   border, which a zoomed out page rounds up */
 .type {
+  --type-icon-size: min(17px, calc(100cqw / var(--count) - 6.5px));
+
   display: inline-flex;
   padding: 1px;
   border: 1px solid transparent;

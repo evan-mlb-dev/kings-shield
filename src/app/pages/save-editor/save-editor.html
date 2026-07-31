@@ -204,13 +204,16 @@
             [style.--type-1]="typeColor(types[0]?.name)"
             [style.--type-2]="typeColor((types[1] ?? types[0])?.name)"
           >
-            <app-pokemon-sprite
-              [speciesId]="preview?.id ?? entry.mon.speciesId"
-              [name]="preview?.name ?? entry.mon.speciesName"
-              [shiny]="shiny()"
-              [shinyTier]="shinyTier()"
-              [tint]="entry.mon.tint"
-            />
+            <app-type-symbols [types]="typeNames(types)" />
+            <span class="medal">
+              <app-pokemon-sprite
+                [speciesId]="preview?.id ?? entry.mon.speciesId"
+                [name]="preview?.name ?? entry.mon.speciesName"
+                [shiny]="shiny()"
+                [shinyTier]="shinyTier()"
+                [tint]="entry.mon.tint"
+              />
+            </span>
             <div class="identity">
               <h2 [title]="entry.mon.nickname">{{ entry.mon.nickname }}</h2>
               <p class="row-meta">
@@ -279,12 +282,10 @@
                   target="_blank"
                   rel="noopener noreferrer"
                   [attr.aria-expanded]="smogonOpen()"
-                  [title]="
-                    'Smogon builds for ' + link.name + ' in a side panel (Ctrl + click: new tab)'
-                  "
+                  [title]="'Smogon for ' + link.name + ' in a side panel (Ctrl + click: new tab)'"
                   (click)="toggleSmogon($event)"
                 >
-                  Smogon builds
+                  Smogon
                   <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path
                       d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"
@@ -299,7 +300,7 @@
               } @else {
                 <!-- Keeps the place of the missing link -->
                 <span class="smogon-link missing" aria-hidden="true">
-                  Smogon builds <svg viewBox="0 0 24 24"></svg>
+                  Smogon <svg viewBox="0 0 24 24"></svg>
                 </span>
               }
             </div>

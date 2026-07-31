@@ -22,7 +22,7 @@ interface TypeMark {
     @for (row of rows(); track row.label) {
       <div class="row" [class]="row.kind" [class.previewing]="row.kind === 'hits' && previewing()">
         <span class="label">{{ row.label }}</span>
-        <span class="types">
+        <span class="types" [style.--count]="row.types.length">
           @for (t of row.types; track t.name) {
             <span
               class="type"

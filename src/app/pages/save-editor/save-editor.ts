@@ -10,7 +10,13 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PokemonDb } from '../../models/pokemon/pokemon-db';
-import { type Ability, type Move, type MoveKind, Pokemon } from '../../services/pokemon.models';
+import {
+  type Ability,
+  type Move,
+  type MoveKind,
+  Pokemon,
+  type PokemonType,
+} from '../../services/pokemon.models';
 import { ParsedPokemon, Stats } from '../../services/save-file-parser';
 import {
   type AbilityChoiceOption,
@@ -52,6 +58,7 @@ import {
 import { moveInsight } from '../../shared/move-insight';
 import { PokemonSprite } from '../../shared/icons/pokemon-sprite';
 import { TypeIcon } from '../../shared/icons/type-icon';
+import { TypeSymbols } from '../../shared/icons/type-symbols';
 import { typeColor } from '../../shared/type-colors';
 import { MAX_TEAM_SIZE, pokemonKey } from '../../states/game-state';
 import { randomizedAbilityIds } from '../../shared/ability-randomizer';
@@ -126,6 +133,7 @@ function withoutStats(mon: ParsedPokemon, ignored: { ivs: boolean; evs: boolean 
     MassActionMenu,
     PokemonSprite,
     TypeIcon,
+    TypeSymbols,
     NumberStepper,
     NaturePicker,
     MoveLearner,
@@ -553,6 +561,7 @@ export class SaveEditorPage {
   );
 
   protected readonly level = linkedSignal(() => this.selected()?.mon.level ?? 1);
+  protected readonly typeNames = (types: readonly PokemonType[]) => types.map((t) => t.name);
   protected readonly nature = linkedSignal(() => this.selected()?.mon.nature?.id ?? 0);
   protected readonly shiny = linkedSignal(() => this.selected()?.mon.isShiny ?? false);
 

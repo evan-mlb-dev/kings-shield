@@ -259,26 +259,6 @@
   overflow: hidden;
 }
 
-/* In relief, of the same matter as the card (neumorphism) */
-.symbols {
-  --type-icon-size: 230px;
-
-  position: absolute;
-  top: 50%;
-  right: 10px;
-  display: flex;
-  pointer-events: none;
-  transform: translateY(-50%);
-
-  app-type-icon {
-    filter: url('#type-relief');
-
-    + app-type-icon {
-      margin-left: -60px;
-    }
-  }
-}
-
 .sprites {
   position: relative;
   height: 148px;
@@ -831,7 +811,7 @@ button.ability-name {
     grid-template-columns: 204px minmax(0, 1fr);
   }
 
-  .symbols {
+  app-type-symbols {
     display: none;
   }
 

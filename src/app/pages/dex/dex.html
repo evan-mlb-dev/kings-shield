@@ -191,36 +191,7 @@
             [style.--type-1]="typeColor(entry.types[0])"
             [style.--type-2]="typeColor(entry.types[1] ?? entry.types[0])"
           >
-            <div class="symbols" aria-hidden="true">
-              <!-- Keeps the white drawing of the icon, only told by its light and its shadow -->
-              <svg width="0" height="0">
-                <filter id="type-relief" color-interpolation-filters="sRGB">
-                  <feColorMatrix
-                    values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  1.06 3.58 0.36 0 -4"
-                    result="shape"
-                  />
-                  <feGaussianBlur in="shape" stdDeviation="4" result="soft" />
-                  <feOffset in="soft" dx="-4" dy="-4" result="up" />
-                  <feOffset in="soft" dx="5" dy="5" result="down" />
-                  <feFlood flood-color="white" flood-opacity="0.16" />
-                  <feComposite in2="up" operator="in" />
-                  <feComposite in2="shape" operator="out" result="light" />
-                  <feFlood flood-color="black" flood-opacity="0.65" />
-                  <feComposite in2="down" operator="in" />
-                  <feComposite in2="shape" operator="out" result="shadow" />
-                  <feFlood flood-color="white" flood-opacity="0.025" />
-                  <feComposite in2="shape" operator="in" result="face" />
-                  <feMerge>
-                    <feMergeNode in="shadow" />
-                    <feMergeNode in="light" />
-                    <feMergeNode in="face" />
-                  </feMerge>
-                </filter>
-              </svg>
-              @for (type of entry.types; track type) {
-                <app-type-icon [name]="type" variant="square" />
-              }
-            </div>
+            <app-type-symbols [types]="entry.types" />
             <div class="sprites">
               <span class="medal">
                 <app-pokemon-sprite [speciesId]="entry.id" [name]="entry.name" />
