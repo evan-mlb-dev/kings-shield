@@ -32,6 +32,7 @@ const plain = (text: string) =>
     <button
       type="button"
       class="trigger"
+      aria-label="Add a Pokémon"
       aria-haspopup="dialog"
       [attr.aria-expanded]="open()"
       [title]="
@@ -41,7 +42,7 @@ const plain = (text: string) =>
       "
       (click)="toggle()"
     >
-      + Add a Pokémon to the {{ teamFull() ? 'PC' : 'team' }}
+      +<span class="label"> Add a Pokémon</span>
     </button>
     @if (open() && !allowed()) {
       <div

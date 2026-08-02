@@ -134,19 +134,21 @@
 
     <div class="layout">
       <div class="panel list-panel">
-        <input
-          class="text-input search"
-          type="search"
-          placeholder="Search a Pokémon…"
-          aria-label="Search a Pokémon"
-          [value]="search()"
-          (input)="search.set($any($event.target).value)"
-        />
-        <app-species-adder
-          [teamFull]="teamFull()"
-          (unlocked)="search.set('')"
-          (pick)="addPokemon($event)"
-        />
+        <div class="search-row">
+          <input
+            class="text-input search"
+            type="search"
+            placeholder="Search…"
+            aria-label="Search a Pokémon"
+            [value]="search()"
+            (input)="search.set($any($event.target).value)"
+          />
+          <app-species-adder
+            [teamFull]="teamFull()"
+            (unlocked)="search.set('')"
+            (pick)="addPokemon($event)"
+          />
+        </div>
         <ul class="list" role="listbox" aria-label="Pokémon">
           @for (entry of visible(); track entry.key; let i = $index) {
             @if (i === 0 || visible()[i - 1].place !== entry.place) {

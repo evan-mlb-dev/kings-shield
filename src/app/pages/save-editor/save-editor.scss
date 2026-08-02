@@ -287,8 +287,18 @@ ul {
   min-height: 100%;
 }
 
+.search-row {
+  /* The popup of the button takes its width */
+  position: relative;
+  z-index: 2;
+  display: flex;
+  gap: 8px;
+  container: search-row / inline-size;
+}
+
 .search {
-  width: 100%;
+  flex: 1;
+  min-width: 0;
 }
 
 .list {
