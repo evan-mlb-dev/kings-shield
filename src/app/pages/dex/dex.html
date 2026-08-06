@@ -360,52 +360,15 @@
             </section>
           </div>
 
-          @if (comboWays(); as ways) {
-            <section class="card combo-card" (keydown.escape)="asking.set(null)">
-              <h3 class="accent-title">
-                Combo <span class="count">{{ ways.length }}</span>
-              </h3>
-              <p class="hint">
-                With random abilities and innates; in grey, what comes along. Add one that has them
-                already, or use Find a combo in the Save Editor for one you have: it may not have
-                every way.
-              </p>
-              <ul class="combo-ways">
-                @for (way of ways; track $index) {
-                  <li>
-                    <div class="parts">
-                      @for (part of way.parts; track part.place) {
-                        <span
-                          class="part"
-                          [class.wanted]="part.wanted"
-                          [title]="part.ability?.description ?? ''"
-                          ><small>{{ part.place }}</small> {{ part.ability?.name }}</span
-                        >
-                      }
-                    </div>
-                    <button
-                      type="button"
-                      class="add"
-                      [disabled]="session.comboBlocked() !== null"
-                      [title]="
-                        session.comboBlocked() ??
-                        (teamFull()
-                          ? 'Your team is full: it goes to the PC'
-                          : 'At the level cap, with these abilities')
-                      "
-                      (click)="addWith(way.combo)"
-                    >
-                      + Add to {{ teamFull() ? 'PC' : 'team' }}
-                    </button>
-                  </li>
-                } @empty {
-                  <li class="hint">This Pokémon cannot have them together.</li>
-                }
-              </ul>
-              @if (asking()) {
-                <app-random-innates [on]="false" (answer)="answer($event)" />
-              }
-            </section>
+          @if (comboPlaces(); as places) {
+            <app-combo-ways
+              class="card"
+              [speciesId]="entry.id"
+              [name]="entry.name"
+              [placements]="places.get(entry.id) ?? []"
+              [wanted]="combo()"
+              (added)="message.set($event)"
+            />
           }
 
           <section class="card ability-section" [class.with-innates]="abilitiesCount()">

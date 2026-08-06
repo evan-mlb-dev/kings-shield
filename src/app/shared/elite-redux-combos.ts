@@ -1,3 +1,4 @@
+import type { PokemonDb } from '../models/pokemon/pokemon-db';
 import type { Combo, Target } from './elite-redux-personality';
 import { drawAbility, inverseLcg, isBannedAbility, lcg } from './elite-redux-randomizer';
 
@@ -213,6 +214,18 @@ export function speciesWithCombo(
     found.set(id, all);
   }
   return found;
+}
+
+export function lastAbilityOf(db: PokemonDb): number {
+  return Math.max(...db.abilities.keys());
+}
+
+/** speciesWithCombo, for every species of the game that can be in a save */
+export function comboPlacesOf(db: PokemonDb, wanted: readonly number[]): Map<number, Placement[]> {
+  // A Mega only lasts for the battle: it is the Pokémon itself that is edited
+  const megas = new Set([...db.megas.values()].flatMap((forms) => [...forms.values()]));
+  const species = [...db.species].filter(([id, s]) => s.dex && !megas.has(id));
+  return speciesWithCombo(species, wanted, lastAbilityOf(db));
 }
 
 /** The ability and the innates this placement gives to the species, wanted or not */
