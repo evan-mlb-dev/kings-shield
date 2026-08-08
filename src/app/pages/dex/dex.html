@@ -432,21 +432,19 @@
                     >Used by trainers</span
                   >
                 }
-                @if (build()?.name) {
-                  <span class="build-names">
-                    @for (option of builds(); track $index) {
-                      <button
-                        type="button"
-                        class="build-name"
-                        [attr.aria-pressed]="$index === buildIndex()"
-                        (click)="buildIndex.set($index)"
-                      >
-                        {{ option.name }}
-                      </button>
-                    }
-                  </span>
-                }
               </h3>
+              <div class="build-names" role="group" aria-label="Builds">
+                @for (option of builds(); track $index) {
+                  <button
+                    type="button"
+                    class="build-name"
+                    [attr.aria-pressed]="$index === buildIndex()"
+                    (click)="buildIndex.set($index)"
+                  >
+                    {{ option.name }}
+                  </button>
+                }
+              </div>
               <div class="build-body">
                 @if (build(); as build) {
                   <dl class="build-parts">
@@ -467,9 +465,7 @@
                     </div>
                     <div>
                       <dt>Nature</dt>
-                      <dd>
-                        {{ build.nature.name }} <small>{{ natureEffect() }}</small>
-                      </dd>
+                      <dd>{{ build.nature.name }} <app-nature-effect [nature]="build.nature" /></dd>
                     </div>
                   </dl>
                   <div class="moves">

@@ -584,10 +584,12 @@
 
 /* As tall as the title alone: a second build moves nothing */
 .build-names {
-  display: inline-flex;
+  display: flex;
+  flex-wrap: wrap;
   gap: 4px;
-  margin: -4px 0 -4px 12px;
-  vertical-align: middle;
+  // Same place with or without a build
+  min-height: 24px;
+  margin-bottom: 10px;
 }
 
 .build-name {

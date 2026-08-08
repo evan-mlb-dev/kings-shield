@@ -19,7 +19,7 @@ import { PokemonDb } from '../../models/pokemon/pokemon-db';
 import type { Ability, MoveKind } from '../../services/pokemon.models';
 import { GAME_NAMES } from '../../services/save-file-parser';
 import { randomizedAbilityIds } from '../../shared/ability-randomizer';
-import { buildsOf } from '../../shared/builds';
+import { buildChoices } from '../../shared/builds';
 import { type DexEntry, dexEntries, matchups } from '../../shared/dex';
 import {
   ENCOUNTER_METHODS,
@@ -39,7 +39,7 @@ import { TypeIcon } from '../../shared/icons/type-icon';
 import { TypeSymbols } from '../../shared/icons/type-symbols';
 import { learnersOf, type LearnsetMove, learnsetOf } from '../../shared/learnset';
 import { isOfKind } from '../../shared/move-tags';
-import { STAT_LABELS } from '../../shared/training';
+import { NatureEffect } from '../../shared/nature-effect';
 import { typeColor } from '../../shared/type-colors';
 import { TYPE_ORDER } from '../../shared/type-order';
 import { ComboFilter } from '../../components/combo-filter/combo-filter';
@@ -98,6 +98,7 @@ const plain = (text: string) =>
     TypeSymbols,
     MoveFilters,
     MoveRow,
+    NatureEffect,
     RouterLink,
     SortMenu,
   ],
@@ -220,7 +221,7 @@ export class DexPage {
       .sort((a, b) => a.name.localeCompare(b.name));
   });
   /** Unrestricted: where they go, by species */
-  private readonly comboPlaces = computed(() => {
+  protected readonly comboPlaces = computed(() => {
     const wanted = this.combo().map((a) => a.id);
     return wanted.length && this.comboUnrestricted() ? comboPlacesOf(this.db, wanted) : null;
   });
@@ -432,22 +433,15 @@ export class DexPage {
     return matchups(entry.species.types, effects, this.db.types);
   });
 
+  /** Its own, then those of its Megas and of the forms an item gives it (Primal, Origin…) */
   protected readonly builds = computed(() => {
     const entry = this.selected();
-    return entry ? buildsOf(entry.id, this.db) : [];
+    const choices = entry ? buildChoices(entry.id, this.db) : [];
+    return choices.map(({ name, build }) => ({ ...build, name }));
   });
   /** Place of the build shown */
   protected readonly buildIndex = linkedSignal(() => this.builds() && 0);
   protected readonly build = computed(() => this.builds()[this.buildIndex()] ?? null);
-  /** "+SpA −Atk" */
-  protected readonly natureEffect = computed(() => {
-    const nature = this.build()?.nature;
-    const label = (stat?: string | null) => STAT_LABELS.find(([key]) => key === stat)?.[1];
-    const up = label(nature?.increasedStat);
-    const down = label(nature?.decreasedStat);
-    return up && down ? `+${up} −${down}` : '';
-  });
-
   protected readonly line = computed(() => {
     const entry = this.selected();
     const stages = entry ? evolutionLine(entry.id, this.db) : [];

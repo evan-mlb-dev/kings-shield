@@ -125,6 +125,20 @@ describe('Dex', () => {
       expect(page().textContent).toContain('Innates');
     });
 
+    it('shows the builds of the Megas and item forms with those of the base Pokémon', async () => {
+      await open('elite-redux');
+      const names = () =>
+        [...page().querySelectorAll('.build-name')].map((b) => b.textContent!.trim());
+      await type('Search a Pokémon by name or number', 'Palkia');
+      page().querySelector<HTMLElement>('.list .row')!.click();
+      await fixture.whenStable();
+      expect(text('h2')).toBe('Palkia');
+      expect(names()).toEqual(['Sweeper', 'Origin: Rain Sweeper']);
+      page().querySelectorAll<HTMLElement>('.build-name')[1].click();
+      await fixture.whenStable();
+      expect(text('.build-parts')).toContain('Lustrous Orb');
+    });
+
     it('filters by name, number, ability, move and type', async () => {
       await open('renegade-platinum');
       const count = () => Number(text('.list-head .count')!.split(' ')[0]);
