@@ -85,7 +85,7 @@ export class ComboFilter {
   readonly count = input.required<number>();
 
   protected readonly modes = [
-    { label: 'Restricted', value: false },
+    { label: 'Legal', value: false },
     { label: 'Unrestricted', value: true },
   ];
   protected readonly most = COMBO_SIZE;
