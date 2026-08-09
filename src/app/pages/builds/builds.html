@@ -1,0 +1,376 @@
+<section class="dex-page">
+  <header class="page-head">
+    <h1>Builds</h1>
+    <p class="subtitle">
+      Yours, those of the players and the recommended ones for {{ gameName() }}, the game of the
+      loaded save. Load a save of another game to see its own.
+    </p>
+  </header>
+
+  <div class="categories">
+    <div class="tabs" role="group" aria-label="Category, both when none is picked">
+      @for (option of categories; track option.label) {
+        <button
+          type="button"
+          class="tab"
+          [class.active]="option.value === category()"
+          [attr.aria-pressed]="option.value === category()"
+          [title]="option.title"
+          (click)="category.set(option.value === category() ? null : option.value)"
+        >
+          {{ option.label }}
+        </button>
+      }
+    </div>
+    @if (capOptions().length) {
+      <div class="tabs" role="group" aria-label="Level cap option of the run">
+        @for (option of capOptions(); track option) {
+          <button
+            type="button"
+            class="tab"
+            [class.active]="$index === capOption()"
+            [attr.aria-pressed]="$index === capOption()"
+            [title]="'The level caps of the game with its ' + option + ' option'"
+            (click)="pickCapOption($index)"
+          >
+            {{ option }}
+          </button>
+        }
+      </div>
+    }
+    <div
+      class="tabs caps"
+      role="group"
+      aria-label="Level cap, any when none is picked"
+      [style.--count]="caps().length"
+    >
+      <span class="tabs-label" aria-hidden="true">Level cap</span>
+      @for (option of caps(); track option) {
+        <button
+          type="button"
+          class="tab"
+          [class.active]="option === cap()"
+          [class.current]="option === currentCap()"
+          [attr.aria-pressed]="option === cap()"
+          [title]="option === currentCap() ? 'Your level cap' : ''"
+          (click)="pickCap(option === cap() ? null : option)"
+        >
+          {{ option }}
+        </button>
+      }
+    </div>
+  </div>
+
+  <div class="layout">
+    <div class="panel list-panel">
+      <div class="top-actions">
+        @if (api.open) {
+          <button
+            type="button"
+            class="add account"
+            [class.signed]="!!account()"
+            [title]="account() ? 'Your account' : 'Create an account or sign in'"
+            (click)="writing.set('account')"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="8" r="4.5" />
+              <path d="M3.5 21a8.5 7.5 0 0 1 17 0Z" />
+            </svg>
+            <span>{{ account()?.name ?? 'Account' }}</span>
+          </button>
+        }
+        <button type="button" class="add" (click)="writing.set('build')">+ New build</button>
+      </div>
+
+      <div class="filters">
+        <input
+          class="text-input wide"
+          type="search"
+          placeholder="Search a Pokémon, a title or an author…"
+          aria-label="Search a Pokémon, a title or an author"
+          autocomplete="off"
+          [value]="name()"
+          (input)="name.set($any($event.target).value)"
+        />
+        <input
+          class="text-input"
+          type="search"
+          list="build-abilities"
+          placeholder="Has the ability…"
+          aria-label="Filter by ability"
+          autocomplete="off"
+          [value]="abilityName()"
+          (input)="abilityName.set($any($event.target).value)"
+        />
+        <input
+          class="text-input"
+          type="search"
+          list="build-moves"
+          placeholder="Has the move…"
+          aria-label="Filter by move"
+          autocomplete="off"
+          [value]="moveName()"
+          (input)="moveName.set($any($event.target).value)"
+        />
+        @if (hasInnates()) {
+          <app-combo-filter
+            class="wide"
+            [abilities]="comboAbilities()"
+            [(wanted)]="combo"
+            [count]="visible().length"
+            [noun]="'builds, ' + (mons().length + comboMons().length) + ' Pokémon'"
+          />
+        }
+        <datalist id="build-abilities">
+          @for (ability of abilities(); track ability.id) {
+            <option [value]="ability.name"></option>
+          }
+        </datalist>
+        <datalist id="build-moves">
+          @for (move of moveNames(); track move) {
+            <option [value]="move"></option>
+          }
+        </datalist>
+      </div>
+
+      <div class="types" role="group" aria-label="Filter by type, up to two">
+        @for (type of types; track type) {
+          <button
+            type="button"
+            class="type-chip"
+            [class.selected]="pickedTypes().includes(type)"
+            [attr.aria-pressed]="pickedTypes().includes(type)"
+            [title]="type"
+            (click)="toggleType(type)"
+          >
+            <app-type-icon [name]="type" variant="square" />
+          </button>
+        }
+      </div>
+
+      <div class="list-head">
+        <span class="count" role="status">
+          @if (byBuild()) {
+            {{ visible().length }} {{ visible().length === 1 ? 'build' : 'builds' }}
+          } @else {
+            {{ mons().length }} Pokémon
+          }
+        </span>
+        @if (filtered()) {
+          <button type="button" class="link-button" (click)="clearFilters()">Clear</button>
+        }
+        @if (builds.error()) {
+          <button
+            type="button"
+            class="link-button"
+            [title]="builds.error()"
+            (click)="builds.load()"
+          >
+            Community unreachable: retry
+          </button>
+        }
+        <app-sort-menu class="sort" [options]="sorts" [(value)]="sort" />
+      </div>
+
+      @if (rows().length) {
+        <cdk-virtual-scroll-viewport
+          class="list"
+          itemSize="48"
+          [attr.aria-label]="byBuild() ? 'Builds' : 'Pokémon'"
+        >
+          <ng-container *cdkVirtualFor="let row of rows(); trackBy: rowId">
+            @if (row.kind === 'heading') {
+              <h3 class="list-heading">{{ row.text }}</h3>
+            } @else {
+              @let mon = row.mon;
+              <button
+                type="button"
+                class="row"
+                [class.selected]="isSelected(row)"
+                [attr.aria-current]="isSelected(row)"
+                (click)="select(row, sheet)"
+              >
+                @if (row.kind === 'build') {
+                  @let shown = row.build;
+                  <app-pokemon-sprite [speciesId]="shown.build.species" [name]="shown.species" />
+                  <span class="row-text">
+                    <span class="row-name">{{ shown.build.title }}</span>
+                    <span class="row-number"
+                      >{{ shown.species
+                      }}{{ shown.recommended ? '' : ' · ' + shown.build.author }}</span
+                    >
+                  </span>
+                } @else {
+                  <app-pokemon-sprite [speciesId]="mon.id" [name]="mon.name" />
+                  <span class="row-text">
+                    <span class="row-name">{{ mon.name }}</span>
+                    <span class="row-number">{{
+                      mon.builds.length
+                        ? '#' + mon.dex
+                        : mon.natural
+                          ? 'Has it by itself'
+                          : 'With random abilities and innates'
+                    }}</span>
+                  </span>
+                }
+                <span class="row-types">
+                  @for (type of row.kind === 'build' ? row.build.types : mon.types; track type) {
+                    <app-type-icon [name]="type" variant="square" />
+                  }
+                </span>
+                @if (row.kind === 'build') {
+                  <span class="figure"
+                    ><small>{{ row.build.recommended ? 'From' : 'Cap' }}</small>
+                    {{ row.build.build.level_cap }}</span
+                  >
+                } @else if (mon.builds.length) {
+                  <span class="figure"
+                    >{{ mon.builds.length }}
+                    <small>{{ mon.builds.length === 1 ? 'build' : 'builds' }}</small></span
+                  >
+                }
+              </button>
+            }
+          </ng-container>
+        </cdk-virtual-scroll-viewport>
+      } @else {
+        <p class="empty">
+          {{
+            builds.listed().length
+              ? 'No build matches these filters.'
+              : builds.loading()
+                ? 'Loading the builds…'
+                : 'No build yet: be the first!'
+          }}
+        </p>
+      }
+    </div>
+
+    <div class="sheet" #sheet>
+      @if (writing() === 'account') {
+        <app-account-panel
+          [verifier]="fromGoogle().verifier"
+          [failed]="fromGoogle().failed"
+          (closed)="writing.set(null)"
+        />
+        <section class="card my-builds">
+          <h2 class="accent-title">
+            My builds
+            <span class="count">{{ myBuilds().length }}</span>
+          </h2>
+          @for (shown of myBuilds(); track shown.build.id) {
+            <div class="my-build">
+              <button type="button" class="row" title="See this build" (click)="show(shown)">
+                <app-pokemon-sprite [speciesId]="shown.build.species" [name]="shown.species" />
+                <span class="row-text">
+                  <span class="row-name">{{ shown.build.title }}</span>
+                  <span class="row-number">{{ shown.species }}</span>
+                </span>
+                <span class="row-types">
+                  @for (type of shown.types; track type) {
+                    <app-type-icon [name]="type" variant="square" />
+                  }
+                </span>
+                <span class="figure"><small>Cap</small> {{ shown.build.level_cap }}</span>
+              </button>
+              <button
+                type="button"
+                class="link-button"
+                [attr.aria-label]="'Remove ' + shown.build.title + ' from my builds'"
+                (click)="remove(shown)"
+              >
+                Remove
+              </button>
+            </div>
+          } @empty {
+            <p class="hint">
+              No build for {{ gameName() }} yet. "+ New build" makes one out of a Pokémon of your
+              save.
+            </p>
+          }
+          @if (builds.mine().length - myBuilds().length; as others) {
+            <p class="hint">
+              {{ others }} more for another game or version: load its save to see
+              {{ others === 1 ? 'it' : 'them' }}.
+            </p>
+          }
+        </section>
+      } @else if (writing()) {
+        <app-build-form (closed)="written($event)" />
+      } @else if (selected(); as mon) {
+        <section class="card mon-card">
+          <app-pokemon-sprite [speciesId]="mon.id" [name]="mon.name" />
+          <div>
+            <h2>
+              {{ mon.name }}
+              @for (type of mon.types; track type) {
+                <app-type-icon [name]="type" variant="square" />
+              }
+            </h2>
+            <p class="hint">
+              {{ mon.builds.length || 'No' }} {{ mon.builds.length === 1 ? 'build' : 'builds' }}
+              @if (combo().length) {
+                with this combo.
+                {{
+                  mon.natural
+                    ? 'It has it by itself, as ability and innates.'
+                    : comboPlaces()?.has(mon.id)
+                      ? 'It can have it with random abilities and innates.'
+                      : ''
+                }}
+              }
+            </p>
+          </div>
+          <a routerLink="/dex" [queryParams]="{ pokemon: mon.id }">Open it in the Dex</a>
+        </section>
+        @for (shown of shownBuilds(); track shown.build.id) {
+          <app-build-card [shown]="shown">
+            <section class="actions">
+              <h3 class="accent-title">Use this build</h3>
+              @if (canEdit()) {
+                <button type="button" class="action" (click)="addToSave(shown, mon)">
+                  + Add a new {{ mon.name }} to your {{ teamFull() ? 'PC' : 'team' }}
+                </button>
+                @for (o of owned(); track o.key) {
+                  <button type="button" class="action" (click)="loadOn(o.mon, shown, mon)">
+                    Load it on {{ o.mon.nickname || mon.name }} <small>{{ o.where }}</small>
+                  </button>
+                } @empty {
+                  <p class="hint">You have no {{ mon.name }} to load it on.</p>
+                }
+              } @else {
+                <p class="hint">Load a save of this game to use it.</p>
+              }
+              @if (shown.mine) {
+                <button type="button" class="link-button" (click)="remove(shown)">
+                  Remove from my builds
+                </button>
+              }
+            </section>
+          </app-build-card>
+        }
+        @if (comboPlaces()?.get(mon.id); as placements) {
+          <app-combo-ways
+            class="card"
+            [speciesId]="mon.id"
+            [name]="mon.name"
+            [placements]="placements"
+            [wanted]="combo()"
+            (added)="message.set($event)"
+          />
+        }
+      } @else {
+        <p class="empty card">Pick a Pokémon of your save and share its build.</p>
+      }
+    </div>
+  </div>
+
+  @if (message(); as message) {
+    <p class="message" [class.error]="!message.ok" role="status">
+      {{ message.text }}
+      @if (message.edited) {
+        <a routerLink="/save-editor">Open it in the Save Editor</a>
+      }
+    </p>
+  }
+</section>

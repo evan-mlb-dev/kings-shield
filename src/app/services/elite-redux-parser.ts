@@ -1,3 +1,4 @@
+import { ELITE_REDUX_CAPS } from '../shared/level-caps';
 import { SEASONS } from '../shared/elite-redux-options';
 import mapScripts from '../data/elite-redux/map-scripts.json';
 import { type EliteReduxEdition, withEdition } from '../shared/elite-redux-edition';
@@ -62,12 +63,6 @@ const ROM = 0x08000000;
 const ROM_SIZE = 0x02000000;
 /** Badges 1 to 8 follow */
 const FLAG_FIRST_BADGE = 2889;
-/** Level cap by option (Easy, More, Elite), then by highest badge; the League counts as the 9th */
-const LEVEL_CAPS = [
-  [20, 28, 44, 55, 65, 80, 90, 100, 100, 100],
-  [18, 25, 40, 50, 55, 70, 85, 92, 95, 100],
-  [16, 23, 36, 45, 50, 55, 60, 70, 80, 100],
-];
 
 const hasFlag = (data: Uint8Array, id: number) =>
   ((data[FLAGS + (id >>> 3)] >>> (id & 7)) & 1) === 1;
@@ -77,7 +72,7 @@ function levelCap(data: Uint8Array, option: number): number {
   let badge = flag(FLAG_GAME_CLEAR) ? 9 : 8;
   while (badge > 0 && badge < 9 && !flag(FLAG_FIRST_BADGE + badge - 1)) badge--;
   // The fourth option turns the cap off
-  return LEVEL_CAPS[option]?.[badge] ?? 100;
+  return ELITE_REDUX_CAPS[option]?.[badge] ?? 100;
 }
 
 /** Balls in the game's order (enum BALL_*) */
@@ -304,6 +299,7 @@ export function parseEliteRedux(
     individualColors,
     saveVersion: eliteReduxSaveVersion(data),
     levelCap: levelCap(data, flags & 0x7),
+    levelCaps: ELITE_REDUX_CAPS[flags & 0x7],
     evsDisabled: (view.getUint16(EVS_OPTION, true) & EVS_ON) === 0,
     run: {
       gender: data[GENDER] === 1 ? 'Girl' : 'Boy',

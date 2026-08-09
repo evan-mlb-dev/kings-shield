@@ -210,7 +210,7 @@ export class DexPage {
   });
   /** With random abilities and innates, or those of the species */
   private readonly unrestricted = inject(UnrestrictedState).on;
-  protected readonly comboUnrestricted = signal(this.unrestricted());
+  protected readonly comboUnrestricted = signal<boolean | null>(this.unrestricted());
   protected readonly comboAbilities = computed<readonly Ability[]>(() => {
     this.db.edition();
     const ids = this.comboUnrestricted()

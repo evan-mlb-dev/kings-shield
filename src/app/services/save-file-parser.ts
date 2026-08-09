@@ -40,6 +40,8 @@ export interface ParsedSave {
   bagBerries?: number[];
   /** Elite Redux: level cap of the moment, from the option of the run and the badges */
   levelCap?: number;
+  /** Elite Redux: every cap of that option; unset when the run has none */
+  levelCaps?: number[];
   /** Elite Redux: number of the version that last wrote the save (see elite-redux-version) */
   saveVersion?: number;
   /** Elite Redux: version whose data goes with the save; unset when the save does not tell */

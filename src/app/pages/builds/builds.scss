@@ -1,30 +1,220 @@
-.builds-page {
-  max-width: var(--page-max, 1440px);
-  padding: 24px 20px 40px;
-  margin: 0 auto;
+.categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
 }
 
-.page-head {
-  margin-bottom: 16px;
-  text-align: center;
-
-  h1 {
-    margin-bottom: 6px;
-    font-size: 1.5rem;
-  }
+.tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  justify-content: center;
+  padding: 3px;
+  background: rgb(0 0 0 / 35%);
+  border-radius: 10px;
+  box-shadow: inset 0 1px 3px rgb(0 0 0 / 60%);
 }
 
-.subtitle {
-  font-size: 0.75rem;
+.tabs-label {
+  padding: 0 6px 0 10px;
+  font-size: 0.72rem;
   opacity: 0.6;
 }
 
-.soon {
-  padding: 60px 16px;
+/* Same width for the three options of Elite Redux, so that nothing moves from one to another; wider
+   for the games with more level caps. Always on one line: scrolled sideways on narrow screens */
+.caps {
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  width: max(570px, 90px + var(--count) * 38px);
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-color: rgb(135 116 245 / 55%) transparent;
+  scrollbar-width: thin;
+
+  .tabs-label {
+    flex: none;
+  }
+
+  .tab {
+    flex: 1;
+    padding-inline: 4px;
+    text-align: center;
+  }
+}
+
+/* The level cap of the save */
+.tab.current {
   color: #f0d58c;
+  opacity: 1;
+}
+
+/* The name of the account does not move them */
+.top-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+
+  > :only-child {
+    grid-column: 1 / -1;
+  }
+}
+
+.add {
+  overflow: hidden;
   text-align: center;
-  background: var(--card);
-  border: 1px solid var(--card-border);
-  border-radius: 16px;
-  box-shadow: var(--card-shadow);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.add,
+.action {
+  padding: 7px 12px;
+  font: inherit;
+  font-size: 0.75rem;
+  color: #f0d58c;
+  cursor: pointer;
+  background: none;
+  border: 1px solid rgb(240 213 140 / 55%);
+  border-radius: 8px;
+
+  &:hover,
+  &:focus-visible {
+    background: rgb(240 213 140 / 14%);
+  }
+}
+
+/* Who you are rather than something to do: filled and violet, with a green dot once signed in */
+.add.account {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  background: rgb(135 116 245 / 22%);
+  border-color: transparent;
+
+  &:hover,
+  &:focus-visible {
+    background: rgb(135 116 245 / 40%);
+  }
+
+  svg {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    fill: #c3b9ff;
+  }
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &.signed::after {
+    flex: none;
+    width: 7px;
+    height: 7px;
+    background: #3fb950;
+    border-radius: 50%;
+    content: '';
+  }
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding-top: 10px;
+  border-top: 1px solid rgb(255 255 255 / 15%);
+
+  h3 {
+    margin: 0 6px 0 0;
+  }
+
+  .link-button {
+    margin-left: auto;
+    font-size: 0.72rem;
+  }
+
+  small {
+    opacity: 0.6;
+  }
+}
+
+.row-number {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* As tall as a row */
+.list-heading {
+  display: flex;
+  align-items: flex-end;
+  height: 48px;
+  padding: 0 4px 8px;
+  margin: 0;
+  font-size: 0.72rem;
+  color: #a99bff;
+}
+
+.mon-card {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+
+  h2 {
+    --type-icon-size: 16px;
+
+    display: flex;
+    gap: 5px;
+    align-items: center;
+    font-size: 0.95rem;
+  }
+
+  a {
+    margin-left: auto;
+    font-size: 0.72rem;
+    color: #c3b9ff;
+  }
+}
+
+.my-builds {
+  h2 {
+    margin-bottom: 8px;
+    font-size: 0.95rem;
+  }
+
+  .link-button {
+    font-size: 0.72rem;
+  }
+
+  .count {
+    color: #a99bff;
+  }
+
+  .hint {
+    margin-top: 8px;
+  }
+}
+
+.my-build {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+
+  .row {
+    flex: 1;
+    min-width: 0;
+  }
+
+  // The same place for one type or two
+  .row-types {
+    justify-content: flex-end;
+    min-width: 44px;
+  }
 }

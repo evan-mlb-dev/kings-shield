@@ -38,6 +38,11 @@ function tablesFor(lookup?: PokemonLookup): Tables {
   return t;
 }
 
+/** Level cap of each progress split, in order */
+export function progressCaps(lookup?: PokemonLookup): number[] {
+  return tablesFor(lookup).data.caps.map(([, , cap]) => cap);
+}
+
 export function progressStage(levelCap: number, lookup?: PokemonLookup): number {
   const { caps } = tablesFor(lookup).data;
   // No progress splits known for this game: every tutor counts as reached
@@ -199,6 +204,14 @@ export interface Learnset {
 }
 
 /** Everything a species learns, by source, whatever the progress in the game */
+/** Level it learns the move at; 0: not by leveling up */
+export function learnLevel(speciesId: number, moveId: number, lookup: PokemonLookup): number {
+  const levels = (tablesFor(lookup).data.species[speciesId]?.levelup ?? [])
+    .filter(([id]) => id === moveId)
+    .map(([, level]) => level);
+  return levels.length ? Math.min(...levels) : 0;
+}
+
 export function learnsetOf(
   speciesId: number,
   lookup: PokemonLookup,

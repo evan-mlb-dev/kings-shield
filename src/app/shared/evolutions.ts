@@ -52,6 +52,21 @@ function parentOf(speciesId: number, lookup: PokemonLookup): number | undefined 
   return parents.get(speciesId);
 }
 
+/** Level its evolutions ask for; 0 when none does */
+export function levelReached(speciesId: number, lookup: PokemonLookup): number {
+  const table = (lookup.evolutions as typeof RADICAL_RED | undefined) ?? RADICAL_RED;
+  const seen = new Set<number>();
+  let level = 0;
+  for (let id = speciesId, from = parentOf(id, lookup); from !== undefined && !seen.has(from);) {
+    const step = table[from].find(([, , target]) => target === id);
+    if (step && LEVEL_METHODS.has(step[0])) level = Math.max(level, step[1]);
+    seen.add(from);
+    id = from;
+    from = parentOf(id, lookup);
+  }
+  return level;
+}
+
 export interface FamilyMember {
   speciesId: number;
   name: string;

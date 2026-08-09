@@ -25,23 +25,27 @@ import { AbilitySearch } from '../ability-search/ability-search';
     </button>
     @if (open()) {
       <div class="popup" role="dialog" aria-label="Find a combo">
-        <div class="modes" role="radiogroup" aria-label="Abilities to look at">
-          @for (mode of modes; track mode.label) {
-            <button
-              type="button"
-              role="radio"
-              [attr.aria-checked]="mode.value === unrestricted()"
-              (click)="unrestricted.set(mode.value)"
-            >
-              {{ mode.label }}
-            </button>
-          }
-        </div>
+        @if (unrestricted() !== null) {
+          <div class="modes" role="radiogroup" aria-label="Abilities to look at">
+            @for (mode of modes; track mode.label) {
+              <button
+                type="button"
+                role="radio"
+                [attr.aria-checked]="mode.value === unrestricted()"
+                (click)="unrestricted.set(mode.value)"
+              >
+                {{ mode.label }}
+              </button>
+            }
+          </div>
+        }
         <p class="hint">
           {{
-            unrestricted()
-              ? 'Pokémon that can have them all with random abilities and innates, as in the Unrestricted mode of the Save Editor.'
-              : 'Pokémon that have them all by themselves: their innates, and one of their abilities.'
+            unrestricted() === null
+              ? 'Builds that have them all, as ability or innates, then every Pokémon that can have them.'
+              : unrestricted()
+                ? 'Pokémon that can have them all with random abilities and innates, as in the Unrestricted mode of the Save Editor.'
+                : 'Pokémon that have them all by themselves: their innates, and one of their abilities.'
           }}
         </p>
         @if (wanted().length) {
@@ -64,7 +68,7 @@ import { AbilitySearch } from '../ability-search/ability-search';
           <app-ability-search label="Add one: any name" [abilities]="left()" (pick)="add($event)" />
         }
         <div class="end">
-          <span role="status">{{ wanted().length ? count() + ' Pokémon' : '' }}</span>
+          <span role="status">{{ wanted().length ? count() + ' ' + noun() : '' }}</span>
           <button type="button" class="done" (click)="open.set(false)">Done</button>
         </div>
       </div>
@@ -80,9 +84,11 @@ export class ComboFilter {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   readonly abilities = input.required<readonly Ability[]>();
   readonly wanted = model.required<readonly Ability[]>();
-  readonly unrestricted = model.required<boolean>();
-  /** Pokémon found, with the other filters */
+  /** null: not asked, it looks at builds */
+  readonly unrestricted = model<boolean | null>(null);
+  /** Found, with the other filters */
   readonly count = input.required<number>();
+  readonly noun = input('Pokémon');
 
   protected readonly modes = [
     { label: 'Legal', value: false },
