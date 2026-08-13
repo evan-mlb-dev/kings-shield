@@ -333,26 +333,19 @@
                     Moves
                   </button>
                 </div>
-                @if (isEliteRedux()) {
-                  <app-mass-action-menu
-                    class="build-menu"
-                    label="Recommended build"
-                    heading="Apply to this Pokémon"
-                    [hint]="
-                      buildActions().length
-                        ? 'Give it the nature, ability, item and moves of a build. What it cannot have yet stays a reminder'
-                        : 'No build yet for this Pokémon'
-                    "
-                    [actions]="buildActions()"
-                    [disabled]="!buildActions().length"
-                    (run)="applyBuild(+$event)"
-                  />
-                  <span
-                    class="beta"
-                    title="New: these builds are suggestions, not tried in battle yet"
-                    >Beta</span
-                  >
-                }
+                <app-mass-action-menu
+                  class="build-menu"
+                  label="Load a build"
+                  heading="Apply to this Pokémon"
+                  [hint]="
+                    buildActions().length
+                      ? 'Give it the nature, ability, item and moves of a build. What it cannot have yet stays a reminder'
+                      : 'No build yet for this Pokémon'
+                  "
+                  [actions]="buildActions()"
+                  [disabled]="!buildActions().length"
+                  (run)="runBuild($event)"
+                />
               </div>
             </div>
 

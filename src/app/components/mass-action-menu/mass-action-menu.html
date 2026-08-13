@@ -18,6 +18,9 @@
   <ul class="popup" role="menu" [attr.aria-label]="label()">
     <li class="group" role="presentation">{{ heading() }}</li>
     @for (action of actions(); track action.id) {
+      @if (action.group && action.group !== actions()[$index - 1]?.group) {
+        <li class="group" role="presentation">{{ action.group }}</li>
+      }
       <li
         class="option"
         role="menuitem"

@@ -47,6 +47,7 @@ import { COLOR_TARGETS, personalityForColor, tintOf } from '../../shared/individ
 import { SHINY_TIERS } from '../../shared/shiny-tiers';
 import { bestItems } from '../../shared/best-items';
 import { buildChoices, formName } from '../../shared/builds';
+import { capStep, levelCapsOf } from '../../shared/level-caps';
 import { averageDefense } from '../../shared/average-defense';
 import { Evolution, evolutionsOf } from '../../shared/evolutions';
 import {
@@ -65,6 +66,8 @@ import { randomizedAbilityIds } from '../../shared/ability-randomizer';
 import { BallPicker } from '../../components/ball-picker/ball-picker';
 import { BallMatcher } from '../../services/ball-matcher';
 import { MoveRemindersState } from '../../states/move-reminders';
+import { BuildLoader } from '../../states/build-loader';
+import { BuildsState } from '../../states/builds';
 import { LevelCapState } from '../../states/level-cap';
 import {
   ABILITY_ITEMS,
@@ -1286,14 +1289,63 @@ export class SaveEditorPage {
     return this.ownedItems().has(itemId) || this.selected()?.parsed.heldItem === itemId;
   }
 
-  protected readonly buildActions = computed<MassAction[]>(() =>
-    this.builds().map(({ name, build }, place) => ({
+  private readonly sharedBuilds = inject(BuildsState);
+  private readonly loader = inject(BuildLoader);
+  private readonly loadShared = effect(() => {
+    this.db.game();
+    untracked(() => void this.sharedBuilds.load());
+  });
+
+  /** Those for the current level cap, then mine, the community's, and the recommended ones */
+  protected readonly buildActions = computed<MassAction[]>(() => {
+    const parsed = this.selected()?.parsed;
+    const species = this.evolveTo() ?? parsed?.speciesId;
+    const caps = levelCapsOf(this.db.game(), this.session.save(), this.db);
+    const cap = capStep(this.levelCap(), caps);
+    const groups = [`For level cap ${cap}`, 'My builds', 'Community builds'];
+    const shared = this.sharedBuilds
+      .all()
+      .filter(({ build }) => build.species === species)
+      .map(({ build, item, mine }) => ({
+        rank: capStep(build.level_cap, caps) === cap ? 0 : mine ? 1 : 2,
+        action: {
+          id: `shared:${build.id}`,
+          label: build.title,
+          itemId: item?.id,
+          note: [
+            mine ? 'mine' : `by ${build.author}`,
+            `cap ${build.level_cap}`,
+            ...(build.unrestricted ? ['unrestricted'] : []),
+          ].join(' · '),
+        },
+      }))
+      .sort((a, b) => a.rank - b.rank)
+      .map(({ rank, action }) => ({ ...action, group: groups[rank] }));
+    const recommended = this.builds().map(({ name, build }, place) => ({
       id: String(place),
       label: name,
       itemId: build.item.id,
       note: this.canHold(build.item.id) ? undefined : `${build.item.name} not in the bag`,
-    })),
-  );
+      group: 'Recommended',
+    }));
+    return [...shared, ...recommended];
+  });
+
+  protected runBuild(id: string): void {
+    const shared = this.sharedBuilds.all().find(({ build }) => id === `shared:${build.id}`);
+    const entry = this.selected();
+    if (!shared || !entry) {
+      this.applyBuild(Number(id));
+      return;
+    }
+    try {
+      const { key, notes } = this.loader.load(entry.parsed, shared);
+      this.selectedKey.set(key);
+      this.message.set({ kind: 'ok', text: ['Build applied', ...notes, ''].join('. ').trim() });
+    } catch (error) {
+      this.message.set({ kind: 'error', text: (error as Error).message });
+    }
+  }
 
   /**
    * Gives the Pokémon what it can have now. The moves out of reach (level, TM, tutor) are kept on

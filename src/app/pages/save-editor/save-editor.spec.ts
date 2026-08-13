@@ -7,6 +7,7 @@ import type { GameId, ParsedPokemon } from '../../services/save-file-parser';
 import { SaveFileParser } from '../../services/save-file-parser';
 import { buildChoices } from '../../shared/builds';
 import { GameStateService, pokemonKey } from '../../states/game-state';
+import { BuildsState } from '../../states/builds';
 import { MoveRemindersState } from '../../states/move-reminders';
 import { SaveBytesState } from '../../states/save-bytes';
 import { SaveEditorSession } from '../../states/save-editor-session';
@@ -153,6 +154,38 @@ describe.skipIf(!existsSync(SAVE_PATH))('Save Editor, recommended builds (real s
     await fixture.whenStable();
     expect(page.reminderSlots().filter(Boolean)).toEqual([]);
     expect(localStorage.getItem('king_shield_move_reminders')).toBeNull();
+  });
+
+  it('offers the builds of the level cap first, then mine, then the recommended ones', async () => {
+    await select(2290, 40);
+    const own = db.species.get(2290)!;
+    const keep = (title: string, level_cap: number, hp: number) =>
+      TestBed.inject(BuildsState).keep({
+        game: 'elite-redux',
+        species: 2290,
+        ability: own.abilityIds![1],
+        innates: own.innateIds!.filter((id) => id),
+        item: 0,
+        nature: 3,
+        moves: [33],
+        evs: [hp, 0, 0, 0, 0, 0],
+        unrestricted: false,
+        level_cap,
+        title,
+        note: '',
+        author: 'Red',
+      });
+    keep('For now', page.levelCap(), 0);
+    keep('For later', 100, 4);
+    const groups = page.buildActions().map((a: any) => [a.group.split(' ')[0], a.label]);
+    expect(groups.slice(0, 2)).toEqual([
+      ['For', 'For now'],
+      ['My', 'For later'],
+    ]);
+    expect(groups[2][0]).toBe('Recommended');
+    page.runBuild(page.buildActions()[0].id);
+    await fixture.whenStable();
+    expect(page.selected().mon.nature.id).toBe(3);
   });
 
   it('offers the Megas of a species, with their stone', () => {

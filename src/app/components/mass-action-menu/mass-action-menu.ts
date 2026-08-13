@@ -10,6 +10,8 @@ export interface MassAction {
   blocked?: string;
   /** Shown at the end of the line, the action can run all the same */
   note?: string;
+  /** Title above the first one of the group */
+  group?: string;
 }
 
 @Component({
