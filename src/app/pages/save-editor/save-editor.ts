@@ -67,6 +67,7 @@ import { BallPicker } from '../../components/ball-picker/ball-picker';
 import { BallMatcher } from '../../services/ball-matcher';
 import { MoveRemindersState } from '../../states/move-reminders';
 import { BuildLoader } from '../../states/build-loader';
+import { BuildPoster } from '../../states/build-poster';
 import { BuildsState } from '../../states/builds';
 import { LevelCapState } from '../../states/level-cap';
 import {
@@ -77,6 +78,7 @@ import {
 } from '../../states/save-editor-session';
 import { givableAbilities, type Target } from '../../shared/elite-redux-personality';
 import type { RunOptions } from '../../shared/elite-redux-options';
+import { BuildOptions } from '../../components/build-options/build-options';
 import { RunOptionsBar } from '../../components/run-options/run-options';
 import { UnrestrictedState } from '../../states/unrestricted';
 import { PcFiltersState } from '../../states/pc-filters';
@@ -132,6 +134,7 @@ function withoutStats(mon: ParsedPokemon, ignored: { ivs: boolean; evs: boolean 
   imports: [
     NgTemplateOutlet,
     RunOptionsBar,
+    BuildOptions,
     BallPicker,
     MassActionMenu,
     PokemonSprite,
@@ -1291,6 +1294,7 @@ export class SaveEditorPage {
 
   private readonly sharedBuilds = inject(BuildsState);
   private readonly loader = inject(BuildLoader);
+  private readonly poster = inject(BuildPoster);
   private readonly loadShared = effect(() => {
     this.db.game();
     untracked(() => void this.sharedBuilds.load());
@@ -1628,10 +1632,15 @@ export class SaveEditorPage {
 
   protected download(): void {
     try {
+      const builds = this.poster.teamBuilds();
       const name = this.session.download();
-      this.message.set({
-        kind: 'ok',
-        text: `${name} downloaded. It is now the site's save too. Keep your original as a backup.`,
+      const text = `${name} downloaded. It is now the site's save too. Keep your original as a backup.`;
+      const done = { kind: 'ok' as const, text };
+      this.message.set(done);
+      if (!builds.length) return;
+      void this.poster.downloaded(builds).then((posted) => {
+        // Unless another one came meanwhile
+        if (this.message() === done) this.message.set({ ...done, text: `${text} ${posted}` });
       });
     } catch (error) {
       this.message.set({ kind: 'error', text: (error as Error).message });
