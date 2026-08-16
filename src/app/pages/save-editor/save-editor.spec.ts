@@ -183,6 +183,26 @@ describe.skipIf(!existsSync(SAVE_PATH))('Save Editor, recommended builds (real s
       ['My', 'For later'],
     ]);
     expect(groups[2][0]).toBe('Recommended');
+    // Those of a player picked on the Builds page first, the ones for now before the others
+    const state = TestBed.inject(BuildsState);
+    const mine = state.mine()[0];
+    const theirs = (id: number, level_cap: number) => ({
+      ...mine,
+      id,
+      level_cap,
+      author: 'Blue',
+      title: `Blue ${id}`,
+      nature: 4,
+    });
+    const builds = [theirs(1, 100), theirs(2, page.levelCap())];
+    state['community'].set({ game: 'elite-redux', builds });
+    const labels = () => page.buildActions().map((a: any) => a.label);
+    expect(labels().slice(0, 2)).not.toContain('Blue 1');
+    state.toggleFollowed('Blue');
+    expect(labels().slice(0, 3)).toEqual(['Blue 2', 'Blue 1', 'For now']);
+    expect(page.buildActions()[0].group).toBe('Players you picked');
+    state.toggleFollowed('Blue');
+    state['community'].set(null);
     page.runBuild(page.buildActions()[0].id);
     await fixture.whenStable();
     expect(page.selected().mon.nature.id).toBe(3);

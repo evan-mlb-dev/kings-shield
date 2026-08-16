@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ArchetypeIcon } from '../../shared/icons/archetype-icon';
 import { ItemIcon } from '../../shared/icons/item-icon';
@@ -53,7 +53,17 @@ import { MoveRow } from '../move-row/move-row';
         </p>
         <p class="author">
           by
-          <b [class.official]="shown().recommended">{{ build.author || '…' }}</b>
+          @if (preview() || shown().recommended) {
+            <b [class.official]="shown().recommended">{{ build.author || '…' }}</b>
+          } @else {
+            <button
+              type="button"
+              [title]="'See the builds of ' + build.author"
+              (click)="authorPicked.emit(build.author)"
+            >
+              {{ build.author }}
+            </button>
+          }
           @if (shown().recommended) {
             <app-official-badge />
           }
@@ -159,6 +169,7 @@ export class BuildCard {
   readonly shown = input.required<ShownBuild>();
   protected readonly abilities = computed(() => abilitiesOf(this.shown()));
   readonly preview = input(false);
+  readonly authorPicked = output<string>();
 
   protected color(index: number): string {
     const { types } = this.shown();

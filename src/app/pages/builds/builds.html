@@ -253,12 +253,39 @@
           [failed]="fromGoogle().failed"
           (closed)="writing.set(null)"
         />
+      }
+      @if (writing() === 'account' || writing() === 'author') {
+        @let own = writing() === 'account';
         <section class="card my-builds">
           <h2 class="accent-title">
-            My builds
-            <span class="count">{{ myBuilds().length }}</span>
+            {{ own ? 'My builds' : 'Builds of ' + author() }}
+            <span class="count">{{ sheetBuilds().length }}</span>
           </h2>
-          @for (shown of myBuilds(); track shown.build.id) {
+          @if (!own) {
+            <div class="player">
+              @if (canFollow()) {
+                <button
+                  type="button"
+                  role="switch"
+                  class="action"
+                  aria-describedby="follow-hint"
+                  [attr.aria-checked]="followed()"
+                  (click)="builds.toggleFollowed(author())"
+                >
+                  <span class="track" aria-hidden="true"></span>
+                  Add to "Load a build"
+                </button>
+              }
+              <button type="button" class="link-button" (click)="writing.set(null)">Back</button>
+              @if (canFollow()) {
+                <p class="hint" id="follow-hint">
+                  Their builds, and those they post later, come first in the "Load a build" menu of
+                  the Save Editor.
+                </p>
+              }
+            </div>
+          }
+          @for (shown of sheetBuilds(); track shown.build.id) {
             <div class="my-build">
               <button type="button" class="row" title="See this build" (click)="show(shown)">
                 <app-pokemon-sprite [speciesId]="shown.build.species" [name]="shown.species" />
@@ -287,22 +314,24 @@
                 </span>
                 <span class="figure"><small>Cap</small> {{ shown.build.level_cap }}</span>
               </button>
-              <button
-                type="button"
-                class="link-button"
-                [attr.aria-label]="'Remove ' + shown.build.title + ' from my builds'"
-                (click)="remove(shown)"
-              >
-                Remove
-              </button>
+              @if (own) {
+                <button
+                  type="button"
+                  class="link-button"
+                  [attr.aria-label]="'Remove ' + shown.build.title + ' from my builds'"
+                  (click)="remove(shown)"
+                >
+                  Remove
+                </button>
+              }
             </div>
           } @empty {
             <p class="hint">
-              No build for {{ gameName() }} yet. "+ New build" makes one out of a Pokémon of your
-              save.
+              No build for {{ gameName()
+              }}{{ own ? ' yet. "+ New build" makes one out of a Pokémon of your save' : '' }}.
             </p>
           }
-          @if (builds.mine().length - myBuilds().length; as others) {
+          @if (own && builds.mine().length - sheetBuilds().length; as others) {
             <p class="hint">
               {{ others }} more for another game or version: load its save to see
               {{ others === 1 ? 'it' : 'them' }}.
@@ -338,7 +367,7 @@
           <a routerLink="/dex" [queryParams]="{ pokemon: mon.id }">Open it in the Dex</a>
         </section>
         @for (shown of shownBuilds(); track shown.build.id) {
-          <app-build-card [shown]="shown">
+          <app-build-card [shown]="shown" (authorPicked)="showAuthor($event, sheet)">
             <app-build-votes [shown]="shown" (failed)="message.set({ ok: false, text: $event })" />
             <section class="actions">
               <h3 class="accent-title">Use this build</h3>

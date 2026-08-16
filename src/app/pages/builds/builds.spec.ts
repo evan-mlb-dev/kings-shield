@@ -723,6 +723,48 @@ describe('Builds', () => {
     expect(votes(1)[0].getAttribute('aria-pressed')).toBe('false');
   });
 
+  it('lists the builds of a player, and puts them in the Save Editor when asked to', async () => {
+    const save = await setUp();
+    const row = (id: number, author: string) => ({
+      ...anyBuild(save),
+      evs: [id, 0, 0, 0, 0, 0],
+      id,
+      title: `Build ${id}`,
+      level_cap: 20,
+      note: '',
+      author,
+      created_at: '',
+    });
+    answer = (url) =>
+      json(url.includes('/builds?') ? [row(1, 'Blue'), row(2, 'Green'), row(3, 'Blue')] : {});
+    await open();
+    fixture.componentInstance['name'].set('Build');
+    await settle();
+    const names = () =>
+      [...page().querySelectorAll('.my-builds .row-name')].map((n) => n.textContent);
+    const pick = async (name: string) => {
+      const all = [...page().querySelectorAll<HTMLElement>('app-build-card .author button')];
+      all.find((b) => b.textContent!.trim() === name)!.click();
+      await settle();
+    };
+    await pick('Blue');
+    expect(page().querySelector('.my-builds h2')!.textContent).toContain('Builds of Blue');
+    expect(names()).toEqual(['Build 1', 'Build 3']);
+    expect(page().querySelector('app-build-card, app-build-form, app-account-panel')).toBeNull();
+    const state = TestBed.inject(BuildsState);
+    const option = () => page().querySelector<HTMLElement>('.player [role=switch]')!;
+    option().click();
+    await settle();
+    expect(option().getAttribute('aria-checked')).toBe('true');
+    expect(JSON.parse(localStorage.getItem('king_shield_followed_players')!)).toEqual(['Blue']);
+    option().click();
+    expect(state.followed()).toEqual([]);
+    // Back to its Pokémon from one of them
+    page().querySelectorAll<HTMLElement>('.my-builds .row')[1].click();
+    await settle();
+    expect(page().querySelector('app-build-card h2')!.textContent).toBe('Build 3');
+  });
+
   it('shows the abilities of the Mega when the build holds its stone', async () => {
     const save = await setUp();
     const own = db.species.get(6)!;

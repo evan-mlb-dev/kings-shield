@@ -393,7 +393,7 @@ export class BuildsPage {
   });
   protected readonly account = inject(AccountState).account;
   /** In the place of the builds */
-  protected readonly writing = signal<'build' | 'account' | null>(
+  protected readonly writing = signal<'build' | 'account' | 'author' | null>(
     this.api.open && (this.fromGoogle().verifier || this.fromGoogle().failed) ? 'account' : null,
   );
   private readonly router = inject(Router);
@@ -441,7 +441,23 @@ export class BuildsPage {
 
   protected readonly scoreOf = scoreOf;
   protected readonly approvalOf = approvalOf;
-  protected readonly myBuilds = computed(() => this.builds.all().filter((b) => b.mine));
+  /** Whose builds are listed in the place of the Pokémon */
+  protected readonly author = signal('');
+  /** Mine under my account, or those of the author */
+  protected readonly sheetBuilds = computed(() => {
+    const own = this.writing() === 'account';
+    return this.builds.all().filter((b) => (own ? b.mine : b.build.author === this.author()));
+  });
+  protected readonly followed = computed(() => this.builds.followed().includes(this.author()));
+  /** Not myself: mine are in the Save Editor already */
+  protected readonly canFollow = computed(
+    () => this.followed() || this.sheetBuilds().some((b) => !b.mine),
+  );
+  protected showAuthor(author: string, sheet: HTMLElement): void {
+    this.author.set(author);
+    this.writing.set('author');
+    sheet.scrollIntoView?.({ block: 'nearest' });
+  }
   protected show({ build }: ListedBuild): void {
     this.open(build.id);
     this.writing.set(null);

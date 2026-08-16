@@ -204,6 +204,51 @@
   }
 }
 
+.player {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 10px;
+
+  .action {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .hint {
+    flex-basis: 100%;
+    margin: 0;
+  }
+
+  .track {
+    width: 24px;
+    height: 13px;
+    padding: 2px;
+    background: rgb(255 255 255 / 20%);
+    border-radius: 999px;
+
+    &::after {
+      display: block;
+      width: 9px;
+      height: 9px;
+      content: '';
+      background: white;
+      border-radius: 50%;
+      transition: translate 0.15s ease;
+    }
+  }
+
+  [aria-checked='true'] .track {
+    background: #3fb950;
+
+    &::after {
+      translate: 11px;
+    }
+  }
+}
+
 .row-votes {
   display: grid;
   grid-template-columns: 70px 42px 42px 92px;

@@ -12,6 +12,7 @@ import {
 } from '../shared/shared-builds';
 
 const STORAGE_KEY = 'king_shield_my_builds';
+const FOLLOWED_KEY = 'king_shield_followed_players';
 
 export interface ListedBuild extends ShownBuild {
   mine: boolean;
@@ -48,6 +49,8 @@ export class BuildsState {
   private readonly own = signal<readonly SharedBuild[]>(read(STORAGE_KEY));
   readonly mine = this.own.asReadonly();
   private readonly community = signal<{ game: GameId; builds: SharedBuild[] } | null>(null);
+  /** Nicknames of the players whose builds come first in the Save Editor */
+  readonly followed = signal<readonly string[]>(read(FOLLOWED_KEY));
   readonly loading = signal(false);
   readonly error = signal('');
 
@@ -129,6 +132,17 @@ export class BuildsState {
     const kept = { ...build, id, created_at: new Date().toISOString() };
     this.store([kept, ...this.mine().filter((b) => b.id !== id)]);
     return id;
+  }
+
+  toggleFollowed(author: string): void {
+    this.followed.update((all) =>
+      all.includes(author) ? all.filter((name) => name !== author) : [...all, author],
+    );
+    try {
+      localStorage.setItem(FOLLOWED_KEY, JSON.stringify(this.followed()));
+    } catch {
+      // Storage unavailable: only until the page is left
+    }
   }
 
   remove(id: number): void {

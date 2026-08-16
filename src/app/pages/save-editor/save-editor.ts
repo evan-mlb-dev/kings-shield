@@ -1300,18 +1300,27 @@ export class SaveEditorPage {
     untracked(() => void this.sharedBuilds.load());
   });
 
-  /** Those for the current level cap, then mine, the community's, and the recommended ones */
+  /** Those of the players picked, for the current level cap, then mine, the community's, and the recommended ones */
   protected readonly buildActions = computed<MassAction[]>(() => {
     const parsed = this.selected()?.parsed;
     const species = this.evolveTo() ?? parsed?.speciesId;
     const caps = levelCapsOf(this.db.game(), this.session.save(), this.db);
     const cap = capStep(this.levelCap(), caps);
-    const groups = [`For level cap ${cap}`, 'My builds', 'Community builds'];
+    const groups = ['Players you picked', `For level cap ${cap}`, 'My builds', 'Community builds'];
+    const followed = this.sharedBuilds.followed();
     const shared = this.sharedBuilds
       .all()
       .filter(({ build }) => build.species === species)
       .map(({ build, item, mine }) => ({
-        rank: capStep(build.level_cap, caps) === cap ? 0 : mine ? 1 : 2,
+        rank:
+          !mine && followed.includes(build.author)
+            ? 0
+            : capStep(build.level_cap, caps) === cap
+              ? 1
+              : mine
+                ? 2
+                : 3,
+        later: capStep(build.level_cap, caps) !== cap,
         action: {
           id: `shared:${build.id}`,
           label: build.title,
@@ -1323,7 +1332,7 @@ export class SaveEditorPage {
           ].join(' · '),
         },
       }))
-      .sort((a, b) => a.rank - b.rank)
+      .sort((a, b) => a.rank - b.rank || Number(a.later) - Number(b.later))
       .map(({ rank, action }) => ({ ...action, group: groups[rank] }));
     const recommended = this.builds().map(({ name, build }, place) => ({
       id: String(place),
