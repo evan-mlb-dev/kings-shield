@@ -34,6 +34,8 @@ export interface NewBuild {
 export interface SharedBuild extends NewBuild {
   id: number;
   created_at: string;
+  upvotes?: number;
+  downvotes?: number;
 }
 
 /** Same limits as the database */

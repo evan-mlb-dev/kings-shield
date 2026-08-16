@@ -1,6 +1,6 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { PokemonDb } from '../models/pokemon/pokemon-db';
-import { BuildsApi } from '../services/builds-api';
+import { BuildsApi, type Votes } from '../services/builds-api';
 import type { GameId } from '../services/save-file-parser';
 import { recommendedBuilds } from '../shared/recommended-builds';
 import {
@@ -15,7 +15,11 @@ const STORAGE_KEY = 'king_shield_my_builds';
 
 export interface ListedBuild extends ShownBuild {
   mine: boolean;
+  /** As it is in the database, with its votes */
+  online?: SharedBuild;
 }
+
+export const scoreOf = (build?: SharedBuild) => (build?.upvotes ?? 0) - (build?.downvotes ?? 0);
 
 function read<T>(key: string): T[] {
   try {
@@ -24,6 +28,11 @@ function read<T>(key: string): T[] {
   } catch {
     return [];
   }
+}
+
+export function approvalOf({ upvotes = 0, downvotes = 0 }: Partial<SharedBuild> = {}): string {
+  const all = upvotes + downvotes;
+  return all ? `${Math.round((upvotes / all) * 100)}% upvoted` : 'No votes yet';
 }
 
 /** What makes two builds the same, as in the database */
@@ -50,12 +59,13 @@ export class BuildsState {
     const known = new Set(mine.map(contentOf));
     const community = this.community();
     const others = community?.game === game ? community.builds : [];
+    const online = new Map(others.map((b) => [contentOf(b), b]));
     return [
       ...mine.map((build) => ({ build, mine: true })),
       ...others.filter((b) => !known.has(contentOf(b))).map((build) => ({ build, mine: false })),
     ].flatMap(({ build, mine }) => {
       const shown = showBuild(build, this.db);
-      return shown ? [{ ...shown, mine }] : [];
+      return shown ? [{ ...shown, mine, online: online.get(contentOf(build)) }] : [];
     });
   });
 
@@ -80,12 +90,21 @@ export class BuildsState {
       const builds = await this.api.list(game);
       // Another save may have been loaded meanwhile
       if (game !== this.db.game()) return;
+      // The best rated first. Not sorted again on a vote: nothing moves under the cursor
+      builds.sort((a, b) => scoreOf(b) - scoreOf(a));
       this.community.set({ game, builds });
     } catch (error) {
       if (game === this.db.game()) this.error.set((error as Error).message);
     } finally {
       if (game === this.db.game()) this.loading.set(false);
     }
+  }
+
+  counted(id: number, votes: Votes): void {
+    this.community.update(
+      (all) =>
+        all && { ...all, builds: all.builds.map((b) => (b.id === id ? { ...b, ...votes } : b)) },
+    );
   }
 
   /** Mine with the same content, whatever its texts */

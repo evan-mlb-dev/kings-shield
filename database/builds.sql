@@ -1,13 +1,13 @@
 -- Builds shared by the players, read and posted straight from the site (Neon Data API, no server).
 -- Run it once in the SQL editor of Neon, after turning on the Data API with its own auth.
 --
--- Visitors all come as the role "anonymous". They can read the builds and post new ones, shown
--- at once. A random key kept in the browser tells whose build is replaced: builds only hold
+-- Visitors all come as the role "anonymous". They can read the builds, vote for them and post new
+-- ones, shown at once. A random key kept in the browser tells whose build is replaced: builds only hold
 -- its fingerprint (owner). An account is optional: it has a key of its own, given back in any browser
 -- for the name and its password, or for the Google account linked to it.
 --
 -- To hide one:  update builds set status = 'rejected' where id = 12;
--- The latest:   select id, title, note, author from builds order by id desc;
+-- The latest:   select id, title, note, author, upvotes, downvotes from builds order by id desc;
 -- To approve each build first, if it is ever needed:
 --               alter table builds alter column status set default 'pending';
 --               update builds set status = 'approved' where id = 12;
@@ -64,6 +64,9 @@ create table public.builds (
   constraint reserved_author check (not public.is_reserved(author)),
   -- The browser or the account that posted it, never shown
   owner uuid not null,
+  -- Counted by the function vote
+  upvotes integer not null default 0,
+  downvotes integer not null default 0,
   -- No link, so that it is no use to spammers
   check (concat_ws(' ', title, note, author) !~* '(https?:|www\.|discord\.gg)')
 );
@@ -94,6 +97,19 @@ revoke execute on function public.limit_builds() from public;
 
 create trigger limit_builds before insert on public.builds
   for each row execute function public.limit_builds();
+
+-- One vote of each player for a build. voter: fingerprint of a key, as the owner of a build
+create table public.votes (
+  build bigint not null references public.builds on delete cascade,
+  voter uuid not null,
+  value smallint not null check (value in (-1, 1)),
+  voted_at timestamptz not null default now(),
+  primary key (build, voter)
+);
+create index votes_of on public.votes (voter);
+create index votes_latest on public.votes (voted_at);
+alter table public.votes enable row level security;
+revoke all on public.votes from public, anonymous, authenticated;
 
 -- What is kept of a key or of a password: its fingerprint, useless to come in with
 create function public.owner_of(key uuid) returns uuid
@@ -173,6 +189,7 @@ begin
   if not exists (select from public.authors where key = old_key) then
     update public.builds set owner = public.owner_of(made.key), author = made.name
       where owner = old_owner;
+    update public.votes set voter = public.owner_of(made.key) where voter = old_owner;
   end if;
   return public.account_of(made);
 end;
@@ -308,11 +325,54 @@ revoke execute on function public.replace_build() from public;
 create trigger replace_build after insert or update of status on public.builds
   for each row when (new.status = 'approved') execute function public.replace_build();
 
+-- 1: up, -1: down, 0: none. Returns the votes of the build
+-- shortcut: without an account a new browser can vote again, ask for an account if it is abused
+create function public.vote(voter_key uuid, build_id bigint, new_value smallint) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  by_voter uuid := public.owner_of(voter_key);
+  voted public.builds;
+begin
+  select * into voted from public.builds where id = build_id and status = 'approved' for update;
+  if voted.id is null or by_voter is null then
+    raise exception 'no_build';
+  end if;
+  if voted.owner = by_voter then
+    raise exception 'own_build';
+  end if;
+  if (select count(*) from public.votes where voted_at > now() - interval '1 hour') >= 2000 then
+    raise exception 'too_many_votes';
+  end if;
+  if new_value = 0 then
+    delete from public.votes where build = build_id and voter = by_voter;
+  else
+    insert into public.votes (build, voter, value) values (build_id, by_voter, new_value)
+      on conflict (build, voter) do update set value = excluded.value, voted_at = now();
+  end if;
+  update public.builds set
+      upvotes = (select count(*) from public.votes where build = build_id and value = 1),
+      downvotes = (select count(*) from public.votes where build = build_id and value = -1)
+    where id = build_id returning * into voted;
+  return jsonb_build_object('upvotes', voted.upvotes, 'downvotes', voted.downvotes);
+end;
+$$;
+revoke execute on function public.vote(uuid, bigint, smallint) from public;
+grant execute on function public.vote(uuid, bigint, smallint) to anonymous;
+
+-- {"12": 1, "15": -1}: the votes of this player, by build
+create function public.my_votes(voter_key uuid) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select coalesce(jsonb_object_agg(build, value), '{}')
+  from public.votes where voter = public.owner_of(voter_key);
+$$;
+revoke execute on function public.my_votes(uuid) from public;
+grant execute on function public.my_votes(uuid) to anonymous;
+
 revoke all on public.builds from public, anonymous, authenticated;
 grant usage on schema public to anonymous, authenticated;
 -- Not the owner
 grant select (id, created_at, status, game, species, ability, innates, item, nature, moves,
-  evs, unrestricted, level_cap, title, note, author) on public.builds to anonymous;
+  evs, unrestricted, level_cap, title, note, author, upvotes, downvotes) on public.builds to anonymous;
 
 alter table public.builds enable row level security;
 create policy "approved builds are public" on public.builds

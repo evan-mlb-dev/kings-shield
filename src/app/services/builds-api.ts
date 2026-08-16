@@ -18,7 +18,7 @@ export const BUILDS_DATABASE = new InjectionToken('BUILDS_DATABASE', {
 });
 
 const COLUMNS =
-  'id,created_at,game,species,ability,innates,item,nature,moves,evs,unrestricted,level_cap,title,note,author';
+  'id,created_at,game,species,ability,innates,item,nature,moves,evs,unrestricted,level_cap,title,note,author,upvotes,downvotes';
 const MOST = 300;
 /** Random, never shown: which builds in the database are those of this browser */
 const OWNER_KEY = 'king_shield_builds_key';
@@ -36,6 +36,8 @@ function browserKey(): string {
   }
 }
 
+export type Votes = Required<Pick<SharedBuild, 'upvotes' | 'downvotes'>>;
+
 export interface Account {
   name: string;
   key: string;
@@ -51,6 +53,9 @@ const REFUSALS: Record<string, string> = {
   reserved_: 'This nickname is reserved. Pick another.',
   too_many_accounts: 'Many accounts were just created. Try again later.',
   too_many_tries: 'Too many wrong passwords. Try again in 15 minutes.',
+  own_build: 'You cannot vote for your own build.',
+  no_build: 'This build is no longer there.',
+  too_many_votes: 'Many votes were just sent. Try again later.',
   google_used: 'This Google account is already linked to another nickname.',
   authors_kept_check: 'You have too many builds to keep them all in your account.',
 };
@@ -84,6 +89,18 @@ export class BuildsApi {
   async post(builds: readonly NewBuild[], account?: string): Promise<number> {
     const key = account ?? browserKey();
     return Number(await this.call('post_builds', { new_key: key, new_builds: builds }));
+  }
+
+  // ---------- Votes ----------
+  /** 1: up, -1: down, 0: none */
+  vote(id: number, value: number, account?: string): Promise<Votes> {
+    const key = account ?? browserKey();
+    return this.call('vote', { voter_key: key, build_id: id, new_value: value });
+  }
+
+  /** By ID of build */
+  myVotes(account?: string): Promise<Record<string, -1 | 1>> {
+    return this.call('my_votes', { voter_key: account ?? browserKey() });
   }
 
   // ---------- Accounts ----------

@@ -266,6 +266,20 @@
                   <span class="row-name">{{ shown.build.title }}</span>
                   <span class="row-number">{{ shown.species }}</span>
                 </span>
+                <span class="row-votes">
+                  @if (shown.online; as online) {
+                    <b>Score {{ scoreOf(online) }}</b>
+                    <span class="up" [attr.aria-label]="(online.upvotes ?? 0) + ' upvotes'"
+                      >▲ {{ online.upvotes ?? 0 }}</span
+                    >
+                    <span class="down" [attr.aria-label]="(online.downvotes ?? 0) + ' downvotes'"
+                      >▼ {{ online.downvotes ?? 0 }}</span
+                    >
+                    <span>{{ approvalOf(online) }}</span>
+                  } @else {
+                    <span class="unposted">Not posted</span>
+                  }
+                </span>
                 <span class="row-types">
                   @for (type of shown.types; track type) {
                     <app-type-icon [name]="type" variant="square" />
@@ -325,6 +339,7 @@
         </section>
         @for (shown of shownBuilds(); track shown.build.id) {
           <app-build-card [shown]="shown">
+            <app-build-votes [shown]="shown" (failed)="message.set({ ok: false, text: $event })" />
             <section class="actions">
               <h3 class="accent-title">Use this build</h3>
               @if (canEdit()) {

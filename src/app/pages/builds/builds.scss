@@ -184,6 +184,8 @@
 }
 
 .my-builds {
+  container: my-builds / inline-size;
+
   h2 {
     margin-bottom: 8px;
     font-size: 0.95rem;
@@ -202,6 +204,32 @@
   }
 }
 
+.row-votes {
+  display: grid;
+  grid-template-columns: 70px 42px 42px 92px;
+  align-items: center;
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  color: rgb(255 255 255 / 70%);
+  white-space: nowrap;
+
+  b {
+    color: #fff;
+  }
+
+  .up {
+    color: #7ee08a;
+  }
+
+  .down {
+    color: #ff8d83;
+  }
+
+  .unposted {
+    grid-column: 1 / -1;
+  }
+}
+
 .my-build {
   display: flex;
   gap: 8px;
@@ -212,9 +240,24 @@
     min-width: 0;
   }
 
-  // The same place for one type or two
+  // The same place for one type or two: the votes stay in line
   .row-types {
     justify-content: flex-end;
     min-width: 44px;
+  }
+}
+
+// Phones: the votes under the name
+@container my-builds (width < 560px) {
+  .my-build .row {
+    flex-wrap: wrap;
+    height: auto;
+    padding-block: 6px;
+  }
+
+  .row-votes {
+    flex-basis: 100%;
+    grid-template-columns: 62px 38px 38px 84px;
+    order: 1;
   }
 }

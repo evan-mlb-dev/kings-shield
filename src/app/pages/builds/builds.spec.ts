@@ -583,6 +583,15 @@ describe('Builds', () => {
       expect([...listed].map((row) => row.querySelector('.row-name')!.textContent)).toEqual([
         'Mine',
       ]);
+      const votes = () => page().querySelector('.my-builds .row-votes')!.textContent!;
+      expect(votes().trim()).toBe('Not posted');
+      const state = TestBed.inject(BuildsState);
+      const posted = { ...state.mine()[0], id: 7, upvotes: 5, downvotes: 1 };
+      state['community'].set({ game: posted.game, builds: [posted] });
+      await settle();
+      expect(votes().replace(/\s+/g, '')).toBe('Score4▲5▼183%upvoted');
+      state['community'].set({ game: posted.game, builds: [] });
+      await settle();
       page().querySelector<HTMLElement>('.my-builds .row')!.click();
       await settle();
       expect(page().querySelector('app-account-panel')).toBeNull();
@@ -654,6 +663,64 @@ describe('Builds', () => {
       expect(linked).toBe(true);
       expect(state.account()).toMatchObject({ name: 'Red', google: true });
     });
+  });
+
+  it('votes for the builds of the others, the best rated first', async () => {
+    const save = await setUp();
+    const build = { ...anyBuild(save), level_cap: 100, note: '', author: 'Blue', created_at: '' };
+    const row = (id: number, upvotes: number, downvotes: number) => ({
+      ...build,
+      evs: [id, 0, 0, 0, 0, 0],
+      id,
+      title: `Build ${id}`,
+      upvotes,
+      downvotes,
+    });
+    let refused = false;
+    answer = (url) => {
+      if (url.includes('/builds?')) return json([row(1, 0, 2), row(2, 5, 1), row(3, 1, 0)]);
+      if (url.endsWith('/rpc/my_votes')) return json({ 3: 1 });
+      if (refused) return json({ message: 'own_build' }, 400);
+      return json({ upvotes: 5, downvotes: 2 });
+    };
+    // One of them is mine: its votes are shown, without voting
+    TestBed.inject(BuildsState).keep(row(3, 0, 0));
+    await open();
+    fixture.componentInstance['sort'].set('top');
+    await settle();
+    expect(
+      fixture.componentInstance['mons']()[0].builds.some((b) => b.build.title === 'Build 2'),
+    ).toBe(true);
+    expect(titles()).toEqual(['Build 3', 'Build 2', 'Build 1']);
+    const votes = (at: number) =>
+      [...page().querySelectorAll('app-build-votes')][at].querySelectorAll('button');
+    const scores = () =>
+      [...page().querySelectorAll('app-build-votes output')].map((o) => o.textContent!.trim());
+    expect([...votes(0)].map((b) => b.disabled)).toEqual([true, true]);
+    expect(scores()).toEqual(['1', '4', '-2']); // Ups minus downs
+    const approvals = () =>
+      [...page().querySelectorAll('app-build-votes p')].map((p) => p.textContent);
+    expect(approvals()).toEqual(['100% upvoted', '83% upvoted', '0% upvoted']);
+    const [, down] = votes(1);
+    down.click();
+    await settle();
+    const sent = () => {
+      const all = calls.filter((c) => c.url.endsWith('/rpc/vote'));
+      return JSON.parse(all.at(-1)!.init!.body as string);
+    };
+    expect(sent()).toMatchObject({ build_id: 2, new_value: -1 });
+    expect(down.getAttribute('aria-pressed')).toBe('true');
+    expect(scores()[1]).toBe('3');
+    expect(approvals()[1]).toBe('71% upvoted');
+    // Again: taken back
+    down.click();
+    await settle();
+    expect(sent()).toMatchObject({ build_id: 2, new_value: 0 });
+    refused = true;
+    votes(1)[0].click();
+    await settle();
+    expect(page().textContent).toContain('cannot vote for your own');
+    expect(votes(1)[0].getAttribute('aria-pressed')).toBe('false');
   });
 
   it('shows the abilities of the Mega when the build holds its stone', async () => {

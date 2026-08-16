@@ -70,6 +70,7 @@ import { MoveRow } from '../move-row/move-row';
           "
           >{{ build.unrestricted ? 'Unrestricted' : 'Legal' }}</span
         >
+        <ng-content select="app-build-votes" />
       </div>
     </header>
 

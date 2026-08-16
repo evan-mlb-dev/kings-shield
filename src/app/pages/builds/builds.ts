@@ -13,6 +13,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AccountPanel } from '../../components/account-panel/account-panel';
 import { BuildCard } from '../../components/build-card/build-card';
 import { BuildForm } from '../../components/build-form/build-form';
+import { BuildVotesComponent } from '../../components/build-votes/build-votes';
 import { ComboFilter } from '../../components/combo-filter/combo-filter';
 import { ComboWays } from '../../components/combo-ways/combo-ways';
 import { SortMenu } from '../../components/sort-menu/sort-menu';
@@ -37,7 +38,7 @@ import { abilitiesOf } from '../../shared/shared-builds';
 import { TYPE_ORDER } from '../../shared/type-order';
 import { AccountState } from '../../states/account';
 import { BuildLoader } from '../../states/build-loader';
-import { BuildsState, type ListedBuild } from '../../states/builds';
+import { approvalOf, BuildsState, type ListedBuild, scoreOf } from '../../states/builds';
 import { GameStateService, MAX_TEAM_SIZE, pokemonKey } from '../../states/game-state';
 import { LevelCapState } from '../../states/level-cap';
 import { SaveEditorSession } from '../../states/save-editor-session';
@@ -100,6 +101,7 @@ type Row =
     AccountPanel,
     BuildCard,
     BuildForm,
+    BuildVotesComponent,
     ComboFilter,
     ComboWays,
     PokemonSprite,
@@ -200,6 +202,7 @@ export class BuildsPage {
   protected readonly sorts = [
     { key: 'dex', label: 'Pokédex', order: 'By number' },
     { key: 'name', label: 'Name', order: 'A to Z' },
+    { key: 'top', label: 'Top rated', order: 'Best votes first' },
     { key: 'new', label: 'Latest', order: 'Newest build first' },
     { key: 'cap', label: 'Level cap', order: 'Lowest first' },
   ];
@@ -248,11 +251,14 @@ export class BuildsPage {
     const lowest = (mon: Mon) => Math.min(...mon.builds.map((b) => b.build.level_cap));
     const latest = (mon: Mon) =>
       mon.builds.reduce((date, b) => (b.build.created_at > date ? b.build.created_at : date), '');
+    // Not voted for, or not posted: 0
+    const best = (mon: Mon) => Math.max(...mon.builds.map((b) => scoreOf(b.online)));
     const byDex = (a: Mon, b: Mon) => a.dex - b.dex || a.id - b.id;
     const orders: Record<string, (a: Mon, b: Mon) => number> = {
       dex: byDex,
       name: (a, b) => a.name.localeCompare(b.name),
       new: (a, b) => latest(b).localeCompare(latest(a)) || byDex(a, b),
+      top: (a, b) => best(b) - best(a) || byDex(a, b),
       cap: (a, b) => lowest(a) - lowest(b) || byDex(a, b),
     };
     return mons.sort(orders[this.sort()]);
@@ -433,6 +439,8 @@ export class BuildsPage {
     this.pickedBuild.set(id);
   }
 
+  protected readonly scoreOf = scoreOf;
+  protected readonly approvalOf = approvalOf;
   protected readonly myBuilds = computed(() => this.builds.all().filter((b) => b.mine));
   protected show({ build }: ListedBuild): void {
     this.open(build.id);

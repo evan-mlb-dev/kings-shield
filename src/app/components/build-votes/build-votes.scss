@@ -1,0 +1,64 @@
+:host {
+  display: grid;
+  gap: 4px;
+  justify-items: end;
+}
+
+p {
+  font-size: 0.66rem;
+  color: rgb(255 255 255 / 70%);
+  white-space: nowrap;
+}
+
+.votes {
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  background: rgb(0 0 0 / 35%);
+  border: 1px solid rgb(255 255 255 / 14%);
+  border-radius: 8px;
+}
+
+button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 28px;
+  padding: 0;
+  color: rgb(255 255 255 / 70%);
+  cursor: pointer;
+  background: none;
+  border: none;
+
+  &:hover:enabled,
+  &:focus-visible {
+    background: rgb(255 255 255 / 10%);
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+output {
+  min-width: 3ch;
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+svg {
+  width: 13px;
+  height: 13px;
+  fill: currentcolor;
+}
+
+output.up,
+.up[aria-pressed='true'] {
+  color: #7ee08a;
+}
+
+output.down,
+.down[aria-pressed='true'] {
+  color: #ff8d83;
+}
