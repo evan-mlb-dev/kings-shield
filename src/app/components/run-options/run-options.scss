@@ -235,14 +235,17 @@ path {
   }
 }
 
-// Icons only, so that the toolbar stays on one line
-@media (760px < width <= 1300px) {
-  .text {
-    display: none;
-  }
+// Icons only when the toolbar does not fit on one line (see FitOneLine): the season first
+:host-context(.tight-1) .season .text,
+:host-context(.tight-4) .gender {
+  display: none;
 }
 
-@media (760px < width <= 1440px) {
+:host-context(.tight-2) .chip {
+  padding: 0 6px;
+}
+
+:host-context(.tight-3) {
   // The die alone, green when it is on
   .ask > .chip {
     .text,

@@ -10,7 +10,7 @@
   @if (session.unavailable(); as reason) {
     <p class="panel notice">{{ reason }}</p>
   } @else {
-    <div class="panel toolbar">
+    <div class="panel toolbar" appFitOneLine>
       <app-mass-action-menu
         [actions]="massActions()"
         [disabled]="!session.save()"

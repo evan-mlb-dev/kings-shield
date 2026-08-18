@@ -22,7 +22,7 @@
     type="button"
     class="chip"
     aria-haspopup="menu"
-    title="Season of the game: the look of the map"
+    [title]="run().season + ': season of the game, the look of the map'"
     [attr.aria-expanded]="open()"
     [attr.aria-label]="'Season: ' + run().season"
     [attr.data-season]="run().season"

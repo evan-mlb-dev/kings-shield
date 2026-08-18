@@ -147,6 +147,11 @@ ul {
   }
 }
 
+.cap-button:not(.refresh) {
+  /* The same for 1 and for 30: the bar does not change with it */
+  min-width: 88px;
+}
+
 .cap-button {
   padding: 6px 12px;
   font: inherit;
@@ -226,13 +231,6 @@ ul {
   }
 }
 
-// Tighter, so that the toolbar stays on one line
-@media (760px < width <= 1300px) {
-  .toolbar .long {
-    display: none;
-  }
-}
-
 @media (width > 760px) {
   .toolbar {
     gap: 6px;
@@ -255,6 +253,30 @@ ul {
       width: 70px;
     }
   }
+}
+
+// Shorter only when it does not fit on one line (see FitOneLine): after the season, the spaces,
+// then the innates, and the rest
+.toolbar.tight-2 {
+  gap: 4px;
+
+  .ghost-button {
+    padding-inline: 6px;
+  }
+
+  .level-cap {
+    gap: 4px;
+    padding-left: 6px;
+  }
+
+  .trainer-id-input {
+    width: 62px;
+    padding-inline: 5px;
+  }
+}
+
+.toolbar.tight-4 .long {
+  display: none;
 }
 
 // one column: a short scrolling list, the form right below

@@ -80,6 +80,7 @@ import { givableAbilities, type Target } from '../../shared/elite-redux-personal
 import type { RunOptions } from '../../shared/elite-redux-options';
 import { BuildOptions } from '../../components/build-options/build-options';
 import { RunOptionsBar } from '../../components/run-options/run-options';
+import { FitOneLine } from '../../shared/fit-one-line';
 import { UnrestrictedState } from '../../states/unrestricted';
 import { PcFiltersState } from '../../states/pc-filters';
 import { SidePanelState } from '../../states/side-panel';
@@ -134,6 +135,7 @@ function withoutStats(mon: ParsedPokemon, ignored: { ivs: boolean; evs: boolean 
   imports: [
     NgTemplateOutlet,
     RunOptionsBar,
+    FitOneLine,
     BuildOptions,
     BallPicker,
     MassActionMenu,
