@@ -52,6 +52,20 @@ function parentOf(speciesId: number, lookup: PokemonLookup): number | undefined 
   return parents.get(speciesId);
 }
 
+/** Whether a Pokémon of the first species is, or can evolve into, the second */
+export function becomes(from: number, to: number, lookup: PokemonLookup): boolean {
+  const seen = new Set<number>();
+  for (
+    let id: number | undefined = to;
+    id !== undefined && !seen.has(id);
+    id = parentOf(id, lookup)
+  ) {
+    if (id === from) return true;
+    seen.add(id);
+  }
+  return false;
+}
+
 /** Level its evolutions ask for; 0 when none does */
 export function levelReached(speciesId: number, lookup: PokemonLookup): number {
   const table = (lookup.evolutions as typeof RADICAL_RED | undefined) ?? RADICAL_RED;

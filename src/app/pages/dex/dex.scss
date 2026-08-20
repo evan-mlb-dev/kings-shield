@@ -1050,3 +1050,29 @@ button.ability-name {
     color: #f0d58c;
   }
 }
+
+/* One line whatever the number of yours: nothing below moves */
+.yours {
+  h3 {
+    margin-bottom: 8px;
+  }
+
+  .build-names {
+    flex-wrap: nowrap;
+    margin-bottom: 6px;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+
+  .build-name {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  .hint {
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

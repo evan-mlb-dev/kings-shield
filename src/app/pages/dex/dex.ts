@@ -16,7 +16,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { PokemonDb } from '../../models/pokemon/pokemon-db';
-import type { Ability, MoveKind } from '../../services/pokemon.models';
+import { type Ability, type MoveKind, Pokemon } from '../../services/pokemon.models';
 import { GAME_NAMES } from '../../services/save-file-parser';
 import { randomizedAbilityIds } from '../../shared/ability-randomizer';
 import { buildChoices } from '../../shared/builds';
@@ -31,7 +31,8 @@ import {
 } from '../../shared/encounters';
 import { comboPlacesOf, hasCombo, lastAbilityOf } from '../../shared/elite-redux-combos';
 import { givableAbilities } from '../../shared/elite-redux-personality';
-import { evolutionLine } from '../../shared/evolutions';
+import { becomes, evolutionLine } from '../../shared/evolutions';
+import { randomizeEliteReduxAbility } from '../../shared/elite-redux-randomizer';
 import { ArchetypeIcon } from '../../shared/icons/archetype-icon';
 import { ItemIcon } from '../../shared/icons/item-icon';
 import { PokemonSprite } from '../../shared/icons/pokemon-sprite';
@@ -47,7 +48,8 @@ import { ComboWays } from '../../components/combo-ways/combo-ways';
 import { MoveFilters } from '../../components/move-filters/move-filters';
 import { MoveRow } from '../../components/move-row/move-row';
 import { SortMenu, type SortOption } from '../../components/sort-menu/sort-menu';
-import { GameStateService } from '../../states/game-state';
+import { GameStateService, pokemonKey } from '../../states/game-state';
+import { SaveEditorSession } from '../../states/save-editor-session';
 import { UnrestrictedState } from '../../states/unrestricted';
 
 const STATS = [
@@ -141,24 +143,47 @@ export class DexPage {
   private readonly randomAbilities = computed(() =>
     this.randomizer()?.abilities ? this.run() : null,
   );
-  /** What the run changes, and whether the sheet takes it into account */
+  private readonly randomParts = computed(() => {
+    const options = this.randomizer();
+    return [
+      options?.abilities && 'abilities',
+      options?.innates && 'innates',
+      options?.types && 'types',
+      options?.learnsets && 'learnsets',
+    ].filter((name) => !!name);
+  });
+  /** Elite Redux draws them for each Pokémon: the sheet can show those of one of yours */
+  protected readonly ownDraws = computed(
+    () => this.db.game() === 'elite-redux' && this.randomParts().length > 0,
+  );
+  /** What the run changes, and whether the page takes it into account */
   protected readonly runNote = computed(() => {
     const options = this.randomizer();
     if (!options) return null;
-    const changed = [
-      options.abilities && 'abilities',
-      options.innates && 'innates',
-      options.types && 'types',
-      options.learnsets && 'learnsets',
-    ].filter((name) => !!name);
-    if (!changed.length) return null;
+    const wild =
+      options.species && this.hasEncounters()
+        ? 'Wild Pokémon are random too: the locations shown are the usual ones.'
+        : '';
+    const changed = this.randomParts();
+    if (!changed.length)
+      return wild ? { known: false, text: `Your run has random Pokémon. ${wild}` } : null;
     const list = changed.join(', ').replace(/, (?=[^,]*$)/, ' and ');
-    return this.run()
-      ? { known: true, text: `Your run has random ${list}: they are the ones shown here.` }
-      : {
-          known: false,
-          text: `Your run has random ${list}: this page shows the usual ones, yours are different.`,
-        };
+    if (this.run())
+      return { known: true, text: `Your run has random ${list}: they are the ones shown here.` };
+    if (!this.ownDraws()) {
+      return {
+        known: false,
+        text: `Your run has random ${list}: this page shows the usual ones, yours are different.`,
+      };
+    }
+    const builds =
+      options.abilities || options.innates
+        ? ' The recommended builds are for the usual abilities.'
+        : '';
+    return {
+      known: false,
+      text: `Your run has random ${list}, drawn for each Pokémon: the sheet shows those of yours, the list the usual ones.${builds} ${wild}`.trim(),
+    };
   });
 
   // ---------- List ----------
@@ -393,10 +418,57 @@ export class DexPage {
     return path ? `https://www.smogon.com/dex/${path}` : null;
   });
 
+  // ---------- One of yours, in Elite Redux runs ----------
+  private readonly session = inject(SaveEditorSession);
+  /** Yours that are this Pokémon, or that can evolve or turn into it */
+  protected readonly mine = computed(() => {
+    const entry = this.selected();
+    if (!entry || !this.ownDraws()) return [];
+    // A Mega is the Pokémon that holds the stone
+    const base = [...this.db.megas].find(([, forms]) =>
+      [...forms.values()].includes(entry.id),
+    )?.[0];
+    const { team, pc } = this.session.editable();
+    return [
+      ...team.map((mon) => ({ mon, where: 'Team' })),
+      ...pc.map((mon) => ({ mon, where: 'PC' })),
+    ]
+      .filter(
+        ({ mon }) =>
+          !mon.unknown &&
+          (entry.lookalikes.includes(mon.speciesId) ||
+            becomes(mon.speciesId, base ?? entry.id, this.db)),
+      )
+      .map(({ mon, where }) => {
+        const shown = Pokemon.fromParsed(mon, this.db);
+        return { key: pokemonKey(mon), mon, where, name: shown.nickname, level: shown.level };
+      });
+  });
+  /** The key of the one shown, or 'usual'. Stays on it from one of its evolutions to another */
+  protected readonly picked = linkedSignal<ReturnType<typeof this.mine>, string>({
+    source: this.mine,
+    computation: (mine, previous) =>
+      previous?.value === 'usual'
+        ? 'usual'
+        : ((mine.find((m) => m.key === previous?.value) ?? mine[0])?.key ?? 'usual'),
+  });
+  protected readonly draw = computed(
+    () => this.mine().find((m) => m.key === this.picked())?.mon ?? null,
+  );
+  /** Its own, or those the run gave to the one of yours shown */
+  protected readonly sheetTypes = computed(() => {
+    const entry = this.selected();
+    const draw = this.draw();
+    if (!entry) return [];
+    return draw ? Pokemon.typesOf(draw, entry.id, this.db) : entry.species.types;
+  });
+  protected readonly typeNames = computed(() => this.sheetTypes().map((t) => t.name));
+
   protected readonly abilities = computed<DexAbility[]>(() => {
     const entry = this.selected();
     if (!entry) return [];
-    const ids = randomizedAbilityIds(entry.species.abilityIds, entry.id, this.randomAbilities());
+    const random = this.draw()?.randomAbilities ?? this.randomAbilities();
+    const ids = randomizedAbilityIds(entry.species.abilityIds, entry.id, random);
     const seen = new Set<number>();
     return [1, 2, 0].flatMap((slot) => {
       const ability = this.db.abilities.get(ids[slot]);
@@ -405,11 +477,15 @@ export class DexPage {
       return [{ ability, slot }];
     });
   });
-  protected readonly innates = computed<Ability[]>(() =>
-    (this.selected()?.species.innateIds ?? [])
-      .map((id) => this.db.abilities.get(id))
-      .filter((a): a is Ability => !!a),
-  );
+  protected readonly innates = computed<Ability[]>(() => {
+    const entry = this.selected();
+    const random = this.draw()?.randomInnates;
+    return (entry?.species.innateIds ?? [])
+      .map((id) =>
+        this.db.abilities.get(random ? randomizeEliteReduxAbility(id, entry!.id, random) : id),
+      )
+      .filter((a): a is Ability => !!a);
+  });
 
   /** Elite Redux: its abilities change what hurts it, so one is picked */
   protected readonly abilitiesCount = computed(() => this.db.game() === 'elite-redux');
@@ -430,7 +506,7 @@ export class DexPage {
     if (!entry) return [];
     const active = new Set([this.ability()?.ability, ...this.innates()]);
     const effects = [...active].map((a) => a?.effect).filter((e) => !!e);
-    return matchups(entry.species.types, effects, this.db.types);
+    return matchups(this.sheetTypes(), effects, this.db.types);
   });
 
   /** Its own, then those of its Megas and of the forms an item gives it (Primal, Origin…) */
@@ -474,14 +550,16 @@ export class DexPage {
 
   private readonly learnset = computed(() => {
     const entry = this.selected();
-    return entry ? learnsetOf(entry.id, this.db, this.randomMoves()) : null;
+    return entry
+      ? learnsetOf(entry.id, this.db, this.draw()?.randomMoves ?? this.randomMoves())
+      : null;
   });
 
   /** Types of the moves it learns, its own first */
   protected readonly moveTypes = computed(() => {
     const learnset = this.learnset();
     if (!learnset) return [];
-    const own = this.selected()?.types ?? [];
+    const own = this.typeNames();
     const { levelUp, tms, tutors } = learnset;
     const found = new Set([...levelUp, ...tms, ...tutors].map((l) => l.move.type.name));
     return [

@@ -188,10 +188,10 @@
         @if (selected(); as entry) {
           <div
             class="card head type-tint"
-            [style.--type-1]="typeColor(entry.types[0])"
-            [style.--type-2]="typeColor(entry.types[1] ?? entry.types[0])"
+            [style.--type-1]="typeColor(typeNames()[0])"
+            [style.--type-2]="typeColor(typeNames()[1] ?? typeNames()[0])"
           >
-            <app-type-symbols [types]="entry.types" />
+            <app-type-symbols [types]="typeNames()" />
             <div class="sprites">
               <span class="medal">
                 <app-pokemon-sprite [speciesId]="entry.id" [name]="entry.name" />
@@ -209,7 +209,7 @@
                 <span>{{ entry.name }}</span>
               </h2>
               <div class="badges">
-                @for (type of entry.types; track type) {
+                @for (type of typeNames(); track type) {
                   <app-type-icon [name]="type" />
                 }
               </div>
@@ -253,6 +253,42 @@
               </div>
             </section>
           </div>
+
+          @if (ownDraws()) {
+            <section class="card yours" aria-labelledby="yours-title">
+              <h3 class="accent-title" id="yours-title">Random in your run</h3>
+              <div class="build-names" role="group" aria-label="Shown as">
+                <button
+                  type="button"
+                  class="build-name"
+                  [attr.aria-pressed]="!draw()"
+                  (click)="picked.set('usual')"
+                >
+                  Usual
+                </button>
+                @for (own of mine(); track own.key) {
+                  <button
+                    type="button"
+                    class="build-name"
+                    [title]="own.where"
+                    [attr.aria-pressed]="own.key === picked()"
+                    (click)="picked.set(own.key)"
+                  >
+                    {{ own.name }} <small>Lv {{ own.level }}</small>
+                  </button>
+                }
+              </div>
+              <p class="hint">
+                @if (draw(); as mon) {
+                  What the run gave to yours, as {{ entry.name }}.
+                } @else if (mine().length) {
+                  The usual ones. Pick one of yours to see what the run gave to it.
+                } @else {
+                  None of yours is or evolves into {{ entry.name }}: the usual ones are shown.
+                }
+              </p>
+            </section>
+          }
 
           <div class="columns">
             <section class="card">
@@ -497,7 +533,7 @@
             </div>
             <app-move-filters
               [types]="moveTypes()"
-              [stab]="entry.types"
+              [stab]="typeNames()"
               [(type)]="moveType"
               [(category)]="moveKind"
             />

@@ -5,6 +5,13 @@ import { dexEntries, matchups } from '../../shared/dex';
 import { evolutionLine } from '../../shared/evolutions';
 import { learnersOf, learnsetOf } from '../../shared/learnset';
 import { GameStateService } from '../../states/game-state';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { Pokemon } from '../../services/pokemon.models';
+import { SaveFileParser } from '../../services/save-file-parser';
+import { randomizeEliteReduxAbility } from '../../shared/elite-redux-randomizer';
+import { becomes } from '../../shared/evolutions';
+import { SaveEditorSession } from '../../states/save-editor-session';
 import { DexPage } from './dex';
 
 const GAMES = ['radical-red', 'unbound', 'elite-redux', 'renegade-platinum'] as const;
@@ -242,6 +249,61 @@ describe('Dex', () => {
       expect(text('.run-note')).toContain('random learnsets: they are the ones shown here');
       await open('elite-redux', { randomizer: { ...random, abilities: true, types: true } });
       expect(text('.run-note.unknown')).toContain('random abilities, types and learnsets');
+    });
+
+    it('shows what an Elite Redux run gave to one of yours, on it and its evolutions', async () => {
+      await db.useGame('elite-redux');
+      const bytes = readFileSync(resolve(process.cwd(), 'public/DEMO-REDUX.sav'));
+      const save = TestBed.inject(SaveFileParser).parseSaveFile(new Uint8Array(bytes).buffer)!;
+      const mon = save.team[0];
+      const draw = { personality: mon.personality };
+      Object.assign(mon, { randomTypes: draw, randomAbilities: draw, randomInnates: draw });
+      await open('elite-redux', {
+        ...save,
+        randomizer: {
+          species: false,
+          learnsets: false,
+          abilities: true,
+          types: true,
+          restricted: false,
+        },
+      });
+      TestBed.inject(SaveEditorSession).save.set(save);
+      await fixture.whenStable();
+      const sheet = fixture.componentInstance as unknown as Record<string, () => unknown>;
+      const names = (list: unknown) => (list as { name: string }[]).map((a) => a.name);
+      for (const speciesId of [
+        mon.speciesId,
+        ...evolutionLine(mon.speciesId, db)
+          .flat()
+          .map((m) => m.speciesId),
+      ]) {
+        if (!becomes(mon.speciesId, speciesId, db)) continue;
+        fixture.componentInstance['selectedId'].set(speciesId);
+        await fixture.whenStable();
+        expect(text('.yours .build-name[aria-pressed=true]')).toContain(
+          mon.nickname || db.species.get(mon.speciesId)!.name,
+        );
+        const shown = Pokemon.typesOf(mon, speciesId, db).map((t) => t.name);
+        expect(sheet['typeNames']()).toEqual(shown);
+        expect(names(sheet['innates']())).toEqual(
+          db.species
+            .get(speciesId)!
+            .innateIds!.map(
+              (id) => db.abilities.get(randomizeEliteReduxAbility(id, speciesId, draw))!.name,
+            ),
+        );
+        page().querySelector<HTMLElement>('.yours .build-name')!.click();
+        await fixture.whenStable();
+        expect(sheet['typeNames']()).toEqual(db.species.get(speciesId)!.types.map((t) => t.name));
+        expect(text('.yours .hint')).toContain('Pick one of yours');
+        page().querySelectorAll<HTMLElement>('.yours .build-name')[1].click();
+        await fixture.whenStable();
+      }
+      // Not one of its line
+      fixture.componentInstance['selectedId'].set(db.species.get(1) ? 1 : 2);
+      await fixture.whenStable();
+      expect(text('.yours .hint')).toContain('None of yours');
     });
   });
 });
