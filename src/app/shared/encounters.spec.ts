@@ -36,9 +36,35 @@ describe('Encounters', () => {
     });
   });
 
-  it('are empty for the other games', async () => {
-    await db.useGame('radical-red');
-    expect(db.encounters).toEqual([]);
+  it('knows the wild Pokémon of the other games, read from their ROMs', async () => {
+    const at = (map: string) => db.encounters.find((p) => p.map === map)!;
+    const names = (slots: readonly (readonly number[])[] = []) =>
+      slots.map(([, , id]) => db.species.get(id)?.name);
+    for (const [game, map, method, species] of [
+      ['radical-red', 'Route 1', 'land', 'Pidgey'],
+      ['unbound', 'Route 2', 'night', 'Hoothoot'],
+      ['renegade-platinum', 'Route 201', 'night', 'Hoothoot'],
+    ] as const) {
+      await db.useGame(game);
+      expect(db.encounters.length).toBeGreaterThan(100);
+      const names_ = db.encounters.map((p) => p.map);
+      expect(new Set(names_).size).toBe(names_.length);
+      const place = at(map);
+      expect(place.tables[method]?.length).toBeGreaterThan(0);
+      if (species) expect(names(place.tables[method])).toContain(species);
+      const unknown = new Set<number>();
+      for (const p of db.encounters) {
+        for (const slots of Object.values(p.tables)) {
+          expect(slots.every(([min, max]) => min <= max)).toBe(true);
+          for (const [, , id] of slots) if (!db.species.has(id)) unknown.add(id);
+          expect(slots.reduce((sum, s) => sum + s[3], 0)).toBe(100);
+        }
+      }
+      // Radical Red: the Marowak of the Pokémon Tower is not in its public data
+      expect(unknown.size).toBeLessThanOrEqual(1);
+    }
+    // Walking at night only where it differs
+    expect(names(at('Route 201').tables.day)).toContain('Pidgey');
   });
 });
 

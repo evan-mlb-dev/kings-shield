@@ -27,6 +27,7 @@ import growthRateOverridesJson from '../../data/growth-rate-overrides.json';
 import smogonJson from '../../data/smogon.json';
 import typesJson from '../../data/types.json';
 import weightsJson from '../../data/weights.json';
+import radicalRedEncountersJson from '../../data/radical-red/encounters.json';
 import { abilitiesByName, abilityParts } from '../../shared/ability-parts';
 import { type ArchetypeId, archetypesByAbility } from '../../shared/archetypes';
 import type { RawBuild } from '../../shared/builds';
@@ -118,7 +119,7 @@ interface GameData {
   shinyTiers?: Record<string, ShinyTierName[]>;
   /** Places by ID; unset: Kanto */
   locations?: Record<string, string>;
-  /** Elite Redux: wild Pokémon, gifts and static Pokémon of each map */
+  /** Wild Pokémon of each map; Elite Redux: gifts and static Pokémon too */
   encounters?: Place[];
   growthRate?: (s: RawSpecies) => GrowthRate | null;
   /** Elite Redux: species the Soul Link draft can offer */
@@ -144,6 +145,7 @@ const RADICAL_RED: GameData = {
   items: itemsJson,
   smogon: smogonJson as Record<string, { tier: string; path: string }>,
   weights: weightsJson['radical-red'],
+  encounters: radicalRedEncountersJson as unknown as Place[],
   growthRate: (s) =>
     s.name in growthOverrides
       ? (growthOverrides[s.name] as GrowthRate | null)
@@ -161,11 +163,17 @@ async function loadFinal() {
 
 async function loadGameData(game: GameId, edition: EliteReduxEdition | null): Promise<GameData> {
   switch (game) {
-    case 'unbound':
+    case 'unbound': {
+      const [data, encounters] = await Promise.all([
+        import('../../data/unbound/game-data.json'),
+        import('../../data/unbound/encounters.json'),
+      ]);
       return {
-        ...((await import('../../data/unbound/game-data.json')).default as unknown as GameData),
+        ...(data.default as unknown as GameData),
+        encounters: encounters.default as unknown as Place[],
         weights: weightsJson.unbound,
       };
+    }
     case 'elite-redux': {
       const [data, builds, archetypes] = await Promise.all([
         edition === '2.65-final'
@@ -183,9 +191,16 @@ async function loadGameData(game: GameId, edition: EliteReduxEdition | null): Pr
         archetypes: archetypes.default,
       };
     }
-    case 'renegade-platinum':
-      return (await import('../../data/renegade-platinum/game-data.json'))
-        .default as unknown as GameData;
+    case 'renegade-platinum': {
+      const [data, encounters] = await Promise.all([
+        import('../../data/renegade-platinum/game-data.json'),
+        import('../../data/renegade-platinum/encounters.json'),
+      ]);
+      return {
+        ...(data.default as unknown as GameData),
+        encounters: encounters.default as unknown as Place[],
+      };
+    }
     default:
       return RADICAL_RED;
   }

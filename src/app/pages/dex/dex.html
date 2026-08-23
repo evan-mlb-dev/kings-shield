@@ -31,7 +31,7 @@
           [class.active]="mode() === 'places'"
           [attr.aria-selected]="mode() === 'places'"
           [disabled]="!hasEncounters()"
-          [title]="hasEncounters() ? 'Route by route' : 'Locations are known for Elite Redux only'"
+          [title]="hasEncounters() ? 'Route by route' : 'Locations are not known for this game'"
           (click)="mode.set('places')"
         >
           Locations
@@ -388,7 +388,7 @@
                     {{
                       hasEncounters()
                         ? 'Not met in the wild nor given: evolve it, or breed it.'
-                        : 'Locations are known for Elite Redux only.'
+                        : 'Locations are not known for this game.'
                     }}
                   </p>
                 }

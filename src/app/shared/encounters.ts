@@ -1,8 +1,12 @@
-// Where Pokémon are found, map by map (Elite Redux, from ForwardFeed's dex)
+import type { GameId } from '../services/save-file-parser';
+
+// Where Pokémon are found, map by map. Elite Redux: from ForwardFeed's dex; the others: from the ROM
 
 /** Ways to meet wild Pokémon, in the order they are shown */
 export const ENCOUNTER_METHODS = [
   ['land', 'Walking'],
+  ['day', 'Walking (day)'],
+  ['night', 'Walking (night)'],
   ['water', 'Surfing'],
   ['oldRod', 'Old Rod'],
   ['goodRod', 'Good Rod'],
@@ -186,10 +190,162 @@ const STORY_ORDER = [
   'Secret Dungeon',
 ];
 
-function storyRank(map: string): number {
-  let rank = STORY_ORDER.length;
+/** Radical Red follows FireRed */
+const KANTO_ORDER = [
+  'Pallet Town',
+  'Route 1',
+  'Viridian City',
+  'Route 22',
+  'Route 2',
+  'Viridian Forest',
+  'Pewter City',
+  'Route 3',
+  'Mt. Moon',
+  'Route 4',
+  'Cerulean City',
+  'Route 24',
+  'Route 25',
+  'Route 5',
+  'Route 6',
+  'Vermilion City',
+  'S.S. Anne',
+  'Route 11',
+  "Diglett's Cave",
+  'Route 9',
+  'Route 10',
+  'Rock Tunnel',
+  'Power Plant',
+  'Lavender Town',
+  'Route 8',
+  'Route 7',
+  'Celadon City',
+  'Pokémon Tower',
+  'Route 12',
+  'Route 13',
+  'Route 14',
+  'Route 15',
+  'Route 16',
+  'Route 17',
+  'Route 18',
+  'Fuchsia City',
+  'Safari Zone',
+  'Route 19',
+  'Route 20',
+  'Seafoam Islands',
+  'Cinnabar Island',
+  'Pokémon Mansion',
+  'Route 21',
+  'One Island',
+  'Kindle Road',
+  'Treasure Beach',
+  'Mt. Ember',
+  'Cape Brink',
+  'Bond Bridge',
+  'Berry Forest',
+  'Three Isle Port',
+  'Route 23',
+  'Victory Road',
+  // After the League
+  'Cerulean Cave',
+  'Four Island',
+  'Icefall Cave',
+  'Five Island',
+  'Resort Gorgeous',
+  'Water Labyrinth',
+  'Five Isle Meadow',
+  'Memorial Pillar',
+  'Lost Cave',
+  'Outcast Island',
+  'Green Path',
+  'Water Path',
+  'Ruin Valley',
+  'Pattern Bush',
+  'Altering Cave',
+  'Trainer Tower',
+  'Canyon Entrance',
+  'Sevault Canyon',
+  'Tanoby Ruins',
+];
+
+/** Renegade Platinum follows Platinum */
+const SINNOH_ORDER = [
+  'Twinleaf Town',
+  'Route 201',
+  'Lake Verity',
+  'Route 202',
+  'Route 203',
+  'Oreburgh Gate',
+  'Oreburgh Mine',
+  'Route 204',
+  'Ravaged Path',
+  'Valley Windworks',
+  'Route 205',
+  'Eterna Forest',
+  'Old Chateau',
+  'Eterna City',
+  'Route 211',
+  'Route 206',
+  'Wayward Cave',
+  'Route 207',
+  'Mt. Coronet',
+  'Route 208',
+  'Route 209',
+  'Solaceon Ruins',
+  'Route 210',
+  'Route 215',
+  'Route 214',
+  'Maniac Tunnel',
+  'Ruin Maniac Cave',
+  'Valor Lakefront',
+  'Route 213',
+  'Route 212',
+  'Trophy Garden',
+  'Great Marsh',
+  'Pastoria City',
+  'Celestic Town',
+  'Fuego Ironworks',
+  'Route 218',
+  'Canalave City',
+  'Iron Island',
+  'Lake Valor',
+  'Route 216',
+  'Route 217',
+  'Acuity Lakefront',
+  'Lake Acuity',
+  'Snowpoint Temple',
+  'Route 222',
+  'Sunyshore City',
+  'Route 223',
+  'Pokémon League',
+  'Victory Road',
+  // After the League
+  'Route 219',
+  'Route 220',
+  'Route 221',
+  'Route 224',
+  'Route 225',
+  'Route 226',
+  'Route 227',
+  'Stark Mountain',
+  'Route 228',
+  'Route 229',
+  'Route 230',
+  'Resort Area',
+  'Sendoff Spring',
+  'Turnback Cave',
+];
+
+/** The order of each game; none: the order of the game's own tables */
+export const STORY_ORDERS: Partial<Record<GameId, readonly string[]>> = {
+  'radical-red': KANTO_ORDER,
+  'elite-redux': STORY_ORDER,
+  'renegade-platinum': SINNOH_ORDER,
+};
+
+function storyRank(map: string, order: readonly string[]): number {
+  let rank = order.length;
   let length = 0;
-  STORY_ORDER.forEach((name, i) => {
+  order.forEach((name, i) => {
     const within = map === name || map.startsWith(`${name} `);
     if (within && name.length > length) [rank, length] = [i, name.length];
   });
@@ -197,9 +353,12 @@ function storyRank(map: string): number {
 }
 
 /** The places in the order a run reaches them, the others after */
-export function inStoryOrder<T extends { map: string }>(places: readonly T[]): T[] {
+export function inStoryOrder<T extends { map: string }>(
+  places: readonly T[],
+  order: readonly string[] = STORY_ORDER,
+): T[] {
   return places
-    .map((place, i) => ({ place, rank: storyRank(place.map), i }))
+    .map((place, i) => ({ place, rank: storyRank(place.map, order), i }))
     .sort((a, b) => a.rank - b.rank || a.i - b.i)
     .map(({ place }) => place);
 }

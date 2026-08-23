@@ -26,6 +26,7 @@ import {
   encountersOf,
   giftLabel,
   inStoryOrder,
+  STORY_ORDERS,
   levelsOf,
   speciesIn,
 } from '../../shared/encounters';
@@ -580,7 +581,7 @@ export class DexPage {
 
   private readonly allPlaces = computed(() => {
     this.db.game();
-    return inStoryOrder(this.db.encounters).map((place) => {
+    return inStoryOrder(this.db.encounters, STORY_ORDERS[this.db.game()] ?? []).map((place) => {
       const ids = speciesIn(place);
       return { ...place, ids, count: ids.size };
     });
@@ -667,7 +668,7 @@ export class DexPage {
   protected readonly locations = computed(() => {
     const entry = this.selected();
     if (!entry) return [];
-    return encountersOf(new Set([entry.id, ...entry.lookalikes]), inStoryOrder(this.db.encounters));
+    return encountersOf(new Set([entry.id, ...entry.lookalikes]), this.allPlaces());
   });
 
   protected openPlace(map: string): void {
