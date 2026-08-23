@@ -20,7 +20,8 @@ Works on desktop and on phones, with nothing to install.
 - **PC filters**: search, type, "effective vs" a type (with match-up badges), sort by base stats or Smogon tier.
 - **Coverage**: defensive and offensive tables, critical weaknesses, well resisted types and 0–100 team scores.
 - **Save Editor**: change the level, nature, ability, item, moves, EVs, IVs and shininess of your Pokémon, then download the edited save. The moves can be searched and filtered by type, category or effect. Always keep a copy of your original save. An optional **Unrestricted** mode gives any move, adds any Pokémon and, in Elite Redux and Renegade Platinum, gives almost any ability.
-- **Dex**: every Pokémon of the game of the loaded save, with its stats, match-ups, forms, evolutions, abilities and moves. Search by name, number, type, ability or move.
+- **Builds**: the builds of the players and the recommended ones, to filter, vote for and load into your save. Share yours, with or without an account.
+- **Dex**: every Pokémon of the game of the loaded save, with its stats, match-ups, forms, evolutions, abilities and moves. Search by name, number, type, ability or move. The Locations tab lists the wild Pokémon of each place, with their levels and chances.
 - **Type chart**: interactive 18×18 chart with the strengths and weaknesses of each type.
 - **Soul Link**: connect with another player (peer to peer, room code), see your linked Pokémon (same met location, or linked by hand) and run a turn-based champ select that fills both teams pair by pair.
 - **History**: in the Soul Link tab, the finished runs, each with its deaths on a timeline and both players' body counts.
@@ -37,7 +38,7 @@ Made for versions 2.65.5.2b and 2.65 final. The site tells them apart from the s
 
 ### Privacy
 
-Everything runs in the browser: your save and runs are stored in `localStorage` and are never uploaded. With Soul Link, the public PeerJS server only introduces the two browsers; your Pokémon then go straight to the other player. [GoatCounter](https://www.goatcounter.com/) counts the page views and a few actions, such as a save being loaded, never what the save holds.
+Everything runs in the browser: your save and runs are stored in `localStorage` and are never uploaded. Only what you share goes to a database ([Neon](https://neon.tech/)): the builds you post, with your nickname, and your votes. An account, which is optional, also keeps your builds there, and your name, email and picture if you sign in with Google. With Soul Link, the public PeerJS server only introduces the two browsers; your Pokémon then go straight to the other player. [GoatCounter](https://www.goatcounter.com/) counts the page views and a few actions, such as a save being loaded, never what the save holds.
 
 ## Getting started
 
@@ -60,19 +61,20 @@ Then open http://localhost:4200/.
 
 The Pokémon data lives in `src/app/data/`. Scripts to refresh it:
 
-| Script                                                         | Output                                                                                                                               |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `node src/app/data/build-pokemon-db.mjs <rawDir>`              | Species, moves, abilities, items, natures and types from the Radical Red dex export                                                  |
-| `node src/app/data/fetch-growth-rates.mjs`                     | `growth-rates.json`: experience curves (used to compute PC levels)                                                                   |
-| `node src/app/data/fetch-smogon-data.mjs`                      | `smogon.json`: Smogon tiers and dex links                                                                                            |
-| `node src/app/data/fetch-evolutions.mjs`                       | `evolutions.json`: evolutions of every species (Save Editor)                                                                         |
-| `node src/app/data/fetch-shiny-sprites.mjs`                    | `public/images/pokemon/shiny/`: shiny front sprites                                                                                  |
-| `node src/app/data/fetch-learnsets.mjs`                        | `learnsets.json`: level-up moves, TMs and move tutors (with where and when they are reached) of every species (Save Editor)          |
-| `node src/app/data/fetch-move-descriptions.mjs`                | Move descriptions from Smogon in `moves.json` (run after `build-pokemon-db.mjs`)                                                     |
-| `node src/app/data/build-unbound-data.mjs`                     | `unbound/game-data.json`: Pokémon Unbound species, moves, abilities, items, learnsets and evolutions (loaded only for Unbound saves) |
-| `node src/app/data/build-elite-redux-data.mjs`                 | `elite-redux/game-data.json` and the sprites only Elite Redux has (loaded only for Elite Redux saves)                                |
-| `node src/app/data/build-renegade-platinum-data.mjs <rom.nds>` | `renegade-platinum/game-data.json`, read from your own ROM of the hack, not randomized (loaded only for Renegade Platinum saves)     |
-| `node src/app/data/fetch-move-targets.mjs`                     | Spread moves (everyone / both foes) and priorities in `moves.json` (run after `build-pokemon-db.mjs`)                                |
+| Script                                                         | Output                                                                                                                                             |
+| -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `node src/app/data/build-pokemon-db.mjs <rawDir>`              | Species, moves, abilities, items, natures and types from the Radical Red dex export                                                                |
+| `node src/app/data/fetch-growth-rates.mjs`                     | `growth-rates.json`: experience curves (used to compute PC levels)                                                                                 |
+| `node src/app/data/fetch-smogon-data.mjs`                      | `smogon.json`: Smogon tiers and dex links                                                                                                          |
+| `node src/app/data/fetch-evolutions.mjs`                       | `evolutions.json`: evolutions of every species (Save Editor)                                                                                       |
+| `node src/app/data/fetch-shiny-sprites.mjs`                    | `public/images/pokemon/shiny/`: shiny front sprites                                                                                                |
+| `node src/app/data/fetch-learnsets.mjs`                        | `learnsets.json`: level-up moves, TMs and move tutors (with where and when they are reached) of every species (Save Editor)                        |
+| `node src/app/data/fetch-move-descriptions.mjs`                | Move descriptions from Smogon in `moves.json` (run after `build-pokemon-db.mjs`)                                                                   |
+| `node src/app/data/build-unbound-data.mjs`                     | `unbound/game-data.json`: Pokémon Unbound species, moves, abilities, items, learnsets and evolutions (loaded only for Unbound saves)               |
+| `node src/app/data/build-elite-redux-data.mjs`                 | `elite-redux/game-data.json` and the sprites only Elite Redux has (loaded only for Elite Redux saves)                                              |
+| `node src/app/data/build-renegade-platinum-data.mjs <rom.nds>` | `renegade-platinum/game-data.json`, read from your own ROM of the hack, not randomized (loaded only for Renegade Platinum saves)                   |
+| `node src/app/data/build-encounters.mjs <game> <rom>`          | `<game>/encounters.json`: the wild Pokémon of each place, read from your own ROM (`radical-red`, `unbound` or `renegade-platinum`, not randomized) |
+| `node src/app/data/fetch-move-targets.mjs`                     | Spread moves (everyone / both foes) and priorities in `moves.json` (run after `build-pokemon-db.mjs`)                                              |
 
 ## Versioning
 
@@ -93,7 +95,7 @@ Every push to `main` builds the app and publishes it on GitHub Pages (`.github/w
 - Radical Red data and sprites: [Radical Red Pokédex](https://github.com/JwowSquared/Radical-Red-Pokedex)
 - Random abilities and learnsets (in-game randomizer options, formulas and ROM tables): [sangvo1991's Radical Red Pokédex](https://github.com/sangvo1991/Radical-Red-Pokedex)
 - Pokémon Elite Redux data and sprites: [ForwardFeed/ER-nextdex](https://github.com/ForwardFeed/ER-nextdex) (GPL-3.0) and [er-config](https://github.com/mattfleu99/er-config) (forms, bag pockets); rare shiny palettes and item icons from [eliteredux-source](https://github.com/uepoch/eliteredux-source)
-- Pokémon Unbound data: [Skeli789/Dynamic-Pokemon-Expansion](https://github.com/Skeli789/Dynamic-Pokemon-Expansion/tree/Unbound) (Unbound branch, WTFPL) and [Skeli789/Complete-Fire-Red-Upgrade](https://github.com/Skeli789/Complete-Fire-Red-Upgrade) (move stats, move and ability names)
+- Pokémon Unbound data: [Skeli789/Dynamic-Pokemon-Expansion](https://github.com/Skeli789/Dynamic-Pokemon-Expansion/tree/Unbound) (Unbound branch, WTFPL) and [Skeli789/Complete-Fire-Red-Upgrade](https://github.com/Skeli789/Complete-Fire-Red-Upgrade) (move stats, move and ability names); place names from [ydarissep/Unbound-Pokedex](https://github.com/ydarissep/Unbound-Pokedex)
 - Pokémon Renegade Platinum by Drayano: species, moves, learnsets and evolutions read from the hack
 - Smogon tiers and some sprites: [Pokémon Showdown](https://play.pokemonshowdown.com/)
 - Smogon analyses (dex links to the highest tier): [data.pkmn.cc](https://data.pkmn.cc/)

@@ -4,6 +4,43 @@ All notable changes to King's Shield. Versions follow [Semantic Versioning](http
 **major** for breaking changes (old saves or runs no longer read), **minor** for new features,
 **patch** for fixes.
 
+## [1.11.0] - 2026-08-23
+
+### Added
+
+- The Builds page: the builds of the players and the recommended ones, for the game of your save.
+  Filter them by Pokémon, type, ability, move, level cap, or by a combo of abilities, and load one on
+  a Pokémon of your save or add a new one with it.
+- Share your own builds, made out of a Pokémon of your save. There is one per level cap, so the one
+  for the next cap does not replace the last.
+- Vote for the builds of the others. The best rated come first.
+- Click on a nickname to see all the builds of a player, and put them first in the Save Editor.
+- Optional accounts, with a password or with Google: they keep your nickname and your builds.
+- Save Editor: load a build on any Pokémon, those for your level cap first.
+- Save Editor: each download can save the builds of your team (on at first) and post them for
+  everyone (off at first), from the Auto builds menu.
+- Dex: the builds of the Megas, and of the forms an item gives, are with those of the Pokémon.
+- Dex: a new menu to sort the list, which goes back to its top.
+- Dex, Elite Redux: in runs with random types, abilities, innates or moves, the sheet shows those
+  the run gave to one of your Pokémon, on it and on what it evolves into.
+- Dex: the wild Pokémon of each place for Radical Red, Unbound (by day and by night) and Renegade
+  Platinum, with their levels and chances, in the order of the story.
+
+### Changed
+
+- Save Editor: a new header for the Pokémon, with a larger sprite and the symbols of its types.
+- Save Editor: the toolbar stays on one line on a computer, and the button to add a Pokémon is next
+  to the search.
+- The symbols of the types show behind the forms too in the Dex.
+- "Restricted" is now called "Legal".
+- The abilities are sunk into the cards of Team Building.
+- Dex: in runs with random Pokémon, a note says the locations shown are the usual ones.
+
+### Fixed
+
+- Save Editor: Details and Moves have the same size, nothing moves from one to the other.
+- The links and images of the header can no longer be dragged around.
+
 ## [1.10.0] - 2026-07-22
 
 ### Added
