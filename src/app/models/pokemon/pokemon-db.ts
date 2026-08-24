@@ -206,6 +206,23 @@ async function loadGameData(game: GameId, edition: EliteReduxEdition | null): Pr
   }
 }
 
+/** A map of the loaded game: its readers update when another game is loaded */
+class GameMap<K, V> extends Map<K, V> {
+  constructor(private readonly loaded: () => unknown) {
+    super();
+  }
+
+  override get(key: K): V | undefined {
+    this.loaded();
+    return super.get(key);
+  }
+
+  override has(key: K): boolean {
+    this.loaded();
+    return super.has(key);
+  }
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -213,16 +230,16 @@ export class PokemonDb implements PokemonLookup {
   readonly types: ReadonlyMap<string, PokemonType>;
   readonly natures: readonly Nature[];
   // Filled again in place when the game changes, so every holder keeps the same maps
-  readonly species = new Map<number, SpeciesEntry>();
-  readonly moves = new Map<number, Move>();
-  readonly abilities = new Map<number, Ability>();
-  readonly items = new Map<number, Item>();
+  readonly species = new GameMap<number, SpeciesEntry>(() => this.game());
+  readonly moves = new GameMap<number, Move>(() => this.game());
+  readonly abilities = new GameMap<number, Ability>(() => this.game());
+  readonly items = new GameMap<number, Item>(() => this.game());
   /** Elite Redux: species ID -> every form of it, itself included */
-  readonly forms = new Map<number, readonly number[]>();
+  readonly forms = new GameMap<number, readonly number[]>(() => this.game());
   /** Elite Redux: what a species becomes in battle (Mega, Primal), by item ID */
-  readonly megas = new Map<number, ReadonlyMap<number, number>>();
+  readonly megas = new GameMap<number, ReadonlyMap<number, number>>(() => this.game());
   /** Elite Redux: species ID -> the shinies it has on top of the usual one */
-  readonly shinyTiers = new Map<number, readonly ShinyTierName[]>();
+  readonly shinyTiers = new GameMap<number, readonly ShinyTierName[]>(() => this.game());
 
   /** Game whose data is loaded; tells its readers even when only the version changes */
   readonly game = signal<GameId>('radical-red', { equal: () => false });
