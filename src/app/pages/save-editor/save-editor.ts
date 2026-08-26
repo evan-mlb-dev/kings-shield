@@ -81,6 +81,8 @@ import type { RunOptions } from '../../shared/elite-redux-options';
 import { BuildOptions } from '../../components/build-options/build-options';
 import { RunOptionsBar } from '../../components/run-options/run-options';
 import { FitOneLine } from '../../shared/fit-one-line';
+import { GameWarning } from '../../components/game-warning/game-warning';
+import { ShownGame } from '../../states/shown-game';
 import { UnrestrictedState } from '../../states/unrestricted';
 import { PcFiltersState } from '../../states/pc-filters';
 import { SidePanelState } from '../../states/side-panel';
@@ -160,6 +162,7 @@ function withoutStats(mon: ParsedPokemon, ignored: { ivs: boolean; evs: boolean 
     MonCoverage,
     RouterLink,
     SpeciesAdder,
+    GameWarning,
   ],
   templateUrl: './save-editor.html',
   styleUrl: './save-editor.scss',
@@ -168,6 +171,7 @@ export class SaveEditorPage {
   private readonly db = inject(PokemonDb);
   protected readonly typeColor = typeColor;
   protected readonly session = inject(SaveEditorSession);
+  protected readonly shown = inject(ShownGame);
   private readonly pcFilters = inject(PcFiltersState);
   private readonly ballMatcher = inject(BallMatcher);
 

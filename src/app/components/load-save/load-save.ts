@@ -1,10 +1,11 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { Analytics } from '../../services/analytics';
 import { gameVersion } from '../../services/game-version';
 import { SaveFileParser } from '../../services/save-file-parser';
 import { EliteReduxEditionState } from '../../states/elite-redux-edition';
 import { GameStateService } from '../../states/game-state';
 import { SaveBytesState } from '../../states/save-bytes';
+import { GAME_CHOICES, ShownGame } from '../../states/shown-game';
 
 @Component({
   selector: 'app-load-save',
@@ -21,11 +22,42 @@ export class LoadSave {
   private analytics = inject(Analytics);
   private editions = inject(EliteReduxEditionState);
 
-  /** Game of the loaded save, with its version when the save has it */
+  protected readonly shown = inject(ShownGame);
+  protected readonly choices = GAME_CHOICES;
+  protected readonly open = signal(false);
+  private readonly trigger = viewChild.required<ElementRef<HTMLButtonElement>>('trigger');
+
+  /** Game of the loaded save, with its version when the save has it, while the site shows it */
   protected readonly game = computed(() => {
     const data = this.gameState.pkmnData();
-    return data && gameVersion(data);
+    return data && !this.shown.saveGame() ? gameVersion(data) : null;
   });
+  protected readonly saveKey = computed(() =>
+    this.gameState.pkmnData() ? (this.shown.saveGame()?.key ?? this.shown.key()) : null,
+  );
+
+  protected show(): void {
+    this.open.set(true);
+    // Once the menu is there: on the game shown
+    setTimeout(() =>
+      document.querySelector<HTMLButtonElement>('.game-picker [aria-checked="true"]')?.focus(),
+    );
+  }
+
+  protected close(): void {
+    this.open.set(false);
+    this.trigger().nativeElement.focus();
+  }
+
+  protected choose(key: string): void {
+    this.close();
+    this.shown.show(key).catch((error: unknown) => console.error('Game not loaded:', error));
+  }
+
+  protected onFocusOut(event: FocusEvent): void {
+    const picker = event.currentTarget as HTMLElement;
+    if (!picker.contains(event.relatedTarget as Node)) this.open.set(false);
+  }
 
   onFileSelected(event: any): void {
     const file: File = event.target.files[0];

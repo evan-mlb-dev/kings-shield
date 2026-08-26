@@ -12,15 +12,53 @@
     <span class="save-file-name" [title]="gameState.saveName() ?? ''">{{
       gameState.saveName() ?? 'No save file'
     }}</span>
-    @if (game(); as game) {
-      <span class="game" [class.outdated]="game.outdated" [title]="game.description">
-        <span class="full">{{ game.game }}</span>
-        <span class="initials" aria-hidden="true">{{ game.initials }}</span>
-        @if (game.version) {
-          <b>{{ game.version }}</b>
+    <div class="game-picker" (focusout)="onFocusOut($event)" (keydown.escape)="close()">
+      <button
+        #trigger
+        type="button"
+        class="game"
+        aria-haspopup="menu"
+        [attr.aria-expanded]="open()"
+        [class.outdated]="game()?.outdated"
+        [class.other]="shown.saveGame()"
+        [title]="
+          shown.saveGame()
+            ? 'The site shows ' + shown.label() + ', not the game of your save. Click to change'
+            : (game()?.description ?? shown.label()) + '. Click to see another game'
+        "
+        (click)="open() ? close() : show()"
+      >
+        @if (game(); as game) {
+          <span class="full">{{ game.game }}</span>
+          <span class="initials" aria-hidden="true">{{ game.initials }}</span>
+          @if (game.version) {
+            <b>{{ game.version }}</b>
+          }
+        } @else {
+          {{ shown.label() }}
         }
-      </span>
-    }
+        <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+      </button>
+      @if (open()) {
+        <div class="popup" role="menu" aria-label="Game shown">
+          <span class="heading" role="presentation">Show the data of</span>
+          @for (choice of choices; track choice.key) {
+            <button
+              type="button"
+              role="menuitemradio"
+              class="option"
+              [attr.aria-checked]="choice.key === shown.key()"
+              (click)="choose(choice.key)"
+            >
+              {{ choice.label }}
+              @if (choice.key === saveKey()) {
+                <small>your save</small>
+              }
+            </button>
+          }
+        </div>
+      }
+    </div>
   </div>
 
   <button

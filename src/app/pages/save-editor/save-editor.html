@@ -1,11 +1,21 @@
 <section class="save-editor-page">
   <header class="page-head">
     <h1>Save Editor</h1>
-    <p class="subtitle">
-      Change the level, nature, shininess and moves of your Pokémon, then download the edited save.
-      Always keep a copy of your original save.
-    </p>
+    @if (shown.saveGame(); as saveGame) {
+      <!-- In place of the subtitle: nothing moves -->
+      <p class="subtitle other-game" role="alert">
+        The site shows {{ shown.label() }}, not {{ saveGame.label }}, the game of your save: the
+        download is off.
+        <button type="button" (click)="shown.backToSave()">Back to {{ saveGame.label }}</button>
+      </p>
+    } @else {
+      <p class="subtitle">
+        Change the level, nature, shininess and moves of your Pokémon, then download the edited
+        save. Always keep a copy of your original save.
+      </p>
+    }
   </header>
+  <app-game-warning />
 
   @if (session.unavailable(); as reason) {
     <p class="panel notice">{{ reason }}</p>
@@ -120,7 +130,7 @@
         type="button"
         class="primary-button download"
         title="Download the edited save"
-        [disabled]="!session.canDownload()"
+        [disabled]="!session.canDownload() || shown.saveGame()"
         (click)="download()"
       >
         Download
