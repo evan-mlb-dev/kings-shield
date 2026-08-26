@@ -1,4 +1,4 @@
-import { Component, inject, input, type OnInit, output, signal } from '@angular/core';
+import { Component, computed, inject, input, type OnInit, output, signal } from '@angular/core';
 import { LIMITS, textProblem } from '../../shared/shared-builds';
 import { AccountState } from '../../states/account';
 import { BuildPoster } from '../../states/build-poster';
@@ -13,10 +13,6 @@ const PASSWORD_MIN = 8;
     <div class="fields">
       @if (state.account(); as account) {
         <h2 class="accent-title">{{ account.name }}</h2>
-        <p class="hint">
-          This nickname is yours: nobody else can post with it. The builds you post are signed with
-          it, and your own builds are kept in your account, to find them in any browser.
-        </p>
         @if (account.google) {
           <p class="hint">Google is linked: you can sign in with it, even without your password.</p>
         } @else {
@@ -52,25 +48,29 @@ const PASSWORD_MIN = 8;
               (input)="name.set($any($event.target).value)"
             />
           </label>
-          <label>
-            Password
-            <input
-              class="text-input"
-              name="password"
-              type="password"
-              [autocomplete]="creating() ? 'new-password' : 'current-password'"
-              [value]="password()"
-              (input)="password.set($any($event.target).value)"
-            />
-          </label>
+          @if (!withGoogle()) {
+            <label>
+              Password
+              <input
+                class="text-input"
+                name="password"
+                type="password"
+                [autocomplete]="creating() ? 'new-password' : 'current-password'"
+                [value]="password()"
+                (input)="password.set($any($event.target).value)"
+              />
+            </label>
+          }
         </form>
         <p class="hint">
           {{
-            creating()
-              ? 'At least ' +
-                passwordMin +
-                ' characters. Your nickname is public on the builds you post: do not use your real name.'
-              : 'Password lost? Sign in with Google, if you linked it.'
+            withGoogle()
+              ? 'No password: you sign in with Google. Your nickname is public on the builds you post: do not use your real name.'
+              : creating()
+                ? 'At least ' +
+                  passwordMin +
+                  ' characters. Your nickname is public on the builds you post: do not use your real name.'
+                : 'Password lost? Sign in with Google, if you linked it.'
           }}
         </p>
       }
@@ -112,7 +112,6 @@ const PASSWORD_MIN = 8;
       <div class="answers">
         @if (state.account()) {
           <button type="button" (click)="leave()">Sign out</button>
-          <button type="button" class="post" (click)="closed.emit()">Done</button>
         } @else {
           <button type="button" (click)="closed.emit()">Cancel</button>
           <button type="submit" form="account-form" class="post" [disabled]="busy()">
@@ -146,6 +145,8 @@ export class AccountPanel implements OnInit {
   protected readonly busy = signal(false);
   protected readonly status = signal('');
   protected readonly problem = signal('');
+  /** The account made is for the Google account just signed in */
+  protected readonly withGoogle = computed(() => this.creating() && !!this.state.googleWaiting());
 
   ngOnInit(): void {
     if (this.failed()) this.problem.set('Google did not sign you in. Try again.');
@@ -153,7 +154,7 @@ export class AccountPanel implements OnInit {
     if (!verifier) return;
     void this.run(async () => {
       if (await this.state.fromGoogle(verifier)) return 'Signed in with Google.';
-      return 'No account is linked to this Google account yet: create yours, or sign in, to link it.';
+      return 'No account is linked to this Google account yet: pick your nickname, or sign in to link it.';
     });
   }
 
@@ -162,6 +163,13 @@ export class AccountPanel implements OnInit {
     const password = this.password();
     const wrongName = textProblem('author', name);
     if (wrongName) return this.problem.set(`Nickname: ${wrongName}`);
+    if (this.withGoogle()) {
+      return void this.run(async () => {
+        await this.state.googleSignUp(name);
+        const made = this.state.account()?.name === name;
+        return made ? 'Your account is ready.' : 'This Google account already had one: signed in.';
+      });
+    }
     if (password.length < PASSWORD_MIN) {
       return this.problem.set(`Password: at least ${PASSWORD_MIN} characters.`);
     }

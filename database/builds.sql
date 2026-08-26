@@ -127,8 +127,9 @@ create table public.authors (
   created_at timestamptz not null default now(),
   -- What its browsers keep to post and to save
   key uuid not null unique default gen_random_uuid(),
-  -- Fingerprint of what the browser makes out of the password, which never comes here
-  password uuid not null,
+  -- Fingerprint of what the browser makes out of the password, which never comes here.
+  -- Null: made with Google, it signs in only with it
+  password uuid,
   -- User of Neon Auth
   google text unique,
   -- The builds the player keeps, public or not
@@ -165,13 +166,23 @@ language sql stable set search_path = '' as $$
 $$;
 revoke execute on function public.account_of(public.authors) from public;
 
--- Claims a name. The builds this browser posted before follow; a name others posted with is taken
+-- Claims a name. The builds this browser posted before follow; a name others posted with is taken.
+-- Without a password: for the Google account signed in, which only signs in with it. If it already
+-- has an account, signs in to it
 create function public.sign_up(new_name text, new_password uuid, old_key uuid) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare
   old_owner uuid := public.owner_of(old_key);
+  user_id text := case when new_password is null then nullif(auth.user_id(), '') end;
   made public.authors;
 begin
+  if new_password is null and user_id is null then
+    raise exception 'no_google';
+  end if;
+  select * into made from public.authors where google = user_id;
+  if made.name is not null then
+    return public.account_of(made);
+  end if;
   -- shortcut: one limit for everyone together, a captcha if someone fills it on purpose
   if (select count(*) from public.authors where created_at > now() - interval '1 hour') >= 60 then
     raise exception 'too_many_accounts';
@@ -179,8 +190,8 @@ begin
   if public.is_taken(new_name, old_owner) then
     raise exception 'name_taken';
   end if;
-  insert into public.authors (name_key, name, password)
-    values (public.name_key(new_name), new_name, public.owner_of(new_password))
+  insert into public.authors (name_key, name, password, google)
+    values (public.name_key(new_name), new_name, public.owner_of(new_password), user_id)
     on conflict (name_key) do nothing returning * into made;
   if made.name is null then
     raise exception 'name_taken';
@@ -195,7 +206,7 @@ begin
 end;
 $$;
 revoke execute on function public.sign_up(text, uuid, uuid) from public;
-grant execute on function public.sign_up(text, uuid, uuid) to anonymous;
+grant execute on function public.sign_up(text, uuid, uuid) to anonymous, authenticated;
 
 -- Null: wrong name or password
 create function public.sign_in(known_name text, known_password uuid) returns jsonb

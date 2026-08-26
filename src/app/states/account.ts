@@ -83,6 +83,14 @@ export class AccountState {
     await this.linkWaiting();
   }
 
+  /** For the Google account signed in: no password, it signs in with Google */
+  async googleSignUp(name: string): Promise<void> {
+    const token = this.googleWaiting();
+    if (!token) throw new Error('Sign in with Google again.');
+    this.open(await this.api.signUp(name, null, token));
+    this.googleWaiting.set(null);
+  }
+
   async signIn(name: string, password: string): Promise<void> {
     const account = await this.api.signIn(name, await secretOf(name, password));
     if (!account) throw new Error('Wrong nickname or password.');

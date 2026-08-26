@@ -104,10 +104,10 @@ export class BuildsApi {
   }
 
   // ---------- Accounts ----------
-  /** The builds this browser posted follow */
-  signUp(name: string, secret: string): Promise<Account> {
+  /** The builds this browser posted follow. Without a secret: for the Google user of the token */
+  signUp(name: string, secret: string | null, token?: string): Promise<Account> {
     const body = { new_name: name, new_password: secret, old_key: browserKey() };
-    return this.call('sign_up', body);
+    return this.call('sign_up', body, token);
   }
 
   /** Null: wrong name or password */

@@ -663,6 +663,46 @@ describe('Builds', () => {
       expect(linked).toBe(true);
       expect(state.account()).toMatchObject({ name: 'Red', google: true });
     });
+
+    it('makes an account for Google, with a nickname and no password', async () => {
+      await setUp();
+      let sent: Record<string, unknown> = {};
+      const usual = answer;
+      answer = (url, init) => {
+        if (url.includes('/get-session?')) return json({ user: {} });
+        if (url.endsWith('/auth/token')) return json({ token: 'google' });
+        if (url.endsWith('/sign-out')) return json({});
+        if (url.endsWith('/google_account')) return json(null);
+        if (!url.endsWith('/sign_up')) return usual(url, init);
+        expect((init!.headers as Record<string, string>)['Authorization']).toBe('Bearer google');
+        sent = JSON.parse(init!.body as string);
+        return json(account(true));
+      };
+      const state = TestBed.inject(AccountState);
+      expect(await state.fromGoogle('abc')).toBe(false);
+      await state.googleSignUp('Red');
+      expect(sent).toMatchObject({ new_name: 'Red', new_password: null });
+      expect(state.googleWaiting()).toBeNull();
+      expect(state.account()).toMatchObject({ name: 'Red', google: true });
+    });
+
+    it('signs in when the Google account already has one', async () => {
+      await setUp();
+      const usual = answer;
+      answer = (url, init) => {
+        if (url.includes('/get-session?')) return json({ user: {} });
+        if (url.endsWith('/auth/token')) return json({ token: 'google' });
+        if (url.endsWith('/sign-out')) return json({});
+        if (url.endsWith('/google_account')) return json(null);
+        // The database gives back the account already linked, whatever the nickname asked
+        if (url.endsWith('/sign_up')) return json(account(true));
+        return usual(url, init);
+      };
+      const state = TestBed.inject(AccountState);
+      await state.fromGoogle('abc');
+      await state.googleSignUp('Blue');
+      expect(state.account()).toMatchObject({ name: 'Red', google: true });
+    });
   });
 
   it('votes for the builds of the others, the best rated first', async () => {
