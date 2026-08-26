@@ -4,6 +4,18 @@ All notable changes to King's Shield. Versions follow [Semantic Versioning](http
 **major** for breaking changes (old saves or runs no longer read), **minor** for new features,
 **patch** for fixes.
 
+## [1.11.1] - 2026-08-26
+
+### Added
+
+- Click the game next to your save to see the Dex and the data of another game, or of the other
+  version of Elite Redux. The Save Editor then asks to go back to the game of your save, and does
+  not download the save meanwhile.
+
+### Fixed
+
+- After another game is loaded, every page shows its data, not some of the one before.
+
 ## [1.11.0] - 2026-08-23
 
 ### Added
