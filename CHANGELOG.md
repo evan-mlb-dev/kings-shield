@@ -4,6 +4,16 @@ All notable changes to King's Shield. Versions follow [Semantic Versioning](http
 **major** for breaking changes (old saves or runs no longer read), **minor** for new features,
 **patch** for fixes.
 
+## [1.12.0] - 2026-08-29
+
+### Added
+
+- Pokémon Run & Bun: load its saves to build a team from your party and PC, and edit your Pokémon
+  in the Save Editor. Its Dex, the wild Pokémon of each place, your bag (TMs, items to hold) and
+  the level cap of your run, raised by each boss you beat, come from the game itself.
+- Create an account with Google, with only a nickname to pick. A Google account that already has
+  one signs in to it.
+
 ## [1.11.1] - 2026-08-26
 
 ### Added
