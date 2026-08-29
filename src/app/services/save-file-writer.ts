@@ -1,4 +1,5 @@
 import { DATA_SIZE, eliteReduxSections } from './elite-redux-parser';
+import { isRunAndBun } from './run-and-bun-parser';
 import { platinumBlocks, SAVE_SIZE, updatePlatinumChecksums } from './platinum-format';
 import { GAME_SIGNATURES } from './save-file-parser';
 const SECTION_SIZE = 0x1000;
@@ -49,6 +50,8 @@ export class SaveFileWriter {
     readonly isEliteRedux: boolean,
     /** Two blocks (general, storage) instead of sections */
     readonly isPlatinum = false,
+    /** Emerald layout, encrypted Pokémon */
+    readonly isRunAndBun = false,
   ) {
     this.bytes = bytes;
     this.view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -73,13 +76,15 @@ export class SaveFileWriter {
     if (!sections) {
       return { ok: false, reason: 'No complete save block found in this file.' };
     }
+    // The game clears each section before writing it: the zeros after its data change nothing
+    const runAndBun = !eliteRedux && isRunAndBun(bytes, sections);
 
     const sizes = new Map<number, number>();
     for (const [id, offset] of sections) {
       const stored = view.getUint16(offset + CHECKSUM_OFFSET, true);
-      const size = (eliteRedux ? [DATA_SIZE] : (CHECKSUM_SIZES[id] ?? [])).find(
-        (s) => sectionChecksum(view, offset, s) === stored,
-      );
+      const size = (
+        eliteRedux ? [DATA_SIZE] : runAndBun ? [0xff0] : (CHECKSUM_SIZES[id] ?? [])
+      ).find((s) => sectionChecksum(view, offset, s) === stored);
       if (size === undefined) {
         return {
           ok: false,
@@ -88,7 +93,10 @@ export class SaveFileWriter {
       }
       sizes.set(id, size);
     }
-    return { ok: true, editor: new SaveFileWriter(bytes, sections, sizes, !!eliteRedux) };
+    return {
+      ok: true,
+      editor: new SaveFileWriter(bytes, sections, sizes, !!eliteRedux, false, runAndBun),
+    };
   }
 
   /** Offset in the file of a section of the active block */

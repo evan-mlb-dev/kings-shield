@@ -151,6 +151,8 @@ export const ABILITY_ITEMS: Readonly<
   'elite-redux': { pill: 'Ability Capsule', patch: null },
   // Generation 4: no item changes an ability
   'renegade-platinum': { pill: null, patch: null },
+  // Item names of the game, cut to 14 letters
+  'run-and-bun': { pill: 'AbilityCapsle', patch: 'AbilityPatch' },
 };
 
 const place = (p: ParsedPokemon) => [p.location, p.box, p.slot].join();
@@ -246,7 +248,7 @@ export class SaveEditorSession {
   readonly holdableItems = computed<{ items: number[]; berries: number[] } | null>(() => {
     const save = this.save();
     if (!save?.bagItems) return null;
-    if (save.game === 'elite-redux') {
+    if (save.game === 'elite-redux' || save.game === 'run-and-bun') {
       const inPocket = (pocket: string) =>
         save.bagItems!.filter((id) => this.db.items.get(id)?.pocket === pocket);
       return { items: inPocket('hold'), berries: inPocket('berry') };

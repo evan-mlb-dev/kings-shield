@@ -22,6 +22,7 @@ export const GAME_CHOICES: readonly GameChoice[] = [
     label: `Elite Redux ${EDITION_NAMES[edition]}`,
   })),
   { key: 'renegade-platinum', game: 'renegade-platinum', label: GAME_NAMES['renegade-platinum'] },
+  { key: 'run-and-bun', game: 'run-and-bun', label: GAME_NAMES['run-and-bun'] },
 ];
 
 const keyOf = (game: GameId, edition: EliteReduxEdition | null | undefined) =>

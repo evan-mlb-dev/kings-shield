@@ -48,6 +48,7 @@ const GAME_NAMES: Readonly<Record<GameId, string>> = {
   unbound: 'Unbound',
   'elite-redux': 'Elite Redux',
   'renegade-platinum': 'Renegade Platinum',
+  'run-and-bun': 'Run & Bun',
 };
 const MAX_TYPES = 2;
 

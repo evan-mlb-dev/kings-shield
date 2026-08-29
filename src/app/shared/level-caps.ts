@@ -1,6 +1,7 @@
 import type { GameId, ParsedSave } from '../services/save-file-parser';
 import type { PokemonLookup } from '../services/pokemon.models';
 import { progressCaps } from './learnset';
+import { RUN_AND_BUN_CAPS } from '../services/run-and-bun-parser';
 
 /** Elite Redux: by option of the run (Easy, More, Elite), then by highest badge; the League is the 9th */
 export const ELITE_REDUX_CAPS = [
@@ -17,6 +18,7 @@ export const ELITE_REDUX_CAP_OPTIONS = ['Easy', 'More', 'Elite'];
 const OTHER_CAPS: Partial<Record<GameId, number[]>> = {
   unbound: [20, 26, 32, 36, 40, 45, 52, 57, 61, 75, 100],
   'renegade-platinum': [16, 26, 33, 39, 44, 53, 56, 62, 75, 100],
+  'run-and-bun': RUN_AND_BUN_CAPS,
 };
 
 /** Level caps of the game one after the other, those of the run when the save tells */

@@ -2,6 +2,7 @@ import type { RunOptions } from '../shared/elite-redux-options';
 import { Injectable } from '@angular/core';
 import type { ParsedPokemon, Stats } from '../models/pokemon/pokemon';
 import { eliteReduxData, eliteReduxSections, parseEliteRedux } from './elite-redux-parser';
+import { isRunAndBun, parseRunAndBun } from './run-and-bun-parser';
 import { platinumBlocks, SAVE_SIZE as PLATINUM_SAVE_SIZE } from './platinum-format';
 import { parsePlatinum } from './platinum-parser';
 import { TEXT_SYMBOLS } from './gen3-text';
@@ -11,13 +12,15 @@ import type { AbilityRandomizer } from '../shared/ability-randomizer';
 export type { ParsedPokemon, Stats };
 
 /** Supported games, told apart by the save signature (and layout, for Elite Redux) */
-export type GameId = 'radical-red' | 'unbound' | 'elite-redux' | 'renegade-platinum';
+export type GameId =
+  'radical-red' | 'unbound' | 'elite-redux' | 'renegade-platinum' | 'run-and-bun';
 
 export const GAME_NAMES: Readonly<Record<GameId, string>> = {
   'radical-red': 'Radical Red',
   unbound: 'Pokémon Unbound',
   'elite-redux': 'Elite Redux',
   'renegade-platinum': 'Renegade Platinum',
+  'run-and-bun': 'Run & Bun',
 };
 
 /** Section signature written by each game (Unbound's CFRU build uses its own) */
@@ -179,6 +182,11 @@ export class SaveFileParser {
     if (!sections) {
       console.error('No valid save block found.');
       return null;
+    }
+
+    // Same signature as Radical Red, but the Emerald layout
+    if (isRunAndBun(bytes, sections)) {
+      return parseRunAndBun(bytes, sections, (text) => this.decodeText(text));
     }
 
     const trainerOff = sections.get(0)!;

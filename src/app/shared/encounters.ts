@@ -340,6 +340,7 @@ export const STORY_ORDERS: Partial<Record<GameId, readonly string[]>> = {
   'radical-red': KANTO_ORDER,
   'elite-redux': STORY_ORDER,
   'renegade-platinum': SINNOH_ORDER,
+  'run-and-bun': STORY_ORDER,
 };
 
 function storyRank(map: string, order: readonly string[]): number {

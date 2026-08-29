@@ -201,6 +201,16 @@ async function loadGameData(game: GameId, edition: EliteReduxEdition | null): Pr
         encounters: encounters.default as unknown as Place[],
       };
     }
+    case 'run-and-bun': {
+      const [data, encounters] = await Promise.all([
+        import('../../data/run-and-bun/game-data.json'),
+        import('../../data/run-and-bun/encounters.json'),
+      ]);
+      return {
+        ...(data.default as unknown as GameData),
+        encounters: encounters.default as unknown as Place[],
+      };
+    }
     default:
       return RADICAL_RED;
   }

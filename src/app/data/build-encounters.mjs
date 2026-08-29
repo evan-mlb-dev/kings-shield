@@ -1,4 +1,4 @@
-// Usage:  node src/app/data/build-encounters.mjs <radical-red|unbound|renegade-platinum> <rom>
+// Usage:  node src/app/data/build-encounters.mjs <radical-red|unbound|renegade-platinum|run-and-bun> <rom>
 //
 // The wild Pokémon of each map, read from your own ROM of the game (not provided), in the shape of
 // the Elite Redux ones (shared/encounters.ts). Only the encounter tables and the place names are
@@ -8,9 +8,8 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
 const [game, romPath] = process.argv.slice(2);
-if (!['radical-red', 'unbound', 'renegade-platinum'].includes(game) || !romPath) {
-  throw new Error('Give the game (radical-red, unbound or renegade-platinum) and its ROM.');
-}
+const GAMES = ['radical-red', 'unbound', 'renegade-platinum', 'run-and-bun'];
+if (!GAMES.includes(game) || !romPath) throw new Error(`Give the game (${GAMES}) and its ROM.`);
 const out = new URL(`./${game}/encounters.json`, import.meta.url);
 const rom = await readFile(romPath);
 const ROM = 0x08000000;
@@ -123,6 +122,21 @@ function kantoNames() {
   };
 }
 
+/** Run & Bun keeps the tables of Emerald: names by map section, 8 bytes each, from Littleroot */
+function hoennNames() {
+  const named = (at) =>
+    textAt(u32(at) - ROM) === 'Littleroot Town' && textAt(u32(at + 8) - ROM) === 'Oldale Town';
+  let names = 0;
+  while (names < rom.length - 16 && !named(names)) names += 4;
+  // gMapGroups, as Overworld_GetMapHeaderByGroupAndId of Run & Bun 1.07 reads it
+  const groups = u32(0xa2ab4) - ROM;
+  if (!named(names) || !isPointer(groups + ROM)) throw new Error('Map tables not found.');
+  return ({ group, map }) => {
+    const header = u32(u32(groups + 4 * group) - ROM + 4 * map) - ROM;
+    return textAt(u32(names + 8 * rom[header + 0x14]) - ROM) ?? `Map ${group}.${map}`;
+  };
+}
+
 async function unboundNames() {
   const url =
     'https://raw.githubusercontent.com/ydarissep/Unbound-Pokedex/main/src/locations/encounters.json';
@@ -141,7 +155,12 @@ async function gbaEncounters() {
   const lists = headerLists();
   const [main, night] = [...lists].sort((a, b) => b.length - a.length);
   if (!main) throw new Error('No encounter table found.');
-  const nameOf = game === 'unbound' ? await unboundNames() : kantoNames();
+  const nameOf =
+    game === 'unbound'
+      ? await unboundNames()
+      : game === 'run-and-bun'
+        ? hoennNames()
+        : kantoNames();
   const atNight = new Map(
     (game === 'unbound' ? (night ?? []) : []).map((h) => [`${h.group}.${h.map}`, h]),
   );
