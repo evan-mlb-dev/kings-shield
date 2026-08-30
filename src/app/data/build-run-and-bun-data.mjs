@@ -27,13 +27,15 @@ const AT = {
   learnsets: 0x3ec73c,
   evolutions: 0x3d459c,
   forms: 0x3ef2e4,
-  tms: 0x72b85c,
+  /** 100 TMs (51-100 unused), then 8 HMs */
+  tms: 0x72bd00,
+  mapGroups: 0xa2ab4,
   mapNames: 0x6a1964,
 };
 const SPECIES_COUNT = 1234;
 const ABILITY_COUNT = 268;
 const ITEM_COUNT = 762;
-const TMHM_COUNT = 58;
+const TMHM_COUNT = 108;
 
 // ---------- Text ----------
 const CHARS = {
@@ -219,11 +221,13 @@ for (let id = 1; id < SPECIES_COUNT; id++) {
 }
 
 // ---------- Learnsets ----------
-const tmMoves = Array.from({ length: TMHM_COUNT }, (_, i) => u16(AT.tms + 2 * i));
 /** HMs come after the 120 TMs (shared/learnset.ts) */
-const machineNumber = (i) => (i < 50 ? i + 1 : 121 + i - 50);
-const tms = tmMoves.map((move, i) => [machineNumber(i), move]);
-const tmOf = new Map(tmMoves.map((move, i) => [move, machineNumber(i)]));
+const machineNumber = (i) => (i < 100 ? i + 1 : 121 + i - 100);
+const tms = Array.from({ length: TMHM_COUNT }, (_, i) => [
+  machineNumber(i),
+  u16(AT.tms + 2 * i),
+]).filter(([, move]) => move);
+const tmOf = new Map(tms.map(([number, move]) => [move, number]));
 const tutorMoves = [];
 const learnsets = { tms, tutors: [], caps: [], species: {} };
 for (const id of Object.keys(species).map(Number)) {
@@ -247,8 +251,117 @@ for (const id of Object.keys(species).map(Number)) {
     tutor: tutor.sort((a, b) => a - b),
   };
 }
-// No place nor stage known for the tutors: every one counts as reached
-learnsets.tutors = tutorMoves.map((move, i) => [i + 1, move, 0, '']);
+
+// Level caps (documentation of the game, "Changements de mécaniques"): the boss that raises each one
+const CAPS = [
+  [12, 'Aqua Grunt'],
+  [17, 'Aqua Grunts'],
+  [21, 'Brawly'],
+  [25, 'Roxanne'],
+  [32, 'Chelle'],
+  [35, 'Wattson'],
+  [38, 'Rival'],
+  [42, 'Norman'],
+  [48, 'Vito'],
+  [54, 'Maxie'],
+  [57, 'Flannery'],
+  [65, 'Shelly'],
+  [66, 'Rival'],
+  [69, 'Winona'],
+  [73, 'Rival'],
+  [76, 'Archie'],
+  [79, 'Maxie'],
+  [81, 'Matt'],
+  [85, 'Tate & Liza'],
+  [89, 'Archie'],
+  [91, 'Juan'],
+  [95, 'Vito'],
+  [99, 'Wallace'],
+  [100, 'Wallace'],
+];
+learnsets.caps = CAPS.map(([cap, boss], stage) => [stage, boss, cap]);
+
+// Tutors: the people of the maps whose script puts a tutor move in VAR_0x8004 or VAR_0x8005, all
+// among the scripts Run & Bun adds (the variables serve many other scripts)
+const tutorPlaces = new Map();
+const TUTOR_SCRIPTS = [0x2fed00, 0x2ff400];
+const inRom = (p) => p >= 0x08000000 && p < 0x08000000 + rom.length;
+const groups = ptr(AT.mapGroups);
+const scripts = [];
+for (let g = 0; inRom(u32(groups + 4 * g)) && g < 64; g++) {
+  const maps = ptr(groups + 4 * g);
+  for (let m = 0; inRom(u32(maps + 4 * m)) && m < 256; m++) {
+    const header = ptr(maps + 4 * m);
+    if (!inRom(u32(header + 4))) break;
+    const events = ptr(header + 4);
+    const mapsec = rom[header + 0x14];
+    // Object events (24 bytes, script at 16), then background events (12 bytes, script at 8)
+    for (const [count, list, size, script] of [
+      [rom[events], events + 4, 24, 16],
+      [rom[events + 3], events + 16, 12, 8],
+    ]) {
+      if (!inRom(u32(list))) continue;
+      for (let k = 0; k < count; k++) {
+        const at = ptr(list) + k * size + script;
+        if (inRom(u32(at))) scripts.push([ptr(at), mapsec]);
+      }
+    }
+  }
+}
+// A script can serve several maps
+const placesOf = new Map();
+for (const [start, mapsec] of scripts) {
+  if (!placesOf.has(start)) placesOf.set(start, new Set());
+  placesOf.get(start).add(mapsec);
+}
+const starts = [...placesOf.keys()].sort((a, b) => a - b);
+const tutorSet = new Set(tutorMoves);
+for (let at = TUTOR_SCRIPTS[0]; at < TUTOR_SCRIPTS[1]; at++) {
+  // setvar VAR_0x8004 / VAR_0x8005, move
+  if (rom[at] !== 0x16 || rom[at + 2] !== 0x80 || (rom[at + 1] !== 4 && rom[at + 1] !== 5))
+    continue;
+  const move = u16(at + 3);
+  if (!tutorSet.has(move)) continue;
+  const start = starts.findLast((s) => s <= at);
+  if (start === undefined || at - start > 0x200) continue;
+  if (!tutorPlaces.has(move)) tutorPlaces.set(move, new Set());
+  for (const mapsec of placesOf.get(start)) {
+    tutorPlaces.get(move).add(text(ptr(AT.mapNames + 8 * mapsec), 30));
+  }
+}
+
+// The stage of a place: the cap its wild Pokémon reach (land, else the lowest other table)
+// "Mt. Pyre (2)" and its other floors are "Mt. Pyre": the first one reached counts
+const wild = new Map();
+for (const { map, tables } of await local('./run-and-bun/encounters.json')) {
+  const top = (slots) => Math.max(...slots.map(([, max]) => max));
+  const level = tables.land ? top(tables.land) : Math.min(...Object.values(tables).map(top));
+  const place = map.replace(/ \(\d+\)$/, '');
+  wild.set(place, Math.min(level, wild.get(place) ?? Infinity));
+}
+// Towns have no wild Pokémon: the cap of the moment they are reached
+const TOWN_STAGES = {
+  'Slateport City': 1,
+  'Fortree City': 13,
+  'Lilycove City': 14,
+  'Sootopolis City': 20,
+};
+const stageOf = (place) => {
+  if (place in TOWN_STAGES) return TOWN_STAGES[place];
+  const level = wild.get(place);
+  if (level === undefined) return null;
+  const stage = CAPS.findIndex(([cap]) => cap >= level);
+  return stage < 0 ? CAPS.length - 1 : stage;
+};
+learnsets.tutors = tutorMoves.map((move, i) => {
+  const found = [...(tutorPlaces.get(move) ?? [])]
+    .map((place) => [place, stageOf(place)])
+    .filter(([, stage]) => stage !== null)
+    .sort((a, b) => a[1] - b[1]);
+  // Not found in the scripts: counts as reached from the start
+  const [place, stage] = found[0] ?? ['', 0];
+  return [i + 1, move, stage, place];
+});
 
 // ---------- Evolutions and Megas ----------
 // pokeemerald-expansion's methods -> those of shared/evolutions.ts (0: special condition)

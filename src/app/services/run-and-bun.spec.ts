@@ -6,7 +6,7 @@ import { Pokemon } from './pokemon.models';
 import { SaveFileParser } from './save-file-parser';
 import { SaveFileWriter } from './save-file-writer';
 import { createSaveEditor } from './elite-redux-editor';
-import { learnableMoves } from '../shared/learnset';
+import { learnableMoves, progressStage } from '../shared/learnset';
 import { experienceForLevel } from '../shared/experience';
 
 const SAVE = resolve(process.cwd(), 'test-data/run&bun/run-and-bun.sav');
@@ -136,6 +136,20 @@ describe.skipIf(!existsSync(SAVE))('Pokémon Run & Bun save', () => {
     const flag = 0x500 + 266;
     data[section2 + 0x1614 - 0xf80 + (flag >> 3)] |= 1 << (flag & 7);
     expect(parse(data).levelCap).toBe(25);
+  });
+
+  it('has the TMs of the game and its tutors, reached along the run', () => {
+    const chimchar = idOf('Chimchar');
+    const learn = (cap: number) =>
+      learnableMoves(chimchar, 100, null, db, progressStage(cap, db)).find(
+        (m) => m.move.name === 'Fire Punch',
+      )!;
+    expect(learnableMoves(chimchar, 100, null, db).map((m) => m.move.name)).toContain(
+      'Flamethrower',
+    );
+    // Taught on Route 118, whose wild Pokémon go with the cap of Maxie
+    expect(learn(12)).toMatchObject({ tutorPlace: 'Route 118', note: 'Tutor after Vito' });
+    expect(learn(54).note).toBe('Tutor');
   });
 
   it('has the forms, Megas and wild Pokémon of the game', () => {
