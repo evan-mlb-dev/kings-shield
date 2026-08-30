@@ -4,6 +4,13 @@ All notable changes to King's Shield. Versions follow [Semantic Versioning](http
 **major** for breaking changes (old saves or runs no longer read), **minor** for new features,
 **patch** for fixes.
 
+## [1.12.1] - 2026-08-30
+
+### Fixed
+
+- Run & Bun: the TMs are those of the game, and each move tutor tells where it teaches and from
+  which boss of the run it can be reached.
+
 ## [1.12.0] - 2026-08-29
 
 ### Added
