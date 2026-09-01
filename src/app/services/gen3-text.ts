@@ -17,7 +17,20 @@ export const TEXT_SYMBOLS: Record<number, string> = {
   0xf0: ':',
 };
 
+/** Letters with accents. Not in TEXT_SYMBOLS: they would make random bytes look like a name */
+export const ACCENTS: Record<number, string> = {
+  ...letters(0x01, 'ÀÁÂÇÈÉÊËÌ'),
+  ...letters(0x0b, 'ÎÏÒÓÔŒÙÚÛÑßàá'),
+  ...letters(0x19, 'çèéêëì'),
+  ...letters(0x20, 'îïòóôœùúûñ'),
+};
+
+function letters(from: number, text: string): Record<number, string> {
+  return Object.fromEntries([...text].map((c, i) => [from + i, c]));
+}
+
 export const SYMBOL_BYTES: Record<string, number> = {
+  ...Object.fromEntries(Object.entries(ACCENTS).map(([b, c]) => [c, Number(b)])),
   ...Object.fromEntries(Object.entries(TEXT_SYMBOLS).map(([b, c]) => [c, Number(b)])),
   "'": 0xb4,
 };

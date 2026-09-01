@@ -5,7 +5,7 @@ import { eliteReduxData, eliteReduxSections, parseEliteRedux } from './elite-red
 import { isRunAndBun, parseRunAndBun } from './run-and-bun-parser';
 import { platinumBlocks, SAVE_SIZE as PLATINUM_SAVE_SIZE } from './platinum-format';
 import { parsePlatinum } from './platinum-parser';
-import { TEXT_SYMBOLS } from './gen3-text';
+import { ACCENTS, TEXT_SYMBOLS } from './gen3-text';
 import type { EliteReduxEdition } from '../shared/elite-redux-edition';
 import type { AbilityRandomizer } from '../shared/ability-randomizer';
 
@@ -553,6 +553,7 @@ export class SaveFileParser {
       if (b === 0xff) break;
       if (b === 0x00) out += ' ';
       else if (b in TEXT_SYMBOLS) out += TEXT_SYMBOLS[b];
+      else if (b in ACCENTS) out += ACCENTS[b];
       else if (b >= 0xa1 && b <= 0xaa)
         out += String.fromCharCode(0x30 + (b - 0xa1)); // 0-9
       else if (b >= 0xbb && b <= 0xd4)
