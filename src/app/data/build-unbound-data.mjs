@@ -30,12 +30,9 @@ const norm = (s) =>
     .replace(/[^A-Z0-9]/g, '');
 
 // Flags of the CFRU configuration Unbound is built with (src/config.h)
+// Not the power nerfs of Gen 6 and 7: Unbound 2.1.1.1 has Flamethrower at 95, Leech Life at 20…
 const DEFINED = new Set([
   'UNBOUND',
-  'GEN_6_POWER_NERFS',
-  'GEN_7_POWER_NERFS',
-  'BUFFED_LEECH_LIFE',
-  'DARK_VOID_ACC_NERF',
   'DYNAMAX_FEATURE',
   // Dynamic-Pokemon-Expansion, Unbound branch
   'EXPAND_LEARNSETS',
@@ -221,6 +218,9 @@ for (const [id, constant] of MOVES.byId) {
   if (target === 'MOVE_TARGET_FOES_AND_ALLY') move.spread = 'all';
   else if (target === 'MOVE_TARGET_BOTH') move.spread = 'foes';
   if (priority) move.priority = priority;
+  // Not as in the sources
+  if (move.name === 'Eeriespell') Object.assign(move, { accuracy: 100, pp: 5 });
+  if (move.name === 'Sucker Punch') move.power = 70;
   moves.push(move);
 }
 

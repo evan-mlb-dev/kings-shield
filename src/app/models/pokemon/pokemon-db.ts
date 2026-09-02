@@ -164,13 +164,15 @@ async function loadFinal() {
 async function loadGameData(game: GameId, edition: EliteReduxEdition | null): Promise<GameData> {
   switch (game) {
     case 'unbound': {
-      const [data, encounters] = await Promise.all([
+      const [data, encounters, locations] = await Promise.all([
         import('../../data/unbound/game-data.json'),
         import('../../data/unbound/encounters.json'),
+        import('../../data/unbound/locations.json'),
       ]);
       return {
         ...(data.default as unknown as GameData),
         encounters: encounters.default as unknown as Place[],
+        locations: locations.default,
         weights: weightsJson.unbound,
       };
     }
