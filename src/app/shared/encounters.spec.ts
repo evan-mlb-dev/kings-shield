@@ -41,7 +41,7 @@ describe('Encounters', () => {
     const names = (slots: readonly (readonly number[])[] = []) =>
       slots.map(([, , id]) => db.species.get(id)?.name);
     for (const [game, map, method, species] of [
-      ['radical-red', 'Route 1', 'land', 'Pidgey'],
+      ['radical-red', 'Route 1', 'night', 'Hoothoot'],
       ['unbound', 'Route 2', 'night', 'Hoothoot'],
       ['renegade-platinum', 'Route 201', 'night', 'Hoothoot'],
     ] as const) {

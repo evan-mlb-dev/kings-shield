@@ -22,6 +22,8 @@ export type EncounterSlot = readonly [number, number, number, number];
 
 export interface Place {
   map: string;
+  /** Location ID of the Pokémon met there; unset for Elite Redux (see inArea) */
+  area?: number;
   tables: Partial<Record<EncounterMethod, readonly EncounterSlot[]>>;
   /** [species ID, 1: a battle (static Pokémon), 0: given (gift, starter, prize)] */
   gifts?: readonly (readonly [number, number])[];
@@ -67,6 +69,23 @@ export function encountersOf(
     }
   }
   return found;
+}
+
+const words = (name: string) =>
+  name
+    .normalize('NFD')
+    .toLowerCase()
+    .replace(/[^a-z0-9 ]/g, '')
+    .split(' ');
+
+/**
+ * Whether Pokémon met in this place say they come from this location. Elite Redux only gives names:
+ * "Granite Cave B1F" is in "Granite Cave".
+ */
+export function inArea(place: Place, locationId: number, locationName: string): boolean {
+  if (place.area !== undefined) return place.area === locationId;
+  const name = words(place.map);
+  return words(locationName).every((word, i) => word === name[i]);
 }
 
 /** Species met in a place, every way included */
