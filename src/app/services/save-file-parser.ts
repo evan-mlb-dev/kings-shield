@@ -45,6 +45,8 @@ export interface ParsedSave {
   levelCap?: number;
   /** Elite Redux: every cap of that option; unset when the run has none */
   levelCaps?: number[];
+  /** Run & Bun: numbers of the trainers already beaten */
+  beatenTrainers?: number[];
   /** Elite Redux: number of the version that last wrote the save (see elite-redux-version) */
   saveVersion?: number;
   /** Elite Redux: version whose data goes with the save; unset when the save does not tell */

@@ -136,6 +136,7 @@ describe.skipIf(!existsSync(SAVE))('Pokémon Run & Bun save', () => {
     const flag = 0x500 + 266;
     data[section2 + 0x1614 - 0xf80 + (flag >> 3)] |= 1 << (flag & 7);
     expect(parse(data).levelCap).toBe(25);
+    expect(parse(data).beatenTrainers).toEqual([266]);
   });
 
   it('has the TMs of the game and its tutors, reached along the run', () => {

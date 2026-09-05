@@ -1,8 +1,11 @@
 /**
  * run-and-bun/game-data.json, read from your own ROM of Pokémon Run & Bun 1.07 (pokeemerald-expansion):
  *   node src/app/data/build-run-and-bun-data.mjs <rom.gba>
+ * and run-and-bun/trainers.json: the teams of the trainers, in the order of trainer-order.json (names and
+ * order from dekzeh's damage calc, MIT).
  * The ROM is only read; nothing of it but these tables ends up in the repository.
  */
+import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
 const [romPath] = process.argv.slice(2);
@@ -31,6 +34,7 @@ const AT = {
   tms: 0x72bd00,
   mapGroups: 0xa2ab4,
   mapNames: 0x6a1964,
+  trainers: 0x398880,
 };
 const SPECIES_COUNT = 1234;
 const ABILITY_COUNT = 268;
@@ -147,6 +151,24 @@ for (let id = 1; id < ABILITY_COUNT; id++) {
 /** Pocket 3: held items, 5: berries, 8: Mega Stones */
 const POCKETS = { 3: 'hold', 5: 'berry', 8: 'hold' };
 const rrItems = new Map(rr.items.map((i) => [norm(i.name), i.id]));
+/** Held by trainers, under a name cut short or written otherwise than in Radical Red */
+const ICON_NAMES = {
+  'Elec. Memory': 'Electric Memory',
+  CharizarditeX: 'Charizardite X',
+  CharizarditeY: 'Charizardite Y',
+  Leek: 'Stick',
+  'Weakness Pol.': 'Weakness Policy',
+  'Ter. Extender': 'Terrain Extender',
+  ProtectivePad: 'Protective Pads',
+  'Blunder Pol.': 'Blunder Policy',
+};
+/** The icon of Radical Red, else the one of the other games, by file name */
+function iconOf(name) {
+  const full = ICON_NAMES[name] ?? name;
+  const extra = `extra/${full.toLowerCase().replaceAll(' ', '-')}`;
+  const file = new URL(`../../../public/images/items/${extra}.png`, import.meta.url);
+  return rrItems.get(norm(full)) ?? (existsSync(file) ? extra : 0);
+}
 const items = [];
 const itemIcons = {};
 for (let id = 1; id < ITEM_COUNT; id++) {
@@ -156,7 +178,7 @@ for (let id = 1; id < ITEM_COUNT; id++) {
   const pocket = POCKETS[rom[at + 26]];
   items.push({ id, name, description: text(ptr(at + 20)) ?? '', ...(pocket ? { pocket } : {}) });
   // Always set: an item without an icon must not show the one of the same ID in Radical Red
-  itemIcons[id] = rrItems.get(norm(name)) ?? 0;
+  itemIcons[id] = iconOf(name);
 }
 
 // ---------- Species ----------
@@ -368,6 +390,8 @@ learnsets.tutors = tutorMoves.map((move, i) => {
 const METHODS = { 16: 102, 17: 101, 18: 22, 19: 23, 20: 28, 21: 105, 22: 106, 23: 26 };
 Object.assign(METHODS, { 25: 108, 26: 103, 27: 104, 28: 4, 29: 107, 32: 108 });
 const MEGA_EVOLUTION = 0xffff;
+/** Kyogre and Groudon with their orb: read as Megas */
+const PRIMAL_REVERSION = 0xfffd;
 const evolutions = {};
 const megas = {};
 for (const id of Object.keys(species).map(Number)) {
@@ -376,7 +400,8 @@ for (const id of Object.keys(species).map(Number)) {
     const at = AT.evolutions + 80 * id + 8 * k;
     const [method, param, target] = [u16(at), u16(at + 2), u16(at + 4)];
     if (!method || !species[target]) continue;
-    if (method === MEGA_EVOLUTION) (megas[id] ??= []).push([param, target]);
+    if (method === MEGA_EVOLUTION || method === PRIMAL_REVERSION)
+      (megas[id] ??= []).push([param, target]);
     else if (method < 0xfff0)
       list.push([METHODS[method] ?? (method <= 14 ? method : 0), param, target]);
   }
@@ -389,6 +414,91 @@ for (let mapsec = 0; mapsec < 213; mapsec++) {
   const name = text(ptr(AT.mapNames + 8 * mapsec), 30);
   if (named(name)) locations[mapsec] = name;
 }
+
+// ---------- Trainers ----------
+/** Trainers whose defeat raises the level cap, in the order of CAPS (see run-and-bun-parser.ts) */
+const CAP_BOSSES = [
+  ...[
+    [10],
+    [20, 21],
+    [266],
+    [265],
+    [855],
+    [267],
+    [521, 524, 527],
+    [269],
+    [856],
+    [602],
+    [268],
+    [32],
+  ],
+  ...[[522, 525, 528], [270], [661, 662, 663], [859], [601], [30], [861, 862], [34], [272], [82]],
+  [335],
+];
+/** Where the scripts of the maps start each battle: trainerbattle type, trainer, person, text */
+const battlePlaces = new Map();
+for (let at = starts[0]; at < rom.length - 12; at++) {
+  if (rom[at] !== 0x5c || rom[at + 1] > 12 || !inRom(u32(at + 6))) continue;
+  const start = starts.findLast((s) => s <= at);
+  const far = at - start;
+  const trainer = u16(at + 2);
+  if (far > 0x400 || far >= (battlePlaces.get(trainer)?.far ?? Infinity)) continue;
+  const [mapsec] = placesOf.get(start);
+  battlePlaces.set(trainer, { far, place: text(ptr(AT.mapNames + 8 * mapsec), 30) });
+}
+/** The rival is Brendan or May, the other of the player: the same teams under two numbers */
+const twinOf = (id) => (id >= 520 && id <= 528 ? id + 9 : id >= 661 && id <= 663 ? id + 3 : null);
+let split = 0;
+let bossBeaten = false;
+const trainers = (await local('./run-and-bun/trainer-order.json')).map(([name, ids, at]) => {
+  const boss = CAP_BOSSES.findIndex((b) => ids.some((id) => b.includes(id)));
+  if (boss < 0 && bossBeaten) {
+    split++;
+    bossBeaten = false;
+  }
+  if (boss >= 0) {
+    split = boss;
+    bossBeaten = true;
+  }
+  let double = ids.length > 1;
+  const party = ids.flatMap((id) => {
+    const at = AT.trainers + 40 * id;
+    double ||= u32(at + 24) !== 0;
+    return Array.from({ length: rom[at + 32] }, (_, k) => {
+      const mon = ptr(at + 36) + 44 * k;
+      const [hp, atk, def, spe, spa, spd] = rom.subarray(mon + 13, mon + 19);
+      const id = u16(mon + 0x1a);
+      const [hidden, first, second] = species[id].abilityIds;
+      const ivs = { hp, atk, def, spa, spd, spe };
+      return {
+        species: id,
+        level: rom[mon + 0x19],
+        item: u16(mon + 0x1c),
+        moves: [0, 1, 2, 3].map((i) => u16(mon + 0x1e + 2 * i)).filter(Boolean),
+        // 1: second ability, 2: hidden one, 3: first one
+        ability: [0, second, hidden, first][rom[mon + 0x27]] || first || hidden,
+        nature: rom[mon + 0x28] >> 2,
+        ...(Object.values(ivs).every((iv) => iv === 31) ? {} : { ivs }),
+      };
+    });
+  });
+  const place = at ?? ids.map((id) => battlePlaces.get(id)?.place).find(Boolean) ?? '';
+  return {
+    ids,
+    ...(twinOf(ids[0]) ? { twin: twinOf(ids[0]) } : {}),
+    name,
+    place,
+    split,
+    ...(boss >= 0 ? { boss: true } : {}),
+    ...(rom[AT.trainers + 40 * ids[0] + 2] >= 0x80 ? { woman: true } : {}),
+    ...(double ? { double } : {}),
+    party,
+  };
+});
+await writeFile(
+  new URL('./run-and-bun/trainers.json', import.meta.url),
+  JSON.stringify({ splits: CAPS.map(([cap, boss]) => ({ cap, boss })), trainers }) + '\n',
+);
 
 const data = {
   species,
@@ -410,5 +520,6 @@ console.log(
   `${Object.keys(species).length} species, ${moves.length} moves, ${abilities.length} abilities, ` +
     `${items.length} items (${Object.values(itemIcons).filter((i) => !i).length} without icon), ` +
     `${Object.keys(evolutions).length} evolution lines, ${Object.keys(megas).length} Megas, ` +
-    `${tutorMoves.length} tutor moves, ${Object.keys(locations).length} places.`,
+    `${tutorMoves.length} tutor moves, ${Object.keys(locations).length} places, ` +
+    `${trainers.length} trainers (${trainers.filter((t) => !t.place).length} without place).`,
 );

@@ -45,7 +45,7 @@ const CAPS: readonly (readonly [number, readonly number[]])[] = [
   [76, [859]], // Archie, Mt. Pyre
   [79, [601]], // Maxie, Magma Hideout
   [81, [30]], // Matt, Aqua Hideout
-  [85, [271]], // Tate & Liza
+  [85, [271, 861, 862]], // Tate & Liza
   [89, [34]], // Archie, Seafloor Cavern
   [91, [272]], // Juan
   [95, [82]], // Vito, Victory Road
@@ -53,6 +53,9 @@ const CAPS: readonly (readonly [number, readonly number[]])[] = [
   [100, []],
 ];
 export const RUN_AND_BUN_CAPS = CAPS.map(([cap]) => cap);
+
+/** Numbers of the trainers: 1 to this one */
+const TRAINERS = 863;
 
 /** Growth, Attacks, EVs, Misc: where each one is, for each personality % 24 */
 export const ORDERS = [
@@ -223,5 +226,6 @@ export function parseRunAndBun(
     bagItems: owned,
     levelCap: CAPS[last + 1][0],
     levelCaps: RUN_AND_BUN_CAPS,
+    beatenTrainers: Array.from({ length: TRAINERS }, (_, i) => i + 1).filter(beaten),
   };
 }
