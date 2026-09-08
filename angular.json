@@ -46,7 +46,7 @@
                 }
               ],
               "outputHashing": "all",
-              "allowedCommonJsDependencies": ["sdp"]
+              "allowedCommonJsDependencies": ["sdp", "@smogon/calc"]
             },
             "development": {
               "optimization": false,
