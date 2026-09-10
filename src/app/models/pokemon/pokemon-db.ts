@@ -314,6 +314,10 @@ export class PokemonDb implements PokemonLookup {
     return this.locations?.[id] ?? metLocationName(id);
   }
 
+  hasLocation(id: number): boolean {
+    return !!this.locations && id in this.locations;
+  }
+
   /** The same, short enough for a nickname */
   locationNickname(id: number): string | null {
     if (!this.locations) return metLocationNickname(id);

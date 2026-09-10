@@ -8,6 +8,7 @@ import { parsePlatinum } from './platinum-parser';
 import { ACCENTS, TEXT_SYMBOLS } from './gen3-text';
 import type { EliteReduxEdition } from '../shared/elite-redux-edition';
 import type { AbilityRandomizer } from '../shared/ability-randomizer';
+import type { RadicalRedTable, WildRandomizer } from '../shared/random-species';
 
 export type { ParsedPokemon, Stats };
 
@@ -61,6 +62,8 @@ export interface ParsedSave {
   run?: RunOptions;
   /** In-game randomizer options of the run */
   randomizer?: RandomizerOptions;
+  /** Elite Redux: its Nuzlocke mode is on; unset for the games that have none */
+  nuzlocke?: boolean;
 }
 
 export interface RandomizerOptions {
@@ -68,6 +71,8 @@ export interface RandomizerOptions {
   learnsets: boolean;
   abilities: boolean;
   restricted: boolean;
+  /** How the run draws its wild Pokémon, when it can be worked out */
+  wild?: WildRandomizer;
   /** Elite Redux only */
   innates?: boolean;
   types?: boolean;
@@ -116,9 +121,7 @@ export class SaveFileParser {
   private readonly BERRIES_OFFSET = 0x5e4;
   private readonly BERRIES_SLOTS = 64;
 
-  // randomizer options: section 0 byte (species 0x1, learnsets 0x2, abilities 0x4),
   // Restricted mode: section 4 byte, bit 0x40
-  private readonly RANDOMIZER_OFFSET = 0xf2c;
   private readonly RESTRICTED_SECTION = 4;
   private readonly RESTRICTED_OFFSET = 0xdc3;
 
@@ -213,21 +216,13 @@ export class SaveFileParser {
       boxNames.push(this.decodeText(pcBuffer.subarray(o, o + this.BOX_NAME_SIZE)));
     }
 
-    // The randomizer options are a Radical Red feature: those bytes mean something else elsewhere
-    const flags = game === 'radical-red' ? bytes[trainerOff + this.RANDOMIZER_OFFSET] : 0;
-    const randomizer: RandomizerOptions = {
-      species: (flags & 0x1) !== 0,
-      learnsets: (flags & 0x2) !== 0,
-      abilities: (flags & 0x4) !== 0,
-      restricted:
-        game === 'radical-red' &&
-        (bytes[sections.get(this.RESTRICTED_SECTION)! + this.RESTRICTED_OFFSET] & 0x40) !== 0,
-    };
+    const randomizer = this.randomizerOf(game, bytes, sections, trainerOtId);
     const runRandomizer: AbilityRandomizer = {
       otId: trainerOtId,
       restricted: randomizer.restricted,
     };
     for (const mon of [...team, ...pc]) {
+      if (game !== 'radical-red') break; // Unbound's are not worked out
       if (randomizer.abilities) mon.randomAbilities = runRandomizer;
       if (randomizer.learnsets) mon.randomMoves = runRandomizer;
     }
@@ -245,6 +240,55 @@ export class SaveFileParser {
       bagItems: this.readItemsPocket(view, sections.get(this.ITEMS_POCKET_SECTION)),
       bagBerries: this.readPocket(view, this.BAG_SECTOR + this.BERRIES_OFFSET, this.BERRIES_SLOTS),
       randomizer,
+    };
+  }
+
+  /** Flag of the game: the usual ones are in section 1, those the engine adds after sections 0 and 4 */
+  private hasFlag(bytes: Uint8Array, sections: Map<number, number>, flag: number): boolean {
+    let at: number;
+    if (flag < 0x900) at = sections.get(1)! + 0xee0 + (flag >> 3);
+    else {
+      const byte = (flag - 0x900) >> 3;
+      at = byte < 0xcc ? sections.get(0)! + 0xf24 + byte : sections.get(4)! + 0xd98 + byte - 0xcc;
+    }
+    return ((bytes[at] >> (flag & 7)) & 1) === 1;
+  }
+
+  /** The options of the in-game randomizer: each game has its own flags */
+  private randomizerOf(
+    game: GameId,
+    bytes: Uint8Array,
+    sections: Map<number, number>,
+    otId: number,
+  ): RandomizerOptions {
+    const on = (flag: number) => this.hasFlag(bytes, sections, flag);
+    if (game === 'unbound') {
+      return {
+        species: on(0x9fd),
+        learnsets: on(0x9fe),
+        abilities: on(0x1522),
+        restricted: false,
+        ...(on(0x9fd) && { wild: { game, otId, gen8: on(0x175a) } }),
+      };
+    }
+    // The scaled mode draws from more and more Pokémon: flags of the badges, and one between two
+    const scaled = on(0x93a);
+    const steps: [number, RadicalRedTable][] = [
+      [0x827, 'all'],
+      [0x825, 'badge6'],
+      [0x53, 'beforeBadge6'],
+      [0x823, 'badge4'],
+      [0x821, 'badge2'],
+    ];
+    const table = scaled ? (steps.find(([flag]) => on(flag))?.[1] ?? 'start') : 'all';
+    const species = scaled || on(0x940);
+    return {
+      species,
+      learnsets: on(0x941),
+      abilities: on(0x942),
+      restricted:
+        (bytes[sections.get(this.RESTRICTED_SECTION)! + this.RESTRICTED_OFFSET] & 0x40) !== 0,
+      ...(species && { wild: { game: 'radical-red' as const, otId, table, scaled } }),
     };
   }
 

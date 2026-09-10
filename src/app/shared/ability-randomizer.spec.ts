@@ -42,6 +42,12 @@ describe.skipIf(!existsSync(SAVE_PATH))('Randomizer options in a real save', () 
       learnsets: false,
       abilities: false,
       restricted: false,
+      wild: {
+        game: 'radical-red',
+        otId: ((save.secretId << 16) | save.trainerId) >>> 0,
+        table: 'all',
+        scaled: false,
+      },
     });
     expect(save.team.every((m) => !m.randomAbilities)).toBe(true);
   });

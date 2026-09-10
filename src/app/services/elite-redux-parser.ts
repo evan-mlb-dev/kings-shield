@@ -51,6 +51,9 @@ export const FLAG_AUTOMATIC_SEASON = 3108;
 /** Script variables, 16 bits each */
 export const VARS = FLAGS + 768;
 const VAR_SAVE_VERSION = 0x6a;
+/** Draws the wild Pokémon of a randomized run */
+const VAR_RANDOMIZED_SEED = 0x68;
+const FLAG_NUZLOCKE = 3101;
 /** Every 2.65, the final one included */
 const LAST_SAVE_VERSION = 1049;
 /** Where the player is: group and number of the map */
@@ -163,11 +166,21 @@ export function parseEliteRedux(
   const flag = (bit: number) => ((flags >>> bit) & 1) === 1;
   const randomizer: RandomizerOptions = {
     innates: flag(3),
-    species: flag(4),
+    species: flag(4) || flag(8),
     abilities: flag(5),
     learnsets: flag(6),
     types: flag(7),
     restricted: false,
+    // Without the option of all Pokémon, that of the legendaries is the "Scaled" one: weighted by
+    // area, not worked out
+    ...(flag(4) && {
+      wild: {
+        game: 'elite-redux' as const,
+        seed: view.getUint16(VARS + 2 * VAR_RANDOMIZED_SEED, true),
+        legendaries: flag(8),
+        final: false,
+      },
+    }),
   };
   const run: Pick<ParsedPokemon, 'innateLevels'> = {
     innateLevels: INNATE_LEVELS[difficulty] ?? [1, 1, 1],
@@ -310,6 +323,7 @@ export function parseEliteRedux(
       innates: randomizer.innates === true,
     },
     randomizer,
+    nuzlocke: ((data[FLAGS + (FLAG_NUZLOCKE >> 3)] >> (FLAG_NUZLOCKE & 7)) & 1) === 1,
   };
   return edition ? withEdition(save, edition) : save;
 }
