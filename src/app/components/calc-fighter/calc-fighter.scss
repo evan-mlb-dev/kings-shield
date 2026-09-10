@@ -1,0 +1,999 @@
+.card {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  align-content: start;
+  height: 100%;
+  padding: 14px;
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: 14px;
+  box-shadow: var(--card-shadow);
+}
+
+header {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 84px;
+}
+
+.identity {
+  flex: 1;
+  min-width: 0;
+
+  h3 {
+    font-size: 1rem;
+  }
+
+  small {
+    font-size: 0.75rem;
+    opacity: 0.8;
+  }
+}
+
+.types {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 24px;
+  margin: 4px 0;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  align-items: center;
+  font-size: 0.8rem;
+}
+
+.ability {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// Elite Redux: the abilities it always has; those the battle switches on are buttons
+.innates {
+  display: flex;
+  gap: 4px;
+  height: 20px;
+  margin-top: 5px;
+  overflow: hidden;
+  font-size: 0.66rem;
+  white-space: nowrap;
+
+  > * {
+    flex: 0 1 auto;
+    min-width: 0;
+    padding: 0 6px;
+    overflow: hidden;
+    font: inherit;
+    line-height: 18px;
+    color: inherit;
+    text-overflow: ellipsis;
+    background: rgb(0 0 0 / 30%);
+    border: 1px solid transparent;
+    border-radius: 5px;
+  }
+
+  button {
+    cursor: pointer;
+    border-color: rgb(255 255 255 / 30%);
+
+    &.on {
+      color: #1b1626;
+      background: #f0d58c;
+    }
+  }
+}
+
+.item {
+  --item-size: 24px;
+
+  display: inline-flex;
+  flex: 1 1 88px;
+  gap: 4px;
+  align-items: center;
+  min-width: 0;
+  max-width: 190px;
+}
+
+// Changed right there, in the header
+.quick {
+  width: 100%;
+  min-width: 0;
+  height: 22px;
+  padding: 0 5px;
+  overflow: hidden;
+  font-family: 'Exo 2', sans-serif;
+  font-size: inherit;
+  color: inherit;
+  text-overflow: ellipsis;
+  background: rgb(0 0 0 / 35%);
+  border: 1px solid rgb(255 255 255 / 18%);
+  border-radius: 6px;
+
+  &:hover,
+  &:focus {
+    border-color: var(--primary-color);
+    outline: none;
+  }
+
+  // The arrow of the list takes the room of the name
+  &::-webkit-calendar-picker-indicator {
+    display: none !important;
+  }
+}
+
+.mega {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  font-size: 0.7rem;
+  cursor: pointer;
+
+  input {
+    accent-color: var(--primary-color);
+  }
+}
+
+// In the corner of the card
+.speed {
+  display: grid;
+  flex-shrink: 0;
+  align-self: flex-start;
+  margin: -6px -6px 0 0;
+  justify-items: center;
+  min-width: 86px;
+  padding: 8px;
+  font-size: 0.72rem;
+  background: var(--well);
+  border-radius: 10px;
+
+  strong {
+    font-size: 1.1rem;
+  }
+
+  &.first {
+    color: #a9efb5;
+  }
+
+  &.last {
+    color: #ffb4ad;
+  }
+}
+
+.life {
+  --life: #5fd073;
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 58px auto 52px;
+  gap: 8px;
+  align-items: center;
+  font-family: 'Exo 2', sans-serif;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+
+  &.half {
+    --life: #e8bd45;
+  }
+
+  &.low {
+    --life: #e25a52;
+  }
+
+  strong {
+    text-align: right;
+  }
+
+  .text-input {
+    width: 100%;
+    min-width: 0;
+    padding: 5px 4px;
+    text-align: center;
+    appearance: textfield;
+  }
+
+  input[type='range'] {
+    width: 100%;
+    height: 16px;
+    margin: 0;
+    appearance: none;
+    cursor: grab;
+    // Up to the edge: it would start again under the border
+    background: linear-gradient(90deg, var(--life) var(--hp), rgb(0 0 0 / 55%) var(--hp)) border-box;
+    border: 1px solid rgb(255 255 255 / 25%);
+    border-radius: 8px;
+
+    &:active {
+      cursor: grabbing;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--primary-color);
+      outline-offset: 2px;
+    }
+
+    &::-webkit-slider-thumb {
+      width: 12px;
+      height: 24px;
+      appearance: none;
+      background: white;
+      border: 0;
+      border-radius: 5px;
+      box-shadow: 0 1px 4px rgb(0 0 0 / 60%);
+    }
+
+    &::-moz-range-thumb {
+      width: 12px;
+      height: 24px;
+      background: white;
+      border: 0;
+      border-radius: 5px;
+      box-shadow: 0 1px 4px rgb(0 0 0 / 60%);
+    }
+  }
+}
+
+.moves {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+
+.move {
+  display: flex;
+  gap: 6px;
+  height: 40px;
+}
+
+.swap {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 30px;
+  padding: 0;
+  font-family: inherit;
+  font-size: 0.7rem;
+  color: inherit;
+  cursor: pointer;
+  background: rgb(0 0 0 / 35%);
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 8px;
+
+  &:hover,
+  &[aria-expanded='true'] {
+    border-color: var(--primary-color);
+  }
+
+  &.empty {
+    width: 100%;
+    border-style: dashed;
+    opacity: 0.6;
+  }
+
+  svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 2;
+  }
+}
+
+// Over the rest of the card: opening it moves nothing
+.picker {
+  position: absolute;
+  inset: 104px 8px auto;
+  z-index: 3;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  gap: 6px;
+  height: 380px;
+  padding: 8px;
+  background: #1c1b22;
+  border: 1px solid var(--primary-color);
+  border-radius: 8px;
+  box-shadow: 0 12px 30px rgb(0 0 0 / 60%);
+}
+
+.picker-head {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 0.7rem;
+
+  .text-input {
+    flex: 1;
+    min-width: 0;
+    padding: 4px 8px;
+  }
+}
+
+.choices {
+  display: grid;
+  gap: 3px;
+  align-content: start;
+  overflow-y: auto;
+  scrollbar-color: rgb(255 255 255 / 25%) transparent;
+  scrollbar-width: thin;
+
+  h4 {
+    font-size: 0.65rem;
+    color: #f0d58c;
+  }
+
+  p {
+    margin: 12px;
+    font-size: 0.75rem;
+    text-align: center;
+  }
+}
+
+.choice {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+  height: 34px;
+  padding: 0 8px;
+  font-family: inherit;
+  font-size: 0.7rem;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  background: var(--tile);
+  border: 1px solid var(--tile-border);
+  border-radius: 6px;
+
+  &:hover {
+    border-color: var(--primary-color);
+  }
+
+  &.later {
+    opacity: 0.6;
+  }
+
+  // Where the move comes from: shown on phones too
+  .ko {
+    display: block;
+  }
+}
+
+.move-main {
+  position: relative;
+  display: flex;
+  flex: 1;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+  padding: 0 10px;
+  overflow: hidden;
+  font-family: inherit;
+  font-size: 0.78rem;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  background: rgb(0 0 0 / 35%);
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 8px;
+
+  > :not(.bar) {
+    position: relative;
+  }
+}
+
+.shown .move-main {
+  border-color: #f0d58c;
+}
+
+// The HP it surely takes, then what the best roll adds
+.bar {
+  position: absolute;
+  inset: auto 0 0;
+  height: 5px;
+  background: linear-gradient(
+    90deg,
+    #7ddf8a var(--min),
+    rgb(125 223 138 / 40%) var(--min) var(--max),
+    transparent var(--max)
+  );
+}
+
+.move-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ko {
+  flex: 1;
+  overflow: hidden;
+  font-family: 'Exo 2', sans-serif;
+  font-size: 0.72rem;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.75;
+
+  &.sure {
+    font-weight: 700;
+    color: #6dff8a;
+    opacity: 1;
+  }
+
+  &.ohko {
+    color: #ffd766;
+  }
+}
+
+.percent {
+  flex-shrink: 0;
+  min-width: 96px;
+  font-family: 'Exo 2', sans-serif;
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+
+  small {
+    display: block;
+    font-size: 0.7rem;
+    font-weight: normal;
+    opacity: 0.8;
+  }
+
+  &.kills {
+    color: #ffd66b;
+  }
+}
+
+.crit,
+.hits {
+  flex-shrink: 0;
+  width: 46px;
+  font-family: inherit;
+  font-size: 0.65rem;
+  color: inherit;
+  cursor: pointer;
+  background: rgb(0 0 0 / 35%);
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 8px;
+
+  &.on {
+    color: #1b1626;
+    background: #f0d58c;
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.3;
+  }
+}
+
+.hits {
+  width: 56px;
+}
+
+option,
+optgroup {
+  color: white;
+  background: #1e1e1e;
+}
+
+// One line, two when sixteen values do not fit: the room of both is kept
+.rolls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  align-content: start;
+  height: 30px;
+
+  p {
+    margin: auto;
+    font-size: 0.7rem;
+    opacity: 0.5;
+  }
+
+  span {
+    display: grid;
+    flex: 1 1 24px;
+    justify-items: center;
+    height: 29px;
+    padding: 2px 0;
+    font-family: 'Exo 2', sans-serif;
+    font-size: 0.68rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+    background: rgb(255 255 255 / 12%);
+    border-radius: 3px;
+
+    &.kills {
+      color: #1b1626;
+      background: #f0d58c;
+    }
+  }
+
+  small {
+    font-size: 0.56rem;
+    opacity: 0.75;
+  }
+}
+
+.link {
+  padding: 0;
+  font-family: inherit;
+  font-size: 0.7rem;
+  color: #c3b8ff;
+  text-decoration: underline;
+  cursor: pointer;
+  background: none;
+  border: 0;
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.3;
+  }
+}
+
+.statuses {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+
+  button {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    color: var(--status);
+    cursor: pointer;
+    background: rgb(0 0 0 / 35%);
+    border: 1px solid rgb(255 255 255 / 10%);
+    border-radius: 8px;
+
+    &:hover {
+      border-color: var(--status);
+    }
+
+    &.on {
+      color: #1b1626;
+      background: var(--status);
+    }
+  }
+
+  svg {
+    width: 18px;
+    height: 18px;
+    fill: currentcolor;
+  }
+
+  .line {
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+}
+
+.status-name {
+  font-size: 0.7rem;
+}
+
+.battle {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.stage {
+  display: grid;
+  gap: 3px;
+  justify-items: center;
+  min-width: 0;
+  font-size: 0.65rem;
+}
+
+.stepper {
+  display: grid;
+  grid-template-columns: 1fr 1.1fr 1fr;
+  align-items: center;
+  width: 100%;
+  height: 32px;
+  overflow: hidden;
+  background: rgb(0 0 0 / 35%);
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 8px;
+
+  output {
+    font-family: 'Exo 2', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+
+  button {
+    height: 100%;
+    padding: 0;
+    font-family: 'Exo 2', sans-serif;
+    font-size: 1rem;
+    color: inherit;
+    cursor: pointer;
+    background: rgb(255 255 255 / 8%);
+    border: 0;
+
+    &:hover:not(:disabled) {
+      background: var(--primary-color);
+    }
+
+    &:disabled {
+      cursor: default;
+      opacity: 0.3;
+    }
+  }
+}
+
+.up output {
+  color: #a9efb5;
+}
+
+.down output {
+  color: #ffb4ad;
+}
+
+.set label {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  font-size: 0.65rem;
+
+  .text-input {
+    width: 100%;
+    min-width: 0;
+    padding: 6px 4px;
+  }
+}
+
+footer {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  min-height: 20px;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.save {
+  padding: 5px 10px;
+  font-family: inherit;
+  font-size: 0.7rem;
+  color: #1b1626;
+  cursor: pointer;
+  background: #f0d58c;
+  border: 0;
+  border-radius: 6px;
+
+  &:disabled {
+    color: inherit;
+    cursor: default;
+    background: var(--tile);
+    opacity: 0.4;
+  }
+}
+
+// Just above the footer: it moves nothing
+.saved {
+  position: absolute;
+  inset: auto 8px 46px;
+  z-index: 3;
+  padding: 10px 12px;
+  font-size: 0.72rem;
+  line-height: 1.5;
+  background: #1f3a29;
+  border: 1px solid #5fd073;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 60%);
+
+  &.error {
+    background: #46232a;
+    border-color: #e25a52;
+  }
+
+  a {
+    color: #f0d58c;
+  }
+}
+
+.set .wide {
+  grid-column: 2 / -1;
+}
+
+.set {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.spread {
+  grid-column: 1 / -1;
+  width: 100%;
+  font-size: 0.75rem;
+  text-align: center;
+  table-layout: fixed;
+
+  th {
+    font-size: 0.65rem;
+    font-weight: normal;
+  }
+
+  .text-input {
+    width: 100%;
+    min-width: 0;
+    padding: 5px 2px;
+    text-align: center;
+    appearance: textfield;
+  }
+}
+
+// The sixteen rolls take two lines
+@media not ((width >= 1200px) or ((width >= 900px) and (height >= 1000px))) {
+  .rolls {
+    height: 60px;
+  }
+}
+
+@media (width <= 700px) {
+  header {
+    flex-wrap: wrap;
+  }
+
+  .speed {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    width: 100%;
+    margin: 0;
+  }
+
+  .ko {
+    display: none;
+  }
+
+  .percent {
+    margin-left: auto;
+  }
+
+  .battle {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .set {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+// The whole page on one screen: see calc.scss
+@media (width >= 1200px), ((width >= 900px) and (height >= 1000px)) {
+  .card {
+    position: relative;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 4px;
+    align-content: space-between;
+    padding: 8px 10px;
+    border-radius: 10px;
+
+    // One more line to fit in the same height
+    &:has(.innates) {
+      padding-block: 5px;
+    }
+
+    > * {
+      grid-column: 1 / -1;
+    }
+  }
+
+  header {
+    --sprite-size: 48px;
+
+    gap: 8px;
+    min-height: 48px;
+  }
+
+  .identity {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 8px;
+    align-items: center;
+
+    h3 {
+      font-size: 0.85rem;
+    }
+  }
+
+  .types {
+    margin: 0;
+  }
+
+  .facts {
+    flex-basis: 100%;
+    flex-wrap: nowrap;
+    gap: 8px;
+    height: 22px;
+    font-size: 0.72rem;
+    white-space: nowrap;
+  }
+
+  .speed {
+    min-width: 74px;
+    padding: 4px;
+    margin: -2px -4px 0 0;
+    font-size: 0.65rem;
+
+    strong {
+      font-size: 0.95rem;
+      line-height: 1.1;
+    }
+  }
+
+  .life {
+    grid-template-columns: minmax(0, 1fr) 46px auto 44px;
+    font-size: 0.72rem;
+
+    .text-input {
+      padding: 2px;
+      font-size: 0.7rem;
+    }
+
+    input[type='range'] {
+      height: 14px;
+    }
+  }
+
+  .moves {
+    gap: 4px;
+  }
+
+  .move {
+    gap: 4px;
+    height: var(--move-height, 32px);
+  }
+
+  .move-main {
+    gap: 6px;
+    padding: 0 8px;
+    font-size: 0.7rem;
+  }
+
+  .swap:not(.empty) {
+    width: 26px;
+  }
+
+  .picker {
+    inset: 55px 6px 6px;
+    height: auto;
+  }
+
+  .choice {
+    height: 29px;
+  }
+
+  .bar {
+    height: 3px;
+  }
+
+  .ko {
+    font-size: 0.65rem;
+  }
+
+  .percent {
+    min-width: 82px;
+    font-size: 0.76rem;
+    line-height: 1.1;
+
+    small {
+      font-size: 0.62rem;
+    }
+  }
+
+  .crit {
+    width: 38px;
+    font-size: 0.6rem;
+  }
+
+  .hits {
+    width: 48px;
+    font-size: 0.6rem;
+  }
+
+  .rolls {
+    gap: 1px;
+
+    span {
+      flex-basis: 20px;
+      font-size: 0.64rem;
+    }
+
+    small {
+      font-size: 0.52rem;
+    }
+  }
+
+  .battle {
+    gap: 4px;
+  }
+
+  .stage {
+    gap: 1px;
+    font-size: 0.6rem;
+  }
+
+  .stepper {
+    height: 25px;
+  }
+
+  .card > .statuses {
+    grid-row: 6;
+    grid-column: 1;
+    gap: 3px;
+
+    button {
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+    }
+
+    svg {
+      width: 15px;
+      height: 15px;
+    }
+  }
+
+  .status-name {
+    display: none;
+  }
+
+  .card > footer {
+    grid-row: 6;
+    grid-column: 2;
+    gap: 8px;
+    white-space: nowrap;
+  }
+
+  .link {
+    font-size: 0.6rem;
+  }
+
+  .save {
+    padding: 4px 8px;
+    font-size: 0.6rem;
+  }
+
+  // Over the moves: opening it moves nothing
+  .card > .set {
+    position: absolute;
+    inset: 55px 6px 40px;
+    z-index: 2;
+    align-content: space-evenly;
+    padding: 8px;
+    background: #1c1b22;
+    border: 1px solid var(--card-border);
+    border-radius: 8px;
+  }
+
+  .set label,
+  .spread {
+    font-size: 0.62rem;
+
+    .text-input {
+      padding: 4px;
+      font-size: 0.68rem;
+    }
+  }
+}

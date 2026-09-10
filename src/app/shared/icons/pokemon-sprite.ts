@@ -28,8 +28,8 @@ export function spriteUrl(db: PokemonDb, speciesId: number, shiny: boolean, tier
       display: inline-flex;
     }
     img {
-      width: 64px;
-      height: 64px;
+      width: var(--sprite-size, 64px);
+      height: var(--sprite-size, 64px);
       object-fit: contain;
       image-rendering: pixelated;
     }

@@ -9,10 +9,13 @@ const FALLBACK = 'images/items/unknown.svg';
   styles: `
     :host {
       display: inline-flex;
+      flex-shrink: 0;
     }
     img {
-      width: 30px;
-      height: 30px;
+      width: var(--item-size, 30px);
+      height: var(--item-size, 30px);
+      max-width: none;
+      object-fit: contain;
       image-rendering: pixelated;
     }
   `,

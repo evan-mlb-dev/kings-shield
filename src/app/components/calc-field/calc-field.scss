@@ -1,0 +1,226 @@
+.card {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  padding: 12px 14px;
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: 14px;
+  box-shadow: var(--card-shadow);
+}
+
+.group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+}
+
+.label {
+  min-width: 74px;
+  font-size: 0.68rem;
+  color: #f0d58c;
+}
+
+button {
+  padding: 5px 9px;
+  font-family: inherit;
+  font-size: 0.68rem;
+  color: inherit;
+  cursor: pointer;
+  background: var(--tile);
+  border: 1px solid var(--tile-border);
+  border-radius: 7px;
+
+  &:hover {
+    border-color: var(--primary-color);
+  }
+
+  &.on {
+    background: var(--primary-color);
+  }
+
+  &.reset {
+    margin-left: auto;
+    background: none;
+  }
+}
+
+// On a phone, one line for each effect: you, its name, the foe
+.sides {
+  display: grid;
+  flex-basis: 100%;
+  gap: 4px;
+}
+
+.kind {
+  display: grid;
+  gap: 4px;
+}
+
+.kind-name {
+  margin-top: 6px;
+  font-size: 0.68rem;
+  color: #f0d58c;
+  text-align: center;
+}
+
+.effect {
+  display: grid;
+  grid-template-columns: 1fr 110px 1fr;
+  gap: 6px;
+  align-items: center;
+
+  button {
+    height: 28px;
+    padding: 0;
+  }
+}
+
+.mine {
+  grid-row: 1;
+  grid-column: 1;
+}
+
+.foe {
+  grid-row: 1;
+  grid-column: 3;
+}
+
+.name {
+  grid-row: 1;
+  grid-column: 2;
+  font-size: 0.68rem;
+  text-align: center;
+}
+
+.side {
+  font-size: 0.68rem;
+  color: #f0d58c;
+  text-align: center;
+}
+
+// With more room, one column for each: its name, you, the foe
+@media (width > 700px) {
+  button.reset {
+    position: absolute;
+    top: 12px;
+    right: 14px;
+  }
+
+  // Room for the button above
+  .terrains {
+    margin-right: 64px;
+  }
+
+  .sides {
+    grid-template-columns: 34px 3fr 3fr 4fr;
+    gap: 10px;
+  }
+
+  // The kinds side by side, a line between them
+  .kind {
+    grid-template: auto auto / repeat(var(--count), minmax(0, 1fr));
+    gap: 3px 4px;
+
+    & + & {
+      padding-left: 10px;
+      border-left: 1px solid rgb(255 255 255 / 12%);
+    }
+  }
+
+  .kind-name {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+
+  .labels {
+    align-self: end;
+  }
+
+  .effect {
+    grid-template: auto auto auto / minmax(0, 1fr);
+    gap: 3px;
+  }
+
+  .mine {
+    grid-row: 2;
+  }
+
+  .foe {
+    grid-row: 3;
+    grid-column: 1;
+  }
+
+  .name {
+    grid-row: 1;
+    grid-column: 1;
+    min-height: 1.2em;
+  }
+
+  .side {
+    text-align: left;
+  }
+}
+
+// The whole page on one screen: see calc.scss
+@media (width >= 1200px), ((width >= 900px) and (height >= 1000px)) {
+  .card {
+    gap: 5px 14px;
+    align-content: center;
+    height: 100%;
+    padding: 7px 9px;
+    border-radius: 10px;
+  }
+
+  .group {
+    gap: 3px;
+  }
+
+  .label {
+    min-width: 0;
+    margin-right: 3px;
+    font-size: 0.6rem;
+  }
+
+  button {
+    padding: 2px 5px;
+    font-size: 0.58rem;
+    border-radius: 5px;
+  }
+
+  .name,
+  .side {
+    font-size: 0.56rem;
+    white-space: nowrap;
+  }
+
+  .effect button,
+  .side {
+    height: 18px;
+    line-height: 18px;
+  }
+
+  .effect button {
+    line-height: 1;
+  }
+
+  button.reset {
+    top: 7px;
+    right: 9px;
+  }
+
+  .kind-name {
+    font-size: 0.58rem;
+    line-height: 1.2;
+  }
+
+  // Narrow column: the long names take two lines
+  :host-context(.layout:not(.tall)) .name {
+    align-content: end;
+    min-height: 2.4em;
+    line-height: 1.2;
+    white-space: normal;
+  }
+}

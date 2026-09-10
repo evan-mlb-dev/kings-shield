@@ -102,3 +102,30 @@
   font-size: 0.7rem;
   opacity: 0.5;
 }
+
+:host(.compact) {
+  flex-shrink: 0;
+  width: 112px;
+
+  .trigger {
+    gap: 6px;
+    height: 22px;
+    padding: 0 6px;
+    font-family: 'Exo 2', sans-serif;
+    font-size: 0.72rem;
+    background: rgb(0 0 0 / 35%);
+    border-radius: 6px;
+  }
+
+  .popup {
+    width: 230px;
+  }
+}
+
+// On a phone, towards the side with room
+@media (width <= 700px) {
+  :host(.compact) .popup {
+    right: 0;
+    left: auto;
+  }
+}

@@ -83,6 +83,13 @@ html {
   zoom: var(--ui-zoom);
 }
 
+// The calc fills the screen: nothing under it to scroll to
+@media (width >= 1200px), ((width >= 900px) and (height >= 1000px)) {
+  body:has(app-calc-page .layout) app-footer {
+    display: none;
+  }
+}
+
 // cdk previews / overlays live in body, undo the zoom there
 .cdk-drag-preview {
   zoom: calc(1 / var(--ui-zoom));

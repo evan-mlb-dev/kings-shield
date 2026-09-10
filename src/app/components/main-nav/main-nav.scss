@@ -62,8 +62,8 @@
   display: none;
 }
 
-// Not wide enough for six full names of the same width, next to the save or on their own line
-@media (700px < width <= 900px), (1450px < width <= 1520px) {
+// Not wide enough for seven full names of the same width, next to the save or on their own line
+@media (700px < width <= 1080px), (1580px < width <= 2400px) {
   .label {
     display: none;
   }

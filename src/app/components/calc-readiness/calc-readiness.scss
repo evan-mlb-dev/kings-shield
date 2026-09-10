@@ -1,0 +1,715 @@
+.card {
+  min-width: 0;
+  padding: 14px;
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: 14px;
+  box-shadow: var(--card-shadow);
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 10px;
+
+  h2 {
+    font-size: 0.9rem;
+  }
+}
+
+.fold {
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  background: none;
+  border: 0;
+
+  .caret {
+    display: inline-block;
+    color: #f0d58c;
+  }
+
+  &[aria-expanded='false'] .caret {
+    transform: rotate(-90deg);
+  }
+}
+
+:host(.folded) header {
+  margin-bottom: 0;
+}
+
+.summary {
+  flex: 1 1 260px;
+  min-height: 2.6em;
+  font-size: 0.8rem;
+  line-height: 1.3;
+  align-content: center;
+  color: #ffb4ad;
+
+  &.ready {
+    color: #a9efb5;
+  }
+
+  strong + strong::before {
+    font-weight: normal;
+    white-space: pre-wrap;
+    content: ' · ';
+  }
+}
+
+.action {
+  max-width: 190px;
+  padding: 6px 10px;
+  overflow: hidden;
+  font-family: inherit;
+  font-size: 0.7rem;
+  color: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+  background: var(--tile);
+  border: 1px solid var(--tile-border);
+  border-radius: 8px;
+
+  &:hover:not(:disabled) {
+    border-color: var(--primary-color);
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.4;
+  }
+}
+
+// Elsewhere the tables already have the whole width
+.resize {
+  display: none;
+}
+
+.scroll {
+  overflow-x: auto;
+  scrollbar-color: rgb(255 255 255 / 25%) transparent;
+  scrollbar-width: thin;
+}
+
+// Always as wide as six foes, whatever the trainer has
+.grid {
+  width: 100%;
+  min-width: 820px;
+  font-family: 'Exo 2', sans-serif;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  table-layout: fixed;
+  border-spacing: 4px;
+  border-collapse: separate;
+
+  th {
+    font-weight: normal;
+  }
+
+  th[scope='row'],
+  thead td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    width: 178px;
+    background: #1c1b22;
+  }
+}
+
+.mon {
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  width: 100%;
+  height: 92px;
+  padding: 4px;
+  overflow: hidden;
+  font-family: Audiowide, sans-serif;
+  font-size: 0.66rem;
+  color: inherit;
+  cursor: pointer;
+  background: var(--tile);
+  border: 1px solid var(--tile-border);
+  border-radius: 8px;
+
+  &:hover {
+    filter: brightness(1.2);
+  }
+
+  &.active {
+    background: var(--picked);
+    border-color: var(--primary-color);
+  }
+
+  &.wide {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    height: 72px;
+    padding-right: 20px;
+  }
+
+  &.empty {
+    justify-content: center;
+    padding: 0;
+    border-style: dashed;
+    opacity: 0.6;
+  }
+}
+
+.mon.cdk-drag {
+  cursor: grab;
+}
+
+// Under the pointer while it is dragged
+.lifted {
+  --sprite-size: 44px;
+
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 4px 12px 4px 6px;
+  font-family: Audiowide, sans-serif;
+  font-size: 0.7rem;
+  color: white;
+  cursor: grabbing;
+  background: #2a2350;
+  border: 1px solid var(--primary-color);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 60%);
+}
+
+.cdk-drag-anchor,
+.cdk-drag-placeholder {
+  opacity: 0.35;
+}
+
+// Over another one: where it would go
+th[scope='col'] {
+  position: relative;
+}
+
+th:has(.mon:not(.cdk-drag-placeholder)) .cdk-drag-placeholder {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  height: 100%;
+  background: #3b2f78;
+  border-color: var(--primary-color);
+  opacity: 1;
+}
+
+.mon-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.remove {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 22px;
+  height: 22px;
+  font-size: 0.9rem;
+  color: inherit;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  opacity: 0.55;
+
+  &:hover {
+    opacity: 1;
+  }
+}
+
+.cell {
+  --tone: rgb(255 255 255 / 5%);
+
+  display: grid;
+  gap: 1px;
+  align-content: center;
+  justify-items: center;
+  width: 100%;
+  height: 72px;
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+  cursor: pointer;
+  background: var(--tone);
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 8px;
+
+  &:hover {
+    border-color: white;
+  }
+
+  &.none {
+    border-style: dashed;
+    opacity: 0.35;
+  }
+
+  &.great {
+    --tone: rgb(240 190 60 / 38%);
+
+    border-color: rgb(240 213 140 / 70%);
+
+    .out {
+      color: #ffd766;
+    }
+  }
+
+  &.win {
+    --tone: rgb(79 191 103 / 24%);
+  }
+
+  &.lose {
+    --tone: rgb(207 77 77 / 26%);
+  }
+
+  &.awful {
+    --tone: rgb(150 60 220 / 42%);
+
+    border-color: rgb(190 120 250 / 70%);
+
+    .in {
+      color: #ffd3ce;
+    }
+  }
+
+  &.maybe {
+    border-color: #c99a3e;
+  }
+
+  &.sure {
+    --tone: rgb(224 176 60 / 24%);
+
+    color: #ffd766;
+    border-color: #f0d58c;
+  }
+}
+
+.out {
+  font-weight: 600;
+  color: #a9efb5;
+}
+
+.in {
+  color: #ffb4ad;
+}
+
+.pace {
+  font-size: 0.66rem;
+  opacity: 0.7;
+}
+
+tfoot {
+  text-align: center;
+
+  td {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #a9efb5;
+  }
+
+  .missing {
+    color: #ff8d83;
+  }
+}
+
+h3 {
+  margin: 14px 0 6px;
+  font-size: 0.8rem;
+}
+
+.move {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+  padding: 0 6px;
+  font-family: Audiowide, sans-serif;
+  font-size: 0.68rem;
+}
+
+.target-head {
+  --sprite-size: 48px;
+
+  display: grid;
+  justify-items: center;
+  font-family: Audiowide, sans-serif;
+  font-size: 0.66rem;
+}
+
+.target {
+  height: 60px;
+  padding: 0 8px;
+}
+
+// The HP left: sure, then up to the roll. Green (120) when full, red (0) when none may be left
+.hp {
+  width: 100%;
+  height: 6px;
+  margin: 3px 0;
+  background: linear-gradient(
+    90deg,
+    hsl(var(--hue) 70% 52%) var(--worst),
+    hsl(var(--hue) 45% 36%) var(--worst) var(--best),
+    hsl(var(--hue) 60% 40% / 30%) var(--best)
+  );
+  border-radius: 3px;
+}
+
+.legend {
+  margin-top: 10px;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  opacity: 0.7;
+}
+
+@media (width <= 700px) {
+  .grid {
+    min-width: 720px;
+
+    th[scope='row'],
+    thead td:first-child {
+      width: 104px;
+    }
+  }
+
+  .mon.wide {
+    flex-direction: column;
+    gap: 0;
+    height: 92px;
+    padding-right: 4px;
+  }
+
+  .cell {
+    height: 92px;
+    white-space: nowrap;
+  }
+}
+
+.mark,
+.key {
+  display: none;
+}
+
+// The whole page on one screen: see calc.scss
+@media (width >= 1200px), ((width >= 900px) and (height >= 1000px)) {
+  .card {
+    display: grid;
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: 4px 16px;
+    align-items: start;
+    height: 100%;
+    padding: 8px;
+    border-radius: 10px;
+
+    > header {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .detail {
+    display: grid;
+    grid-area: 2 / 2;
+    gap: 4px;
+    align-self: start;
+  }
+
+  header {
+    flex-wrap: nowrap;
+    gap: 8px;
+    margin: 0;
+
+    h2 {
+      flex-shrink: 0;
+      font-size: 0.75rem;
+    }
+  }
+
+  .summary {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    font-size: 0.68rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .action {
+    flex-shrink: 0;
+    padding: 3px 7px;
+    font-size: 0.6rem;
+  }
+
+  .resize {
+    display: block;
+    min-width: 62px;
+  }
+
+  .scroll {
+    overflow: visible;
+    container-type: inline-size;
+  }
+
+  // As large as six columns allow
+  .grid {
+    min-width: 0;
+    font-size: clamp(0.58rem, 2.1cqw, 0.72rem);
+    border-spacing: 3px 2px;
+
+    th[scope='row'],
+    thead td:first-child {
+      width: 106px;
+    }
+  }
+
+  .grid.moves {
+    font-size: clamp(0.58rem, 2.25cqw, 0.72rem);
+
+    th[scope='row'],
+    thead td:first-child {
+      width: 107px;
+    }
+  }
+
+  .mon {
+    --sprite-size: 30px;
+
+    gap: 0;
+    height: 51px;
+    padding: 2px;
+    font-size: inherit;
+    border-radius: 6px;
+
+    &.wide {
+      gap: 2px;
+      height: 32px;
+      padding: 0 13px 0 0;
+      --sprite-size: 26px;
+    }
+
+    &.empty {
+      padding: 0;
+
+      span {
+        display: none;
+      }
+    }
+  }
+
+  // Narrower letters: the names fit
+  .mon-name {
+    font-family: 'Exo 2', sans-serif;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  th[scope='col'] .mon-name {
+    font-size: 0.92em;
+    letter-spacing: -0.01em;
+  }
+
+  .remove {
+    top: 0;
+    right: 0;
+    width: 15px;
+    height: 15px;
+    padding: 0;
+    font-size: 0.75rem;
+    line-height: 1;
+  }
+
+  .cell {
+    position: relative;
+    gap: 0;
+    height: 32px;
+    padding: 0;
+    overflow: hidden;
+    line-height: 1.15;
+    white-space: nowrap;
+    border-radius: 6px;
+
+    > .pace {
+      display: none;
+    }
+
+    // The duel on screen
+    &.current {
+      outline: 2px solid white;
+      outline-offset: -1px;
+    }
+
+    .out {
+      font-weight: 700;
+    }
+
+    .in {
+      font-weight: 500;
+    }
+  }
+
+  .mark {
+    position: absolute;
+    top: -2px;
+    right: 1px;
+    display: block;
+    font-size: 0.64rem;
+    font-weight: 700;
+    line-height: 1;
+
+    &.faster {
+      color: #6dff8a;
+    }
+
+    &.slower {
+      color: #ff7a6e;
+    }
+  }
+
+  tfoot td {
+    font-size: 0.7rem;
+  }
+
+  h3 {
+    margin: 0;
+    font-size: 0.65rem;
+  }
+
+  .move {
+    gap: 5px;
+    padding: 0 2px;
+    font-size: inherit;
+  }
+
+  .target {
+    height: 38px;
+    padding: 0;
+    font-weight: 600;
+
+    > .pace {
+      display: block;
+      font-size: 0.86em;
+      font-weight: 400;
+      opacity: 0.85;
+    }
+  }
+
+  .target-head {
+    --sprite-size: 26px;
+
+    font-size: inherit;
+  }
+
+  .hp {
+    width: calc(100% - 6px);
+    height: 4px;
+    margin: 1px 0;
+  }
+
+  // Under the moves, where there is room
+  .key {
+    display: flex;
+    flex-wrap: wrap;
+    grid-area: 2 / 2;
+    gap: 3px 12px;
+    align-self: end;
+    padding: 0;
+    margin: 0;
+    font-family: 'Exo 2', sans-serif;
+    font-size: 0.65rem;
+    list-style: none;
+
+    li {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .cell {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+    }
+
+    .lines {
+      display: block;
+      flex-basis: 100%;
+    }
+  }
+
+  .faster {
+    color: #6dff8a;
+  }
+
+  .slower {
+    color: #ff7a6e;
+  }
+
+  .legend {
+    display: none;
+  }
+
+  // One table under the other, each as wide as the page: no place kept for six foes
+  :host(.large) {
+    .card {
+      grid-template: auto / minmax(0, 1fr);
+      gap: 6px;
+      height: auto;
+    }
+
+    .detail,
+    .key {
+      grid-area: auto;
+    }
+
+    .gap {
+      display: none;
+    }
+
+    .grid {
+      font-size: 0.85rem;
+
+      th[scope='row'],
+      thead td:first-child {
+        width: 160px;
+      }
+
+      .mon {
+        --sprite-size: 38px;
+
+        height: 60px;
+      }
+
+      .mon.wide {
+        gap: 6px;
+        height: 40px;
+      }
+
+      .cell {
+        height: 40px;
+      }
+
+      .target {
+        height: 46px;
+        padding: 0 6px;
+      }
+    }
+
+    .target-head {
+      --sprite-size: 34px;
+    }
+
+    h3 {
+      font-size: 0.75rem;
+    }
+  }
+}

@@ -1,0 +1,50 @@
+import { TestBed } from '@angular/core/testing';
+import { PokemonDb } from '../../models/pokemon/pokemon-db';
+import { CalcReadiness } from './calc-readiness';
+
+describe('CalcReadiness', () => {
+  beforeEach(async () => {
+    localStorage.clear();
+    await TestBed.inject(PokemonDb).useGame('run-and-bun');
+  });
+  afterEach(async () => {
+    localStorage.clear();
+    await TestBed.inject(PokemonDb).useGame('radical-red');
+  });
+
+  it('folds down to its title, and stays so on the next visit', async () => {
+    const open = async () => {
+      const fixture = TestBed.createComponent(CalcReadiness);
+      await fixture.whenStable();
+      return { fixture, page: fixture.nativeElement as HTMLElement };
+    };
+    const { fixture, page } = await open();
+    const button = page.querySelector<HTMLButtonElement>('.fold')!;
+    expect(page.querySelector('.grid')).not.toBeNull();
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+
+    button.click();
+    await fixture.whenStable();
+    expect(page.querySelector('.grid')).toBeNull();
+    expect(page.querySelector('.summary')).not.toBeNull();
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    expect(page.classList).toContain('folded');
+
+    const next = await open();
+    expect(next.page.querySelector('.grid')).toBeNull();
+    next.page.querySelector<HTMLButtonElement>('.fold')!.click();
+    await next.fixture.whenStable();
+    expect(next.page.querySelector('.grid')).not.toBeNull();
+
+    // Enlarged, unless it is folded; kept too
+    const { classList } = next.page;
+    next.page.querySelector<HTMLButtonElement>('.resize')!.click();
+    await next.fixture.whenStable();
+    expect(classList).toContain('large');
+    next.page.querySelector<HTMLButtonElement>('.fold')!.click();
+    await next.fixture.whenStable();
+    expect(classList).not.toContain('large');
+    next.page.querySelector<HTMLButtonElement>('.fold')!.click();
+    expect((await open()).page.classList).toContain('large');
+  });
+});

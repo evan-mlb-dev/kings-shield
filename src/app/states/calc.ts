@@ -1,0 +1,1100 @@
+import {
+  computed,
+  inject,
+  Injectable,
+  linkedSignal,
+  resource,
+  signal,
+  untracked,
+} from '@angular/core';
+import { PokemonDb } from '../models/pokemon/pokemon-db';
+import { type Move, Pokemon } from '../services/pokemon.models';
+import type { GameId, ParsedPokemon, Stats } from '../services/save-file-parser';
+import { rulesOf } from '../shared/calc-rules';
+import {
+  ER_GRAVITY,
+  ER_STARTS_ON,
+  ER_TERRAIN,
+  ER_TRICK_ROOM,
+  ER_TRIGGERED,
+  ER_WEATHER,
+} from '../shared/elite-redux-calc';
+import { directEvolutionsOf } from '../shared/evolutions';
+import {
+  abilityName,
+  type ArenaId,
+  attack,
+  hpOf,
+  intimidated,
+  type Attack,
+  type Boosts,
+  type FieldState,
+  type Fighter,
+  type MoveOptions,
+  type MoveResult,
+  scares,
+  type SideState,
+  type StatusId,
+  type TerrainId,
+  type WeatherId,
+} from '../shared/damage-calc';
+import {
+  learnableMoves,
+  type LearnableMove,
+  learnLevel,
+  learnsetOf,
+  ownedTmNumbers,
+  progressStage,
+} from '../shared/learnset';
+import { GameStateService, pokemonKey } from './game-state';
+import { LevelCapState } from './level-cap';
+import { SaveEditorSession } from './save-editor-session';
+import { UnrestrictedState } from './unrestricted';
+
+/** See build-run-and-bun-data.mjs and the build-*-trainers.mjs scripts */
+interface TrainerMon {
+  species: number;
+  level: number;
+  item: number;
+  moves: number[];
+  ability: number;
+  nature: number;
+  /** 31 everywhere when missing */
+  ivs?: Stats;
+  /** None when missing */
+  evs?: Stats;
+  /** Elite Redux: the type of its Hidden Power */
+  hiddenPower?: string;
+}
+
+export interface Trainer {
+  /** Two of them when they fight side by side */
+  ids: number[];
+  name: string;
+  place: string;
+  /** Which level cap is on when they are met */
+  split: number;
+  /** Their defeat raises the level cap */
+  boss?: boolean;
+  double?: boolean;
+  woman?: boolean;
+  /** The rival's other number: Brendan or May, the same team */
+  twin?: number;
+  /** Elite Redux: no team in this difficulty, the game takes the one of Ace */
+  from?: 'Ace';
+  /** Elite Redux, Hell: abilities given to the whole team, and what is always on */
+  abilities?: number[];
+  field?: Pick<Battlefield, 'weather' | 'terrain'>;
+  party: TrainerMon[];
+}
+
+interface TrainerData {
+  splits: { cap: number; boss: string }[];
+  trainers: Trainer[];
+}
+
+/** Species → [item (or minus the move) that makes it a Mega, the Mega] */
+type Megas = Record<string, [number, number][]>;
+type Loader = () => Promise<{ default: unknown }>;
+
+/** A difficulty, with its own teams */
+interface Mode {
+  id: string;
+  label: string;
+  load: Loader;
+}
+
+/** The trainers of each game: one list for each difficulty, the first one until another is chosen */
+const GAMES: Readonly<Record<GameId, { modes: readonly Mode[]; megas?: Loader }>> = {
+  'radical-red': {
+    modes: [
+      {
+        id: 'normal',
+        label: 'Normal',
+        load: () => import('../data/radical-red/trainers-normal.json'),
+      },
+      {
+        id: 'hardcore',
+        label: 'Hardcore',
+        load: () => import('../data/radical-red/trainers-hardcore.json'),
+      },
+    ],
+    megas: () => import('../data/radical-red/megas.json'),
+  },
+  unbound: {
+    modes: [
+      {
+        id: 'vanilla',
+        label: 'Vanilla',
+        load: () => import('../data/unbound/trainers-vanilla.json'),
+      },
+      {
+        id: 'difficult',
+        label: 'Difficult',
+        load: () => import('../data/unbound/trainers-difficult.json'),
+      },
+      { id: 'expert', label: 'Expert', load: () => import('../data/unbound/trainers-expert.json') },
+      { id: 'insane', label: 'Insane', load: () => import('../data/unbound/trainers-insane.json') },
+    ],
+    megas: () => import('../data/unbound/megas.json'),
+  },
+  'renegade-platinum': {
+    modes: [{ id: '', label: '', load: () => import('../data/renegade-platinum/trainers.json') }],
+  },
+  'run-and-bun': {
+    modes: [{ id: '', label: '', load: () => import('../data/run-and-bun/trainers.json') }],
+  },
+  'elite-redux': {
+    modes: [
+      { id: 'ace', label: 'Ace', load: () => import('../data/elite-redux/trainers-ace.json') },
+      {
+        id: 'elite',
+        label: 'Elite',
+        load: () => import('../data/elite-redux/trainers-elite.json'),
+      },
+      { id: 'hell', label: 'Hell', load: () => import('../data/elite-redux/trainers-hell.json') },
+    ],
+  },
+};
+
+const MODE_KEY = 'king_shield_calc_mode_';
+function storedMode(game: GameId): string | null {
+  try {
+    return localStorage.getItem(MODE_KEY + game);
+  } catch {
+    return null;
+  }
+}
+
+/** What a Pokémon is, by the numbers of the game's data */
+interface Build {
+  level: number;
+  nature: number;
+  ability: number;
+  item: number;
+  moves: readonly number[];
+  ivs: Stats;
+  evs: Stats;
+}
+
+/** What the player changed on a Pokémon, for the calc only */
+export interface Edit extends Partial<Build> {
+  boosts?: Boosts;
+  status?: StatusId;
+  hp?: number;
+  abilityOn?: boolean;
+  /** Elite Redux: which of its abilities the battle has switched on */
+  active?: readonly string[];
+  /** Allies that fainted */
+  fainted?: number;
+  /** Set to false to keep the holder of a Mega Stone as it is */
+  mega?: boolean;
+  options?: readonly MoveOptions[];
+}
+
+export interface Entrant extends Build {
+  key: string;
+  speciesId: number;
+  /** The Mega its item makes of it */
+  megaId: number | null;
+  name: string;
+  shiny: boolean;
+  place: 'team' | 'box' | 'added' | 'foe';
+  /** Elite Redux: what the save says of it (random types and innates, unlocked ones) */
+  parsed?: ParsedPokemon;
+  /** Elite Redux: abilities it has on top of its innates */
+  extra?: readonly number[];
+  hiddenPower?: string;
+}
+
+/** The best move of a Pokémon on another */
+export interface Blow {
+  damage: readonly [number, number];
+  percent: readonly [number, number];
+  /** HP the target has left */
+  hp: number;
+}
+
+/** How two Pokémon do against each other */
+export interface Verdict {
+  out: Blow;
+  in: Blow;
+  /** 1: moves first, 0: speed tie, -1: moves last */
+  first: number;
+}
+
+/** Turns to take away the HP that are left */
+const turns = (damage: number, hp: number) =>
+  damage > 0 ? Math.min(10, Math.ceil(hp / damage)) : 10;
+/** At the worst rolls: turns to beat the opponent, turns to be beaten */
+const duel = ({ out, in: back }: Verdict) => ({
+  kills: turns(out.damage[0], out.hp),
+  dies: turns(back.damage[1], back.hp),
+});
+
+/** Higher is better: who falls first, at the worst rolls; the speed settles the draws */
+export function scoreOf(verdict: Verdict): number {
+  const { kills, dies } = duel(verdict);
+  const { out, in: back, first } = verdict;
+  return dies - kills + first / 2 + (out.percent[0] - back.percent[1]) / 10000;
+}
+
+export type Tone = 'great' | 'win' | 'lose' | 'awful';
+
+/**
+ * What a verdict means at a glance. Great: the opponent falls before it can strike, or three times
+ * sooner; awful: the same the other way round. As many turns each: the faster one wins.
+ */
+export function toneOf(verdict: Verdict): Tone {
+  const { kills, dies } = duel(verdict);
+  const { first } = verdict;
+  if (kills < dies || (kills === dies && first > 0)) {
+    return (kills === 1 && first > 0) || dies >= 3 * kills ? 'great' : 'win';
+  }
+  return (dies === 1 && first < 0) || kills >= 3 * dies ? 'awful' : 'lose';
+}
+
+/** Without the decimals, never to the player's advantage: its damage down, the opponent's up */
+export function wholePercents({ out, in: back }: Verdict): { out: string; in: string } {
+  const range = (blow: Blow, round: (value: number) => number) =>
+    `${blow.percent.map(round).join('–')}%`;
+  return { out: range(out, Math.floor), in: range(back, Math.ceil) };
+}
+
+export type SideId = 'mine' | 'foe';
+
+/** A move a Pokémon could have instead of one of its own, and what it would do */
+export interface MoveChoice extends LearnableMove {
+  result: MoveResult;
+}
+
+/** TMs then HMs, as learnset.ts numbers them */
+const ALL_TMS: ReadonlySet<number> = new Set(Array.from({ length: 200 }, (_, i) => i + 1));
+
+export const NO_BOOSTS: Boosts = { atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
+const NO_EVS: Stats = { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
+const FULL_IVS: Stats = { hp: 31, atk: 31, def: 31, spa: 31, spd: 31, spe: 31 };
+export const EMPTY_SIDE: SideState = {
+  reflect: false,
+  lightScreen: false,
+  auroraVeil: false,
+  stealthRock: false,
+  spikes: 0,
+  toxicSpikes: 0,
+  tailwind: false,
+  helpingHand: false,
+  friendGuard: false,
+  leechSeed: false,
+};
+
+const ABILITY_WEATHER: Readonly<Record<string, WeatherId>> = {
+  Drought: 'Sun',
+  'Desolate Land': 'Sun',
+  'Orichalcum Pulse': 'Sun',
+  Drizzle: 'Rain',
+  'Primordial Sea': 'Rain',
+  'Sand Stream': 'Sand',
+  'Snow Warning': 'Hail',
+};
+const ABILITY_TERRAIN: Readonly<Record<string, TerrainId>> = {
+  'Electric Surge': 'Electric',
+  'Hadron Engine': 'Electric',
+  'Grassy Surge': 'Grassy',
+  'Misty Surge': 'Misty',
+  'Psychic Surge': 'Psychic',
+};
+
+/** What is always on in the battles of some trainers, from the calc of SkiDY */
+interface Battlefield {
+  weather?: WeatherId;
+  terrain?: TerrainId;
+  arena?: ArenaId;
+}
+const BATTLEFIELDS: readonly (Battlefield & { who: RegExp })[] = [
+  { who: /\bAlice\b/, weather: 'Strong Winds' },
+  { who: /\bMel\b/, arena: 'Inverse Battle' },
+  { who: /\bGalavan\b/, terrain: 'Electric' },
+  { who: /\bBig Mo\b/, arena: 'Weight Speed' },
+  { who: /\bTessy\b/, weather: 'Heavy Rain' },
+  { who: /\bMoleman\b/, weather: 'Vicious Sandstorm' },
+  { who: /\bElias\b/, arena: 'Shadowy Veil' },
+  { who: /\bArabella\b/, terrain: 'Misty' },
+  { who: /\bTravon\b/, weather: 'Sand' },
+];
+
+export const SQUAD_SIZE = 6;
+const NO_EDIT: Edit = {};
+
+/** A verdict, and the field it was given on */
+interface Settled {
+  sides: Readonly<Record<SideId, SideState>>;
+  setting: string;
+  verdict: Verdict;
+}
+
+/** Copies share their numbers, not their place */
+const keyOf = (mon: ParsedPokemon) => `${pokemonKey(mon)} ${mon.box ?? 0}.${mon.slot}`;
+
+const sameList = <T>(a: readonly T[], b: readonly T[]) =>
+  a.length === b.length && a.every((value, i) => value === b[i]);
+
+/** The list with one entry put at another place */
+function moved<T>(list: readonly T[], from: number, to: number): T[] {
+  const others = list.filter((_, i) => i !== from);
+  return [...others.slice(0, to), list[from], ...others.slice(to)];
+}
+
+/** The damage calc: who fights, how, and what it gives. Kept while the site is open */
+@Injectable({ providedIn: 'root' })
+export class CalcState {
+  private readonly db = inject(PokemonDb);
+  private readonly gameState = inject(GameStateService);
+  private readonly session = inject(SaveEditorSession);
+  private readonly levelCap = inject(LevelCapState).cap;
+  private readonly unrestricted = inject(UnrestrictedState).on;
+
+  /** The game shown. Only changes with it, unlike the one of the data */
+  readonly game = computed(() => this.db.game());
+  readonly modes = computed(() => GAMES[this.game()].modes);
+  private readonly chosenMode = linkedSignal(() => storedMode(this.game()));
+  readonly mode = computed(
+    () =>
+      this.modes().find((mode) => mode.id === (this.chosenMode() ?? this.savedMode())) ??
+      this.modes()[0],
+  );
+  /** Elite Redux: a save tells its difficulty by the levels that unlock the innates */
+  private readonly savedMode = computed(() => {
+    const [mon] = this.save() ? [...this.gameState.team(), ...this.gameState.pc()] : [];
+    const [first = 1, second = 1] = mon?.innateLevels ?? [];
+    return first > 1 ? 'hell' : second > 1 ? 'elite' : 'ace';
+  });
+  readonly rules = computed(() => rulesOf(this.game()));
+
+  private readonly data = resource({
+    params: () => this.mode(),
+    loader: async ({ params: mode }) => {
+      const { megas } = GAMES[this.game()];
+      const [trainers, forms] = await Promise.all([mode.load(), megas?.()]);
+      return { ...(trainers.default as TrainerData), megas: forms?.default as Megas | undefined };
+    },
+  });
+  private readonly loaded = computed(() => (this.data.hasValue() ? this.data.value() : null));
+  readonly trainers = computed(() => this.loaded()?.trainers ?? []);
+  readonly splits = computed(() => this.loaded()?.splits ?? []);
+
+  private readonly save = computed(() => {
+    const save = this.gameState.pkmnData();
+    return save?.game === this.game() ? save : null;
+  });
+  // Compared by content: saving a move must not change the trainer shown nor the six
+  private readonly beaten = computed(() => this.save()?.beatenTrainers ?? [], { equal: sameList });
+  private readonly beatenIds = computed(() => new Set(this.beaten()));
+  private readonly saveTeam = computed(
+    () =>
+      (this.save() ? this.gameState.team() : [])
+        .filter((mon) => !mon.isEgg)
+        .map((mon) => keyOf(mon)),
+    { equal: sameList },
+  );
+
+  private readonly teamLevel = computed(() =>
+    Math.max(0, ...(this.save() ? this.gameState.team() : []).map((mon) => mon.level ?? 0)),
+  );
+
+  setMode(id: string): void {
+    if (id === this.mode()?.id) return;
+    this.kept.set(this.trainer());
+    this.chosenMode.set(id);
+    try {
+      localStorage.setItem(MODE_KEY + this.game(), id);
+    } catch {
+      // Storage unavailable: only for this visit
+    }
+  }
+
+  // ---------- Who fights ----------
+  /** Who was shown in the other difficulty */
+  private readonly kept = signal<Trainer | null>(null);
+  /**
+   * The one after the last trainer beaten in the save. The saves that do not tell: the first one of
+   * the part of the game where the levels of the team are allowed
+   */
+  readonly trainerIndex = linkedSignal(() => {
+    const trainers = this.trainers();
+    const kept = untracked(this.kept);
+    const same = kept
+      ? trainers.findIndex((t) => t.name === kept.name && t.place === kept.place)
+      : -1;
+    if (same >= 0) return same;
+    const last = trainers.reduce((at, t, i) => (this.isBeaten(t) ? i : at), -1);
+    if (last >= 0) return Math.min(last + 1, trainers.length - 1);
+    const level = this.teamLevel();
+    return Math.max(
+      0,
+      trainers.findIndex((t) => this.splits()[t.split].cap >= level),
+    );
+  });
+  /** The type two thirds of a team have, for each trainer; the first type counts in a draw */
+  readonly mainTypes = computed(() => {
+    const { species } = this.db;
+    return this.trainers().map(({ party }) => {
+      const count = new Map<string, number>();
+      for (const mon of party) {
+        species.get(mon.species)?.types.forEach(({ name }, i) => {
+          count.set(name, (count.get(name) ?? 0) + 1 + (i ? 0 : 0.01));
+        });
+      }
+      const [type, most] = [...count].sort((a, b) => b[1] - a[1])[0] ?? ['', 0];
+      return Math.floor(most) >= Math.max(2, (party.length * 2) / 3) ? type : null;
+    });
+  });
+  readonly trainer = computed<Trainer | null>(() => this.trainers()[this.trainerIndex()] ?? null);
+  readonly cap = computed(() => this.splits()[this.trainer()?.split ?? 0]?.cap ?? 100);
+
+  private readonly redux = computed(() => this.game() === 'elite-redux');
+  /** Elite Redux, Hell: everyone but the first ones is tougher, then five levels above */
+  private readonly hell = computed(() => this.redux() && this.mode()?.id === 'hell');
+  /** Elite Redux: the trainers are at the highest level of the player's team; the cap without one */
+  private readonly foeLevel = computed(() => {
+    if (!this.redux()) return null;
+    const level = (!this.atCap() && this.teamLevel()) || this.cap();
+    return Math.min(100, level + (this.hell() && (this.trainer()?.split ?? 0) >= 3 ? 5 : 0));
+  });
+
+  private readonly party = computed<Entrant[]>(() => {
+    const trainer = this.trainer();
+    if (!trainer) return [];
+    const level = this.foeLevel();
+    return trainer.party.map((mon, i) => ({
+      ...mon,
+      level: level ?? mon.level,
+      extra: trainer.abilities,
+      ivs: mon.ivs ?? FULL_IVS,
+      evs: (!this.save()?.evsDisabled && mon.evs) || NO_EVS,
+      key: `foe ${this.game()} ${this.mode()?.id} ${trainer.ids[0]} ${i}`,
+      speciesId: mon.species,
+      megaId: this.megaOf(mon.species, mon.item, mon.moves),
+      name: this.db.species.get(mon.species)?.name ?? '',
+      shiny: false,
+      place: 'foe',
+    }));
+  });
+
+  /** As the trainer has them, until the player moves them */
+  private readonly foeOrder = linkedSignal<readonly number[]>(() => this.party().map((_, i) => i));
+  readonly foes = computed(() => this.foeOrder().map((i) => this.party()[i]));
+
+  private readonly added = linkedSignal<GameId, readonly Entrant[]>({
+    source: this.game,
+    computation: () => [],
+  });
+  readonly roster = computed<Entrant[]>(() => {
+    const save = this.save();
+    const from = (mons: readonly ParsedPokemon[], place: 'team' | 'box') =>
+      mons.filter((mon) => !mon.isEgg).map((mon) => this.fromSave(mon, place));
+    return [
+      ...(save ? from(this.gameState.team(), 'team') : []),
+      ...(save ? from(this.gameState.pc(), 'box') : []),
+      ...this.added(),
+    ];
+  });
+
+  readonly foeIndex = linkedSignal({ source: this.trainer, computation: () => 0 });
+  readonly foe = computed(() => this.foes()[this.foeIndex()] ?? null);
+  private readonly mineKey = signal('');
+  readonly mine = computed(
+    () => this.roster().find((mon) => mon.key === this.mineKey()) ?? this.roster()[0] ?? null,
+  );
+
+  // ---------- How ----------
+  private readonly edits = signal<Readonly<Record<string, Edit>>>({});
+  /** The whole roster at the level cap of the trainer, as Endless Candies would put it */
+  readonly atCap = signal(false);
+  /** undefined: the one the abilities bring */
+  readonly weather = signal<WeatherId | null | undefined>(undefined);
+  readonly terrain = signal<TerrainId | null | undefined>(undefined);
+  readonly gravity = signal(false);
+  private readonly battlefield = computed<Battlefield | undefined>(() => {
+    if (this.redux()) return this.trainer()?.field;
+    const name = this.game() === 'unbound' ? (this.trainer()?.name ?? '') : '';
+    return BATTLEFIELDS.find(({ who }) => who.test(name));
+  });
+  /** As the trainer fights, until the player changes it */
+  readonly arena = linkedSignal<ArenaId | null>(() => this.battlefield()?.arena ?? null);
+  readonly trickRoom = signal(false);
+  /** undefined: as the trainer fights */
+  readonly doubles = linkedSignal(() => !!this.trainer()?.double);
+  readonly sides = signal<Readonly<Record<SideId, SideState>>>({
+    mine: EMPTY_SIDE,
+    foe: EMPTY_SIDE,
+  });
+
+  private readonly duelists = computed(() => `${this.mine()?.key} ${this.foe()?.key}`);
+  /** The sides whose Intimidate (and the like) is on: until one of the two Pokémon leaves */
+  readonly intimidate = linkedSignal<string, Readonly<Record<SideId, boolean>>>({
+    source: this.duelists,
+    computation: () => ({ mine: false, foe: false }),
+  });
+
+  /** The Pokémon opposite this one, when it uses Intimidate on it */
+  private fears(mon: Entrant): Fighter | null {
+    const [mine, foe] = [this.mine(), this.foe()];
+    const [side, other] =
+      mon.key === mine?.key ? (['foe', foe] as const) : (['mine', mine] as const);
+    if (!other || (mon.key !== mine?.key && mon.key !== foe?.key)) return null;
+    if (!this.intimidate()[side]) return null;
+    const by = this.unafraid(other);
+    return scares(by).length ? by : null;
+  }
+
+  // ---------- What it gives ----------
+  readonly fighters = computed(() => {
+    const [mine, foe] = [this.mine(), this.foe()];
+    return { mine: mine && this.fighter(mine), foe: foe && this.fighter(foe) };
+  });
+  readonly field = computed(() => this.fieldOf(this.fighters().mine, this.fighters().foe));
+
+  readonly attacks = computed<Record<SideId, Attack> | null>(() => {
+    const { mine, foe } = this.fighters();
+    if (!mine || !foe) return null;
+    const sides = this.sides();
+    const field = this.field();
+    const options = (mon: Entrant | null) => (mon && this.edits()[mon.key]?.options) ?? [];
+    return {
+      mine: attack(mine, foe, field, sides.mine, sides.foe, options(this.mine())),
+      foe: attack(foe, mine, field, sides.foe, sides.mine, options(this.foe())),
+    };
+  });
+
+  /** The chosen Pokémon against each one of the trainer's */
+  readonly againstFoes = computed(() => {
+    const { mine } = this.fighters();
+    return this.foes().map((foe) => (mine ? this.verdict(mine, this.fighter(foe)) : null));
+  });
+
+  /** An HP bar is being dragged: the roster waits for the end to be worked out and sorted again */
+  readonly sliding = signal(false);
+
+  /** Every Pokémon of the player against the chosen one of the trainer */
+  readonly verdicts = linkedSignal<boolean, ReadonlyMap<string, Verdict>>({
+    source: () => this.sliding(),
+    computation: (sliding, previous) => {
+      if (sliding && previous) return previous.value;
+      const { foe } = this.fighters();
+      return new Map(
+        foe ? this.roster().map((mon) => [mon.key, this.verdict(this.fighter(mon), foe)]) : [],
+      );
+    },
+  });
+
+  // ---------- Battle Readiness ----------
+  /** The six who will fight: those of the save, until the player changes them */
+  readonly squadKeys = linkedSignal<readonly string[]>(() => this.saveTeam());
+  readonly squad = computed(() => {
+    const byKey = new Map(this.roster().map((mon) => [mon.key, mon]));
+    return this.squadKeys().flatMap((key) => byKey.get(key) ?? []);
+  });
+
+  /** Each one of the six (rows) against each one of the trainer's (columns) */
+  readonly matrix = linkedSignal<boolean, Verdict[][]>({
+    source: () => this.sliding(),
+    computation: (sliding, previous) => {
+      if (sliding && previous) return previous.value;
+      const foes = this.foes().map((foe) => this.fighter(foe));
+      return this.squad().map((mon) => {
+        const mine = this.fighter(mon);
+        return foes.map((foe) => this.verdict(mine, foe));
+      });
+    },
+  });
+
+  /** Moves one of the six, or one of the trainer's; the duel stays the same */
+  move(side: SideId, from: number, to: number): void {
+    if (side === 'mine') {
+      this.squadKeys.set(
+        moved(
+          this.squad().map((mon) => mon.key),
+          from,
+          to,
+        ),
+      );
+      return;
+    }
+    const foe = this.foe();
+    this.foeOrder.update((order) => moved(order, from, to));
+    this.foeIndex.set(
+      Math.max(
+        0,
+        this.foes().findIndex((mon) => mon.key === foe?.key),
+      ),
+    );
+  }
+
+  enlist(key: string): void {
+    this.squadKeys.update((keys) =>
+      keys.includes(key) || this.squad().length >= SQUAD_SIZE
+        ? keys
+        : [...this.squad().map((mon) => mon.key), key],
+    );
+  }
+
+  dismiss(key: string): void {
+    this.squadKeys.update((keys) => keys.filter((other) => other !== key));
+  }
+
+  resetSquad(): void {
+    this.squadKeys.set(this.roster().flatMap((mon) => (mon.place === 'team' ? mon.key : [])));
+  }
+
+  hp(mon: Entrant): { max: number; left: number } {
+    return hpOf(this.fighter(mon));
+  }
+
+  moves(mon: Entrant): readonly Move[] {
+    return this.fighter(mon).moves;
+  }
+
+  /** Every move of a Pokémon on one of the other side */
+  blows(user: Entrant, target: Entrant, moves?: readonly Move[]): Attack {
+    const [from, to]: SideId[] = user.place === 'foe' ? ['foe', 'mine'] : ['mine', 'foe'];
+    const own = this.fighter(user);
+    const fighters = {
+      [from]: moves ? { ...own, moves } : own,
+      [to]: this.fighter(target),
+    };
+    return attack(
+      fighters[from],
+      fighters[to],
+      this.fieldOf(fighters['mine'], fighters['foe']),
+      this.sides()[from],
+      this.sides()[to],
+      moves ? [] : this.editOf(user.key).options,
+      false,
+    );
+  }
+
+  /** The other moves it can learn: those it can have now first, the hardest hitting on top */
+  choices(user: Entrant, target: Entrant): MoveChoice[] {
+    const { level, moves } = this.build(user);
+    const save = this.save();
+    const free = user.place === 'foe';
+    const learnable = learnableMoves(
+      user.speciesId,
+      free ? 100 : level,
+      // Without a save, nothing tells which TMs are owned
+      save && !free ? ownedTmNumbers(save.tmCase ?? [], this.db) : ALL_TMS,
+      this.db,
+      free ? Infinity : progressStage(this.cap(), this.db),
+    ).filter(({ move }) => !moves.includes(move.id));
+    const { results } = this.blows(
+      user,
+      target,
+      learnable.map(({ move }) => move),
+    );
+    return learnable
+      .map((choice, i) => ({ ...choice, result: results[i] }))
+      .sort(
+        (a, b) =>
+          Number(b.available) - Number(a.available) ||
+          b.result.damage[1] - a.result.damage[1] ||
+          Number(a.move.category === 'status') - Number(b.move.category === 'status') ||
+          a.move.name.localeCompare(b.move.name),
+      );
+  }
+
+  /** Another move in this place (0: none), without the critical hit and the hits of the old one */
+  setMove(mon: Entrant, slot: number, move: number): void {
+    const moves = [...this.build(mon).moves];
+    const options = [0, 1, 2, 3].map((i) => this.editOf(mon.key).options?.[i] ?? {});
+    if (move) {
+      const place = Math.min(slot, moves.length);
+      moves[place] = move;
+      options[place] = {};
+    } else {
+      moves.splice(slot, 1);
+      options.splice(slot, 1);
+    }
+    this.edit(mon.key, { moves, options });
+  }
+
+  isBeaten(trainer: Trainer): boolean {
+    const beaten = this.beatenIds();
+    return trainer.ids.every((id) => beaten.has(id)) || beaten.has(trainer.twin ?? 0);
+  }
+
+  pickMine(key: string): void {
+    this.mineKey.set(key);
+  }
+
+  step(by: number): void {
+    this.trainerIndex.update((i) => Math.max(0, Math.min(i + by, this.trainers().length - 1)));
+  }
+
+  /** The abilities of one side that the battle switches on */
+  switches(side: SideId): { name: string; on: boolean }[] {
+    const fighter = this.fighters()[side];
+    if (!fighter) return [];
+    const scary = scares(fighter);
+    const entry = scary.map((name) => ({ name, on: this.intimidate()[side] }));
+    if (this.redux()) {
+      const own = [fighter.ability, ...(fighter.innates ?? [])].flatMap((a) => a?.name ?? []);
+      const others = own.filter((name) => ER_TRIGGERED.has(name) && !scary.includes(name));
+      return [...entry, ...others.map((name) => ({ name, on: !!fighter.active?.includes(name) }))];
+    }
+    const name = abilityName(fighter);
+    const known = !entry.length && this.rules().triggered.has(name);
+    return known ? [{ name, on: fighter.abilityOn }] : entry;
+  }
+
+  switch(side: SideId, name: string): void {
+    const [mon, fighter] = [side === 'mine' ? this.mine() : this.foe(), this.fighters()[side]];
+    if (!mon || !fighter) return;
+    if (scares(fighter).includes(name)) {
+      this.intimidate.update((sides) => ({ ...sides, [side]: !sides[side] }));
+    } else if (fighter.active) {
+      const on = fighter.active;
+      this.edit(mon.key, {
+        active: on.includes(name) ? on.filter((other) => other !== name) : [...on, name],
+      });
+    } else this.edit(mon.key, { abilityOn: !fighter.abilityOn });
+  }
+
+  /** The Intimidate of this side does nothing to the other one */
+  readonly blocked = computed<Readonly<Record<SideId, boolean>>>(() => {
+    const [mine, foe] = [this.mine(), this.foe()];
+    if (!mine || !foe) return { mine: false, foe: false };
+    const [us, them] = [this.unafraid(mine), this.unafraid(foe)];
+    const field = this.fieldOf(us, them);
+    return {
+      mine: intimidated(them, us, field) === them.boosts,
+      foe: intimidated(us, them, field) === us.boosts,
+    };
+  });
+
+  editOf(key: string): Edit {
+    return this.edits()[key] ?? {};
+  }
+
+  edit(key: string, change: Edit): void {
+    this.edits.update((edits) => ({ ...edits, [key]: { ...edits[key], ...change } }));
+  }
+
+  /** What applies to one move of a Pokémon: critical hit, number of hits */
+  setOption(key: string, move: number, change: MoveOptions): void {
+    const options = [0, 1, 2, 3].map((i) => this.editOf(key).options?.[i] ?? {});
+    options[move] = { ...options[move], ...change };
+    this.edit(key, { options });
+  }
+
+  /** The Pokémon in the save being edited, with the changes made in the Save Editor */
+  private inSave(mon: Entrant): ParsedPokemon | null {
+    const save = this.session.save();
+    if (!save || (mon.place !== 'team' && mon.place !== 'box')) return null;
+    return [...save.team, ...save.pc].find((parsed) => keyOf(parsed) === mon.key) ?? null;
+  }
+
+  /** Its moves here are not those of the save */
+  movesChanged(mon: Entrant): boolean {
+    if (mon.place !== 'team' && mon.place !== 'box') return false;
+    return !sameList(this.build(mon).moves, this.inSave(mon)?.moves ?? mon.moves);
+  }
+
+  /**
+   * Writes its moves in the save of the site, with the rules of the Save Editor. Throws when they
+   * cannot be. Returns false when they wait in the Save Editor, with the other changes made there.
+   */
+  saveMoves(mon: Entrant): boolean {
+    const parsed = this.inSave(mon);
+    if (!parsed) {
+      throw new Error(this.session.unavailable() ?? 'This Pokémon is not in the save anymore.');
+    }
+    const { moves } = this.build(mon);
+    if (!moves.length) throw new Error('A Pokémon needs at least one move.');
+    if (!this.unrestricted()) {
+      const learnable = learnableMoves(
+        parsed.speciesId,
+        mon.level,
+        this.session.ownedTms(),
+        this.db,
+        progressStage(this.levelCap(), this.db),
+      );
+      const refused = moves
+        .filter((id) => !parsed.moves.includes(id))
+        .map((id) => ({ id, how: learnable.find(({ move }) => move.id === id) }))
+        .filter(({ how }) => !how?.available)
+        .map(({ id, how }) => `${this.db.moves.get(id)?.name} (${how?.note ?? 'cannot learn it'})`);
+      if (refused.length) throw new Error(`Not available yet: ${refused.join(', ')}.`);
+    }
+    // Those are for the player to save or to drop, in the Save Editor
+    const others = this.session.hasChanges();
+    this.session.apply(parsed, { moves: [...moves] });
+    this.session.moveLayouts.update((all) => new Map(all).set(pokemonKey(parsed), [...moves]));
+    if (others) return false;
+    this.session.saveToSite();
+    this.edits.update((edits) => {
+      const { moves: _saved, ...rest } = edits[mon.key] ?? {};
+      return { ...edits, [mon.key]: rest };
+    });
+    return true;
+  }
+
+  reset(key: string): void {
+    if (key === this.mine()?.key) this.intimidate.update((on) => ({ ...on, mine: false }));
+    if (key === this.foe()?.key) this.intimidate.update((on) => ({ ...on, foe: false }));
+    this.edits.update((edits) => {
+      const rest = { ...edits };
+      delete rest[key];
+      return rest;
+    });
+  }
+
+  setSide(side: SideId, change: Partial<SideState>): void {
+    this.sides.update((sides) => ({ ...sides, [side]: { ...sides[side], ...change } }));
+  }
+
+  resetField(): void {
+    this.weather.set(undefined);
+    this.terrain.set(undefined);
+    this.gravity.set(false);
+    this.trickRoom.set(false);
+    this.arena.set(this.battlefield()?.arena ?? null);
+    this.doubles.set(!!this.trainer()?.double);
+    this.sides.set({ mine: EMPTY_SIDE, foe: EMPTY_SIDE });
+  }
+
+  /** A Pokémon that is not in the save, at the level cap, with the last moves it learnt */
+  add(speciesId: number): void {
+    const species = this.db.species.get(speciesId);
+    if (!species) return;
+    const key = `added ${speciesId} ${Date.now()}`;
+    const [hidden, first] = species.abilityIds;
+    const learnt = learnsetOf(speciesId, this.db)
+      .levelUp.map(({ move }) => move.id)
+      .filter((id) => learnLevel(speciesId, id, this.db) <= this.cap());
+    this.added.update((mons) => [
+      ...mons,
+      {
+        key,
+        speciesId,
+        megaId: null,
+        name: species.name,
+        shiny: false,
+        place: 'added',
+        level: this.cap(),
+        nature: 0,
+        ability: first || hidden,
+        item: 0,
+        moves: [...new Set(learnt)].slice(-4),
+        ivs: FULL_IVS,
+        evs: NO_EVS,
+      },
+    ]);
+    this.mineKey.set(key);
+  }
+
+  remove(key: string): void {
+    this.added.update((mons) => mons.filter((mon) => mon.key !== key));
+    this.reset(key);
+  }
+
+  /** The Pokémon with its changes, by numbers: what the editor shows */
+  build(mon: Entrant): Build & { speciesId: number; megaId: number | null } {
+    const edit = this.editOf(mon.key);
+    const item = edit.item ?? mon.item;
+    const megaId = this.megaOf(mon.speciesId, item, edit.moves ?? mon.moves);
+    const speciesId = (edit.mega !== false && megaId) || mon.speciesId;
+    const mega = speciesId !== mon.speciesId;
+    const capped = mon.place !== 'foe' && this.atCap();
+    return {
+      speciesId,
+      megaId,
+      item,
+      level: edit.level ?? (capped ? this.cap() : mon.level),
+      nature: edit.nature ?? mon.nature,
+      ability:
+        edit.ability ??
+        (mega ? this.db.species.get(speciesId)?.abilityIds.find((id) => id) : undefined) ??
+        mon.ability,
+      moves: edit.moves ?? mon.moves,
+      ivs: edit.ivs ?? mon.ivs,
+      evs: edit.evs ?? mon.evs,
+    };
+  }
+
+  // What did not change is not worked out again: a full PC is hundreds of duels at each click
+  private readonly fighterOf = new WeakMap<
+    Entrant,
+    { own: Fighter; by: Fighter; sky: string; is: Fighter }
+  >();
+  private readonly unafraidOf = new WeakMap<Entrant, { edit: Edit; cap: number; is: Fighter }>();
+  private readonly verdictOf = new WeakMap<Fighter, WeakMap<Fighter, Settled>>();
+
+  /** The same object as long as nothing changed on it, but for what the other one does to it */
+  private unafraid(mon: Entrant): Fighter {
+    const edit = this.edits()[mon.key] ?? NO_EDIT;
+    const cap = mon.place !== 'foe' && this.atCap() ? this.cap() : 0;
+    const known = this.unafraidOf.get(mon);
+    if (known?.edit === edit && known.cap === cap) return known.is;
+    const is = this.newFighter(mon, edit);
+    this.unafraidOf.set(mon, { edit, cap, is });
+    return is;
+  }
+
+  /** The same object as long as nothing changed on it */
+  private fighter(mon: Entrant): Fighter {
+    const own = this.unafraid(mon);
+    const by = this.fears(mon);
+    if (!by) return own;
+    const field = mon.place === 'foe' ? this.fieldOf(by, own) : this.fieldOf(own, by);
+    const sky = String(field.weather);
+    const known = this.fighterOf.get(mon);
+    if (known?.own === own && known.by === by && known.sky === sky) return known.is;
+    const is = { ...own, boosts: intimidated(own, by, field) };
+    this.fighterOf.set(mon, { own, by, sky, is });
+    return is;
+  }
+
+  private newFighter(mon: Entrant, edit: Edit): Fighter {
+    const build = this.build(mon);
+    const fighter: Fighter = {
+      game: this.game(),
+      species: this.db.species.get(build.speciesId)!,
+      level: build.level,
+      nature: this.db.natures[build.nature] ?? null,
+      ability: this.db.abilities.get(build.ability) ?? null,
+      abilityOn: false,
+      item: this.db.items.get(build.item) ?? null,
+      moves: build.moves.map((id) => this.db.moves.get(id)).filter((move) => !!move),
+      ivs: build.ivs,
+      evs: build.evs,
+      boosts: edit.boosts ?? NO_BOOSTS,
+      status: edit.status ?? '',
+      hp: edit.hp ?? 100,
+      fainted: edit.fainted,
+    };
+    if (this.redux()) return { ...fighter, ...this.reduxPart(mon, edit, build) };
+    const ability = abilityName(fighter);
+    // Intimidate is already in the stages of the other one
+    if (ability !== 'Intimidate') {
+      fighter.abilityOn = edit.abilityOn ?? this.rules().startsOn.has(ability);
+    }
+    return fighter;
+  }
+
+  /** What a Pokémon of Elite Redux has more: its innates, those that are on… */
+  private reduxPart(
+    { parsed, extra = [], hiddenPower, place }: Entrant,
+    edit: Edit,
+    { speciesId, level }: { speciesId: number; level: number },
+  ): Partial<Fighter> {
+    const species = this.db.species.get(speciesId)!;
+    const is = parsed && Pokemon.fromParsed({ ...parsed, speciesId, level }, this.db);
+    const own = is
+      ? is.innates.filter((innate) => innate.unlocked).map((innate) => innate.ability)
+      : (species.innateIds ?? []).flatMap((id) => this.db.abilities.get(id) ?? []);
+    const innates = [...own, ...extra.flatMap((id) => this.db.abilities.get(id) ?? [])];
+    return {
+      species: is?.types.length ? { ...species, types: is.types } : species,
+      innates,
+      active: edit.active ?? [...ER_STARTS_ON],
+      hiddenPower: is?.hiddenPower?.name ?? hiddenPower,
+      evolves: directEvolutionsOf(speciesId, this.db).length > 0,
+      guarded: place === 'foe' && this.hell() && (this.trainer()?.split ?? 0) >= 2,
+    };
+  }
+
+  /** What the abilities of both sides bring to the field of Elite Redux */
+  private reduxField(mine: Fighter | null, foe: Fighter | null): Partial<FieldState> {
+    const names = [foe, mine].flatMap((mon) =>
+      mon ? [mon.ability, ...(mon.innates ?? [])].flatMap((ability) => ability?.name ?? []) : [],
+    );
+    const brought = <T>(by: ReadonlyMap<string, T>) =>
+      names.map((name) => by.get(name)).find((value) => value !== undefined) ?? null;
+    const [weather, terrain, always] = [this.weather(), this.terrain(), this.battlefield()];
+    return {
+      weather: weather === undefined ? (always?.weather ?? brought(ER_WEATHER)) : weather,
+      terrain: terrain === undefined ? (always?.terrain ?? brought(ER_TERRAIN)) : terrain,
+      gravity: this.gravity() || names.some((name) => ER_GRAVITY.includes(name)),
+      trickRoom: this.trickRoom() !== names.includes(ER_TRICK_ROOM),
+      lasting: weather === undefined && !!always?.weather,
+      hell: this.hell(),
+    };
+  }
+
+  private fieldOf(mine: Fighter | null, foe: Fighter | null): FieldState {
+    const abilities = [foe, mine].map((mon) => (mon ? abilityName(mon) : ''));
+    const brought = <T>(by: Readonly<Record<string, T>>) =>
+      abilities.map((name) => by[name]).find((value) => value !== undefined) ?? null;
+    const [weather, terrain] = [this.weather(), this.terrain()];
+    const always = this.battlefield();
+    const own = brought(ABILITY_WEATHER);
+    // Hail in the older generations
+    const auto = own === 'Hail' && this.rules().weathers.includes('Snow') ? 'Snow' : own;
+    return {
+      weather: weather === undefined ? (always?.weather ?? auto) : weather,
+      terrain: terrain === undefined ? (always?.terrain ?? brought(ABILITY_TERRAIN)) : terrain,
+      gravity: this.gravity(),
+      trickRoom: this.trickRoom(),
+      doubles: this.doubles(),
+      arena: this.arena(),
+      ...(this.redux() ? this.reduxField(mine, foe) : {}),
+    };
+  }
+
+  private verdict(mine: Fighter, foe: Fighter): Verdict {
+    const field = this.fieldOf(mine, foe);
+    const sides = this.sides();
+    const against = this.verdictOf.get(mine) ?? new WeakMap<Fighter, Settled>();
+    const known = against.get(foe);
+    const setting = Object.values(field).join();
+    if (known?.sides === sides && known.setting === setting) return known.verdict;
+    const verdict = this.newVerdict(mine, foe, field, sides);
+    this.verdictOf.set(mine, against.set(foe, { sides, setting, verdict }));
+    return verdict;
+  }
+
+  private newVerdict(
+    mine: Fighter,
+    foe: Fighter,
+    field: FieldState,
+    sides: Readonly<Record<SideId, SideState>>,
+  ): Verdict {
+    const out = attack(mine, foe, field, sides.mine, sides.foe, [], false);
+    const back = attack(foe, mine, field, sides.foe, sides.mine, [], false);
+    const best = ({ results }: Attack, target: Fighter) =>
+      results.reduce<Blow>(
+        (top, { damage, percent }) =>
+          damage[1] > top.damage[1] ? { ...top, damage, percent } : top,
+        { damage: [0, 0], percent: [0, 0], hp: hpOf(target).left },
+      );
+    const first = Math.sign(out.speed - back.speed) * (field.trickRoom ? -1 : 1);
+    return { out: best(out, foe), in: best(back, mine), first };
+  }
+
+  private megaOf(speciesId: number, item: number, moves: readonly number[]): number | null {
+    const own = this.db.megas.get(speciesId)?.get(item);
+    if (own) return own;
+    const forms = this.loaded()?.megas?.[speciesId] ?? [];
+    return forms.find(([by]) => (by < 0 ? moves.includes(-by) : by === item))?.[1] ?? null;
+  }
+
+  private fromSave(parsed: ParsedPokemon, place: 'team' | 'box'): Entrant {
+    const mon = Pokemon.fromParsed(parsed, this.db);
+    return {
+      key: keyOf(parsed),
+      speciesId: parsed.speciesId,
+      megaId: this.megaOf(parsed.speciesId, parsed.heldItem, parsed.moves),
+      name: mon.nickname,
+      shiny: mon.isShiny,
+      place,
+      level: mon.level ?? 1,
+      nature: mon.nature ? this.db.natures.indexOf(mon.nature) : 0,
+      ability: mon.ability?.id ?? 0,
+      item: parsed.heldItem,
+      moves: parsed.moves,
+      ivs: parsed.ivs,
+      evs: this.save()?.evsDisabled ? NO_EVS : parsed.evs,
+      ...(this.redux() ? { parsed } : {}),
+    };
+  }
+}

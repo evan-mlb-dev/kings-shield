@@ -22,6 +22,7 @@ Works on desktop and on phones, with nothing to install.
 - **Save Editor**: change the level, nature, ability, item, moves, EVs, IVs and shininess of your Pokémon, then download the edited save. The moves can be searched and filtered by type, category or effect. Always keep a copy of your original save. An optional **Unrestricted** mode gives any move, adds any Pokémon and, in Elite Redux and Renegade Platinum, gives almost any ability.
 - **Builds**: the builds of the players and the recommended ones, to filter, vote for and load into your save. Share yours, with or without an account.
 - **Dex**: every Pokémon of the game of the loaded save, with its stats, match-ups, forms, evolutions, abilities and moves. Search by name, number, type, ability or move. The Locations tab lists the wild Pokémon of each place, with their levels and chances.
+- **Calc**: the damage of your team and PC against every trainer of the game, both ways, with the rules of each hack (abilities, innates, items, weather, hazards, screens…). Battle Readiness shows your six against the whole team of the trainer at a glance.
 - **Type chart**: interactive 18×18 chart with the strengths and weaknesses of each type.
 - **Soul Link**: connect with another player (peer to peer, room code), see your linked Pokémon (same met location, or linked by hand) and run a turn-based champ select that fills both teams pair by pair.
 - **History**: in the Soul Link tab, the finished runs, each with its deaths on a timeline and both players' body counts.
@@ -61,21 +62,24 @@ Then open http://localhost:4200/.
 
 The Pokémon data lives in `src/app/data/`. Scripts to refresh it:
 
-| Script                                                         | Output                                                                                                                                                            |
-| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `node src/app/data/build-pokemon-db.mjs <rawDir>`              | Species, moves, abilities, items, natures and types from the Radical Red dex export                                                                               |
-| `node src/app/data/fetch-growth-rates.mjs`                     | `growth-rates.json`: experience curves (used to compute PC levels)                                                                                                |
-| `node src/app/data/fetch-smogon-data.mjs`                      | `smogon.json`: Smogon tiers and dex links                                                                                                                         |
-| `node src/app/data/fetch-evolutions.mjs`                       | `evolutions.json`: evolutions of every species (Save Editor)                                                                                                      |
-| `node src/app/data/fetch-shiny-sprites.mjs`                    | `public/images/pokemon/shiny/`: shiny front sprites                                                                                                               |
-| `node src/app/data/fetch-learnsets.mjs`                        | `learnsets.json`: level-up moves, TMs and move tutors (with where and when they are reached) of every species (Save Editor)                                       |
-| `node src/app/data/fetch-move-descriptions.mjs`                | Move descriptions from Smogon in `moves.json` (run after `build-pokemon-db.mjs`)                                                                                  |
-| `node src/app/data/build-unbound-data.mjs`                     | `unbound/game-data.json`: Pokémon Unbound species, moves, abilities, items, learnsets and evolutions (loaded only for Unbound saves)                              |
-| `node src/app/data/build-elite-redux-data.mjs`                 | `elite-redux/game-data.json` and the sprites only Elite Redux has (loaded only for Elite Redux saves)                                                             |
-| `node src/app/data/build-run-and-bun-data.mjs <rom.gba>`       | `run-and-bun/game-data.json`, read from your own ROM of Run & Bun 1.07 (loaded only for Run & Bun saves)                                                          |
-| `node src/app/data/build-renegade-platinum-data.mjs <rom.nds>` | `renegade-platinum/game-data.json`, read from your own ROM of the hack, not randomized (loaded only for Renegade Platinum saves)                                  |
-| `node src/app/data/build-encounters.mjs <game> <rom>`          | `<game>/encounters.json`: the wild Pokémon of each place, read from your own ROM (`radical-red`, `unbound`, `renegade-platinum` or `run-and-bun`, not randomized) |
-| `node src/app/data/fetch-move-targets.mjs`                     | Spread moves (everyone / both foes) and priorities in `moves.json` (run after `build-pokemon-db.mjs`)                                                             |
+| Script                                                         | Output                                                                                                                                                                         |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `node src/app/data/build-pokemon-db.mjs <rawDir>`              | Species, moves, abilities, items, natures and types from the Radical Red dex export                                                                                            |
+| `node src/app/data/fetch-growth-rates.mjs`                     | `growth-rates.json`: experience curves (used to compute PC levels)                                                                                                             |
+| `node src/app/data/fetch-smogon-data.mjs`                      | `smogon.json`: Smogon tiers and dex links                                                                                                                                      |
+| `node src/app/data/fetch-evolutions.mjs`                       | `evolutions.json`: evolutions of every species (Save Editor)                                                                                                                   |
+| `node src/app/data/fetch-shiny-sprites.mjs`                    | `public/images/pokemon/shiny/`: shiny front sprites                                                                                                                            |
+| `node src/app/data/fetch-learnsets.mjs`                        | `learnsets.json`: level-up moves, TMs and move tutors (with where and when they are reached) of every species (Save Editor)                                                    |
+| `node src/app/data/fetch-move-descriptions.mjs`                | Move descriptions from Smogon in `moves.json` (run after `build-pokemon-db.mjs`)                                                                                               |
+| `node src/app/data/build-unbound-data.mjs`                     | `unbound/game-data.json`: Pokémon Unbound species, moves, abilities, items, learnsets and evolutions (loaded only for Unbound saves)                                           |
+| `node src/app/data/build-elite-redux-data.mjs`                 | `elite-redux/game-data.json` and the sprites only Elite Redux has (loaded only for Elite Redux saves)                                                                          |
+| `node src/app/data/build-run-and-bun-data.mjs <rom.gba>`       | `run-and-bun/game-data.json`, read from your own ROM of Run & Bun 1.07 (loaded only for Run & Bun saves)                                                                       |
+| `node src/app/data/build-renegade-platinum-data.mjs <rom.nds>` | `renegade-platinum/game-data.json`, read from your own ROM of the hack, not randomized (loaded only for Renegade Platinum saves)                                               |
+| `node src/app/data/build-encounters.mjs <game> <rom>`          | `<game>/encounters.json`: the wild Pokémon of each place, read from your own ROM (`radical-red`, `unbound`, `renegade-platinum` or `run-and-bun`, not randomized)              |
+| `node src/app/data/fetch-move-targets.mjs`                     | Spread moves (everyone / both foes) and priorities in `moves.json` (run after `build-pokemon-db.mjs`)                                                                          |
+| `node src/app/data/build-<game>-trainers.mjs <rom>`            | `<game>/trainers*.json`: the teams of the trainers for the Calc, read from your own ROM (`radical-red`, `unbound` or `renegade-platinum`); Run & Bun's come with its game data |
+| `node src/app/data/build-elite-redux-trainers.mjs`             | `elite-redux/trainers-*.json` and `calc-data.json`: teams, moves and items for the Calc                                                                                        |
+| `node src/app/data/fetch-trainer-sprites.mjs`                  | `public/images/trainers/`: the sprites of the trainer classes                                                                                                                  |
 
 ## Versioning
 
@@ -99,8 +103,9 @@ Every push to `main` builds the app and publishes it on GitHub Pages (`.github/w
 - Pokémon Unbound data: [Skeli789/Dynamic-Pokemon-Expansion](https://github.com/Skeli789/Dynamic-Pokemon-Expansion/tree/Unbound) (Unbound branch, WTFPL) and [Skeli789/Complete-Fire-Red-Upgrade](https://github.com/Skeli789/Complete-Fire-Red-Upgrade) (move stats, move and ability names); place names from [ydarissep/Unbound-Pokedex](https://github.com/ydarissep/Unbound-Pokedex)
 - Pokémon Renegade Platinum by Drayano: species, moves, learnsets and evolutions read from the hack
 - Pokémon Run & Bun by dekzeh: species, moves, learnsets, evolutions and wild Pokémon read from the hack
+- Damage calc: the engine of [smogon/damage-calc](https://github.com/smogon/damage-calc) (MIT), with the rules of each hack. Run & Bun: rules and trainer order of [dekzeh's calc](https://github.com/dekzeh/calc) (MIT). Radical Red: [cedricharb/RRCalc](https://github.com/cedricharb/RRCalc) (MIT). Unbound: Complete-Fire-Red-Upgrade, the Unbound calc by SkiDY and Owakeningowl, and hzla's calc for the main battles. Renegade Platinum: trainer order of hzla's calc. Elite Redux: own engine written from eliteredux-source and er-config. The trainers are read from the hacks, those of Elite Redux from ER-nextdex
 - The Run & Bun documentation ("Changements de mécaniques"): its level caps and the boss that raises each one
-- Smogon tiers and some sprites: [Pokémon Showdown](https://play.pokemonshowdown.com/)
+- Smogon tiers, the trainer sprites and some others: [Pokémon Showdown](https://play.pokemonshowdown.com/)
 - Smogon analyses (dex links to the highest tier): [data.pkmn.cc](https://data.pkmn.cc/)
 - Item sprites and growth rates: [PokeAPI](https://pokeapi.co/)
 - Type icons: [partywhale/pokemon-type-icons](https://github.com/partywhale/pokemon-type-icons) (MIT)

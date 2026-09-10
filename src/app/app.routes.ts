@@ -15,6 +15,11 @@ export const routes: Routes = [
     title: "Dex · King's Shield",
   },
   {
+    path: 'calc',
+    loadComponent: () => import('./pages/calc/calc').then((m) => m.CalcPage),
+    title: "Calc · King's Shield",
+  },
+  {
     path: 'builds',
     loadComponent: () => import('./pages/builds/builds').then((m) => m.BuildsPage),
     title: "Builds · King's Shield",

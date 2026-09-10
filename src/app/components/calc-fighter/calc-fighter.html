@@ -1,0 +1,500 @@
+@let who = fighter();
+@if (who) {
+  <article
+    class="card type-tint"
+    [style.--type-1]="typeColor(who.species.types[0].name)"
+    [style.--type-2]="typeColor((who.species.types[1] ?? who.species.types[0]).name)"
+  >
+    <header>
+      <app-pokemon-sprite
+        [speciesId]="build().speciesId"
+        [name]="mon().name"
+        [shiny]="mon().shiny"
+      />
+      <div class="identity">
+        <h3>
+          {{ mon().name }} <small>Lv {{ who.level }}</small>
+        </h3>
+        <p class="types">
+          @for (type of who.species.types; track type.name) {
+            <app-type-icon [name]="type.name" />
+          }
+          @if (build().megaId) {
+            <label class="mega">
+              <input
+                type="checkbox"
+                [checked]="edit().mega !== false"
+                (change)="set({ mega: edit().mega === false, ability: undefined })"
+              />
+              Mega
+            </label>
+          }
+        </p>
+        <p class="facts">
+          <span
+            class="ability"
+            tabindex="0"
+            [app-ability-tip]="who.ability"
+            [on]="switched(who.ability?.name)"
+            [blocked]="stopped(who.ability?.name)"
+            >{{ who.ability?.name ?? 'No ability' }}</span
+          >
+          @for (ability of switches(); track ability.name) {
+            @if (ability.name === who.ability?.name) {
+              <label
+                class="mega"
+                [app-ability-tip]="who.ability"
+                [on]="ability.on"
+                [blocked]="stopped(ability.name)"
+              >
+                <input
+                  type="checkbox"
+                  [checked]="ability.on"
+                  (change)="state.switch(side(), ability.name)"
+                />
+                {{ ability.on && stopped(ability.name) ? 'Blocked' : 'Active' }}
+              </label>
+            }
+          }
+          @if (avenger()) {
+            <select
+              class="hits"
+              aria-label="Allies that fainted"
+              title="Allies that fainted"
+              (change)="set({ fainted: +$any($event.target).value })"
+            >
+              @for (n of [0, 1, 2, 3, 4, 5]; track n) {
+                <option [value]="n" [selected]="n === (edit().fainted ?? 0)">
+                  {{ n }} fainted
+                </option>
+              }
+            </select>
+          }
+          <app-nature-picker
+            compact
+            [value]="build().nature"
+            (valueChange)="set({ nature: $event })"
+          />
+          <span class="item">
+            @if (who.item; as item) {
+              <app-item-icon [id]="item.id" [name]="item.name" />
+            }
+            <input
+              #item
+              class="quick"
+              list="calc-items"
+              placeholder="No item"
+              aria-label="Held item"
+              [title]="who.item?.name ?? 'No item'"
+              [value]="who.item?.name ?? ''"
+              (focus)="item.select()"
+              (change)="setItem(item)"
+            />
+          </span>
+        </p>
+        @if (redux()) {
+          <p class="innates">
+            @for (innate of who.innates; track innate.id) {
+              @let on = switched(innate.name);
+              @if (on === undefined) {
+                <span tabindex="0" [app-ability-tip]="innate">{{ innate.name }}</span>
+              } @else {
+                <button
+                  type="button"
+                  [class.on]="on"
+                  [app-ability-tip]="innate"
+                  [on]="on"
+                  [blocked]="stopped(innate.name)"
+                  [attr.aria-pressed]="on"
+                  (click)="state.switch(side(), innate.name)"
+                >
+                  {{ innate.name }}
+                </button>
+              }
+            } @empty {
+              <span>No innate unlocked</span>
+            }
+          </p>
+        }
+      </div>
+      <p class="speed" [class.first]="pace() === 1" [class.last]="pace() === -1">
+        <strong>{{ attack()?.speed ?? summary()?.spe }}</strong>
+        {{
+          pace() === 1
+            ? 'Moves first'
+            : pace() === -1
+              ? 'Moves last'
+              : pace() === 0
+                ? 'Speed tie'
+                : 'Speed'
+        }}
+      </p>
+    </header>
+
+    @if (life(); as hp) {
+      <div
+        class="life"
+        [class.half]="hp.percent <= 50"
+        [class.low]="hp.percent <= 20"
+        [style.--hp.%]="hp.percent"
+      >
+        <input
+          #bar
+          type="range"
+          min="1"
+          [max]="hp.max"
+          [value]="hp.left"
+          [attr.aria-label]="'HP of ' + mon().name"
+          (input)="setHp(bar, hp.max)"
+          (pointerdown)="state.sliding.set(true)"
+          (pointerup)="state.sliding.set(false)"
+          (pointercancel)="state.sliding.set(false)"
+        />
+        <input
+          #left
+          class="text-input"
+          type="number"
+          min="1"
+          [max]="hp.max"
+          [value]="hp.left"
+          [attr.aria-label]="'HP left of ' + mon().name"
+          (change)="setHp(left, hp.max)"
+        />
+        <span class="life-text">/ {{ hp.max }} HP</span>
+        <strong>{{ hp.percent }}%</strong>
+      </div>
+    }
+
+    <div class="moves">
+      @for (slot of [0, 1, 2, 3]; track slot) {
+        @let result = attack()?.results?.[slot];
+        @if (result) {
+          <div class="move" [class.shown]="slot === shown()">
+            <button
+              type="button"
+              class="swap"
+              title="Change this move"
+              [attr.aria-label]="'Change ' + result.move.name"
+              [attr.aria-expanded]="picking() === slot"
+              (click)="openPicker(slot)"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4-4-4 4 4 4" />
+              </svg>
+            </button>
+            <button type="button" class="move-main" (click)="shown.set(slot)">
+              <span
+                class="bar"
+                [style.--min.%]="result.percent[0] > 100 ? 100 : result.percent[0]"
+                [style.--max.%]="result.percent[1] > 100 ? 100 : result.percent[1]"
+              ></span>
+              <app-type-icon variant="square" [name]="result.type" />
+              <span class="move-name">{{ result.move.name }}</span>
+              <span
+                class="ko"
+                [class.sure]="result.ko.startsWith(sure)"
+                [class.ohko]="result.ko.startsWith(sure + 'OHKO')"
+                [title]="result.ko"
+                >{{ result.ko.replace(sure, '') }}</span
+              >
+              <span class="percent" [class.kills]="result.damage[0] >= targetHp()">
+                @if (result.rolls.length) {
+                  {{ result.percent[0] }}–{{ result.percent[1] }}%
+                  <small>{{ result.damage[0] }}–{{ result.damage[1] }} HP</small>
+                } @else {
+                  —
+                }
+              </span>
+            </button>
+            @if (hitChoices(result.move, who); as hits) {
+              @if (hits.length) {
+                <select
+                  class="hits"
+                  [attr.aria-label]="'Hits of ' + result.move.name"
+                  (change)="
+                    state.setOption(mon().key, slot, {
+                      hits: +$any($event.target).value || undefined,
+                    })
+                  "
+                >
+                  <option value="">Hits</option>
+                  @for (n of hits; track n) {
+                    <option [value]="n" [selected]="edit().options?.[slot]?.hits === n">
+                      ×{{ n }}
+                    </option>
+                  }
+                </select>
+              }
+            }
+            @if (zMove(result.move, result.move.type.name, who)) {
+              <button
+                type="button"
+                class="crit"
+                title="As a Z-Move"
+                [class.on]="edit().options?.[slot]?.z"
+                [attr.aria-pressed]="!!edit().options?.[slot]?.z"
+                (click)="state.setOption(mon().key, slot, { z: !edit().options?.[slot]?.z })"
+              >
+                Z
+              </button>
+            }
+            <button
+              type="button"
+              class="crit"
+              [class.on]="edit().options?.[slot]?.crit"
+              [attr.aria-pressed]="!!edit().options?.[slot]?.crit"
+              [disabled]="!result.rolls.length"
+              (click)="state.setOption(mon().key, slot, { crit: !edit().options?.[slot]?.crit })"
+            >
+              Crit
+            </button>
+          </div>
+        } @else {
+          <div class="move">
+            <button
+              type="button"
+              class="swap empty"
+              [attr.aria-expanded]="picking() === slot"
+              (click)="openPicker(slot)"
+            >
+              + Add a move
+            </button>
+          </div>
+        }
+      }
+    </div>
+
+    <div class="rolls" role="group" aria-label="Chance of each damage roll">
+      @for (roll of rolls(); track roll.damage) {
+        <span [style.flex-grow]="roll.count" [class.kills]="roll.kills"
+          ><b>{{ roll.damage }}</b
+          ><small>{{ roll.chance }}%</small></span
+        >
+      } @empty {
+        <p>No damage</p>
+      }
+    </div>
+
+    <div class="statuses" role="group" aria-label="Status">
+      @for (status of statuses(); track status.id) {
+        <button
+          type="button"
+          [class.on]="who.status === status.id"
+          [style.--status]="status.color"
+          [title]="status.label"
+          [attr.aria-label]="status.label"
+          [attr.aria-pressed]="who.status === status.id"
+          (click)="toggleStatus(status.id)"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" [class.line]="status.line">
+            <path [attr.d]="status.path" fill-rule="evenodd" />
+          </svg>
+        </button>
+      }
+      <span class="status-name">
+        @for (status of statuses(); track status.id) {
+          @if (who.status === status.id) {
+            {{ status.label }}
+          }
+        }
+      </span>
+    </div>
+
+    <div class="battle">
+      @for (stat of stats; track stat.id) {
+        @let stage = boosts()[stat.id];
+        <div class="stage" [class.up]="stage > 0" [class.down]="stage < 0">
+          <span>{{ stat.label }}</span>
+          <div class="stepper" role="group" [attr.aria-label]="stat.label + ' stages'">
+            <button
+              type="button"
+              [attr.aria-label]="stat.label + ' -1'"
+              [disabled]="stage === -6"
+              (click)="stepBoost(stat.id, -1)"
+            >
+              −
+            </button>
+            <output>{{ stage > 0 ? '+' + stage : stage }}</output>
+            <button
+              type="button"
+              [attr.aria-label]="stat.label + ' +1'"
+              [disabled]="stage === 6"
+              (click)="stepBoost(stat.id, 1)"
+            >
+              +
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+
+    <footer>
+      <button
+        type="button"
+        class="link"
+        [attr.aria-expanded]="editing()"
+        (click)="editing.set(!editing()); picking.set(null)"
+      >
+        {{ editing() ? 'Hide set' : 'Edit set' }}
+      </button>
+      <span class="spacer"></span>
+      @if (side() === 'mine' && mon().place !== 'added') {
+        <button
+          type="button"
+          class="save"
+          [disabled]="!movesChanged()"
+          title="Give these moves to the Pokémon of your save"
+          (click)="saveMoves()"
+        >
+          Save moves
+        </button>
+      }
+      @if (mon().place === 'added') {
+        <button type="button" class="link" (click)="state.remove(mon().key)">Remove</button>
+      }
+      <button type="button" class="link" [disabled]="!changed()" (click)="state.reset(mon().key)">
+        Reset
+      </button>
+    </footer>
+
+    @if (saved(); as result) {
+      <p class="saved" [class.error]="!result.ok" role="status">
+        {{ result.text }}
+        @if (result.ok) {
+          <a routerLink="/save-editor">Download it in the Save Editor</a>
+        }
+      </p>
+    }
+
+    @if (picking() !== null) {
+      <div class="picker" role="dialog" aria-label="Change a move">
+        <div class="picker-head">
+          <strong>{{ moveName(picking()!) || 'New move' }} →</strong>
+          <input
+            #search
+            class="text-input"
+            type="search"
+            placeholder="Move or type"
+            aria-label="Search a move"
+            [value]="query()"
+            (input)="query.set(search.value)"
+          />
+          <button type="button" class="link" (click)="picking.set(null)">Close</button>
+        </div>
+        <div class="choices">
+          @for (group of choiceGroups(); track group.title) {
+            <h4>{{ group.title }}</h4>
+            @for (choice of group.choices; track choice.move.id) {
+              <button
+                type="button"
+                class="choice"
+                [class.later]="!choice.available"
+                (click)="pickMove(choice.move.id)"
+              >
+                <app-type-icon variant="square" [name]="choice.result.type" />
+                <span class="move-name">{{ choice.move.name }}</span>
+                <span class="ko"
+                  >{{ choice.note }}{{ choice.tutorPlace ? ' · ' + choice.tutorPlace : '' }}</span
+                >
+                <span class="percent" [class.kills]="choice.result.damage[0] >= targetHp()">
+                  @if (choice.result.rolls.length) {
+                    {{ choice.result.percent[0] }}–{{ choice.result.percent[1] }}%
+                    <small>{{ choice.result.damage[0] }}–{{ choice.result.damage[1] }} HP</small>
+                  } @else {
+                    {{ choice.move.category === 'status' ? 'Status' : 'No damage' }}
+                  }
+                </span>
+              </button>
+            }
+          } @empty {
+            <p>No other move found</p>
+          }
+        </div>
+      </div>
+    }
+
+    @if (editing()) {
+      <div class="set">
+        <label>
+          Level
+          <input
+            #level
+            class="text-input"
+            type="number"
+            min="1"
+            max="100"
+            [value]="who.level"
+            (change)="setLevel(level)"
+          />
+        </label>
+        <label class="wide">
+          Ability
+          <select class="text-input" (change)="set({ ability: +$any($event.target).value })">
+            <optgroup label="Its own">
+              @for (ability of abilities().own; track ability.id) {
+                <option [value]="ability.id" [selected]="ability.id === build().ability">
+                  {{ ability.name }}
+                </option>
+              }
+            </optgroup>
+            <optgroup label="Others">
+              @for (ability of abilities().others; track ability.id) {
+                <option [value]="ability.id" [selected]="ability.id === build().ability">
+                  {{ ability.name }}
+                </option>
+              }
+            </optgroup>
+          </select>
+        </label>
+        @for (slot of [0, 1, 2, 3]; track slot) {
+          <label>
+            Move {{ slot + 1 }}
+            <input
+              #move
+              class="text-input"
+              list="calc-moves"
+              [value]="moveName(slot)"
+              (focus)="move.select()"
+              (change)="setMove(move, slot)"
+            />
+          </label>
+        }
+        <table class="spread">
+          <tr>
+            <td></td>
+            @for (stat of allStats; track stat.id) {
+              <th scope="col">{{ stat.label }}</th>
+            }
+          </tr>
+          @for (kind of spreads; track kind.id) {
+            <tr>
+              <th scope="row">{{ kind.label }}</th>
+              @for (stat of allStats; track stat.id) {
+                <td>
+                  <input
+                    #value
+                    class="text-input"
+                    type="number"
+                    min="0"
+                    [max]="kind.max"
+                    [attr.aria-label]="stat.label + ' ' + kind.label"
+                    [value]="build()[kind.id][stat.id]"
+                    (change)="setSpread(value, kind.id, stat.id)"
+                  />
+                </td>
+              }
+            </tr>
+          }
+          @if (summary(); as s) {
+            <tr>
+              <th scope="row">Stat</th>
+              @for (stat of allStats; track stat.id) {
+                <td>{{ s[stat.id] }}</td>
+              }
+            </tr>
+          }
+        </table>
+      </div>
+    }
+  </article>
+}

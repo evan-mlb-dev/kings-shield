@@ -1,6 +1,7 @@
 <button
   type="button"
   class="trigger"
+  [title]="compact() ? (selected()?.name ?? '') : ''"
   aria-haspopup="listbox"
   [attr.aria-expanded]="open()"
   [attr.aria-label]="label() + ': ' + (selected()?.name ?? '')"
@@ -8,7 +9,9 @@
   (keydown)="onKeydown($event)"
 >
   @if (selected(); as option) {
-    <ng-container *ngTemplateOutlet="optionContent; context: { $implicit: option }" />
+    <ng-container
+      *ngTemplateOutlet="optionContent; context: { $implicit: option, short: compact() }"
+    />
   }
   <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true">
     <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" />
@@ -37,8 +40,10 @@
   </ul>
 }
 
-<ng-template #optionContent let-option>
-  <span class="name">{{ option.name }}</span>
+<ng-template #optionContent let-option let-short="short">
+  @if (!short) {
+    <span class="name">{{ option.name }}</span>
+  }
   @if (option.up) {
     <span class="up">+{{ option.up }}</span>
     <span class="down">−{{ option.down }}</span>

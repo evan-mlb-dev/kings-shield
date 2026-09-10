@@ -1,0 +1,344 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { TestBed } from '@angular/core/testing';
+import { PokemonDb } from '../models/pokemon/pokemon-db';
+import { SaveFileParser } from '../services/save-file-parser';
+import { CalcState, toneOf, wholePercents } from './calc';
+import { GameStateService } from './game-state';
+import { SaveBytesState } from './save-bytes';
+import { SaveEditorSession } from './save-editor-session';
+
+describe('Run & Bun damage calc', () => {
+  let db: PokemonDb;
+  let state: CalcState;
+
+  const idOf = (list: ReadonlyMap<number, { name: string }>, name: string) =>
+    [...list].find(([, entry]) => entry.name === name)![0];
+  const damage = (side: 'mine' | 'foe') =>
+    Object.fromEntries(state.attacks()![side].results.map((r) => [r.move.name, r.damage]));
+
+  beforeEach(async () => {
+    db = TestBed.inject(PokemonDb);
+    await db.useGame('run-and-bun');
+    state = TestBed.inject(CalcState);
+    await vi.waitFor(() => expect(state.trainers().length).toBeGreaterThan(300));
+    // The Kubfu of Brawly against his own Combusken
+    state.trainerIndex.set(state.trainers().findIndex((t) => t.name === 'Leader Brawly'));
+    state.add(idOf(db.species, 'Combusken'));
+    state.edit(state.mine()!.key, {
+      level: 20,
+      nature: db.natures.findIndex((n) => n.name === 'Naughty'),
+      ability: idOf(db.abilities, 'Speed Boost'),
+      item: idOf(db.items, 'Lum Berry'),
+      moves: ['Incinerate', 'Thunder Punch', 'Work Up'].map((name) => idOf(db.moves, name)),
+    });
+  });
+
+  afterEach(() => db.useGame('radical-red'));
+
+  it('knows the trainers in the order of the game, with the level cap they are met at', () => {
+    expect(state.trainers()[0]).toMatchObject({ name: 'Rival (Treecko)', place: 'Route 103' });
+    expect(state.trainers()[3]).toMatchObject({ name: 'Youngster Calvin', place: 'Route 102' });
+    // May instead of Brendan: the same team under another number
+    expect(state.trainers()[0]).toMatchObject({ ids: [520], twin: 529 });
+    expect(state.trainers().at(-1)!.name).toBe('Champion Wallace');
+    expect(state.trainer()).toMatchObject({ place: 'Dewford Town', boss: true });
+    expect(state.cap()).toBe(21);
+    expect(state.foe()!.name).toBe('Kubfu');
+    for (const trainer of state.trainers()) {
+      expect(trainer.place, trainer.name).not.toBe('');
+      for (const mon of trainer.party) {
+        expect(db.species.get(mon.species), trainer.name).toBeDefined();
+        expect(db.abilities.get(mon.ability), trainer.name).toBeDefined();
+        expect(
+          mon.moves.every((move) => db.moves.has(move)),
+          trainer.name,
+        ).toBe(true);
+      }
+    }
+  });
+
+  // Expected values: dekzeh's calc of Run & Bun
+  it('gives the damage both ways', () => {
+    expect(damage('mine')).toEqual({
+      Incinerate: [24, 28],
+      'Thunder Punch': [19, 23],
+      'Work Up': [0, 0],
+    });
+    expect(damage('foe')).toMatchObject({ 'Brick Break': [27, 33], 'Zen Headbutt': [38, 46] });
+    expect(state.attacks()!.mine.results[0].ko).toBe('guaranteed 3HKO');
+    expect(state.attacks()!.foe.results[2].percent[1]).toBe(state.againstFoes()[0]!.in.percent[1]);
+  });
+
+  it('counts the knock-outs from the HP that are left, the roster once the bar is released', () => {
+    const { key } = state.mine()!;
+    const before = state.verdicts();
+    state.sliding.set(true);
+    state.edit(state.foe()!.key, { hp: (24 / 60) * 100 });
+    expect(state.attacks()!.mine.results[0].ko).toBe('guaranteed OHKO');
+    expect(state.verdicts()).toBe(before);
+    state.sliding.set(false);
+    expect(state.verdicts().get(key)!.out).toMatchObject({ hp: 24, damage: [24, 28] });
+  });
+
+  it('keeps the terrains at 50% and the paralysis at a quarter of the Speed', () => {
+    state.terrain.set('Electric');
+    expect(damage('mine')['Thunder Punch']).toEqual([28, 33]);
+    const { speed } = state.attacks()!.mine;
+    state.edit(state.mine()!.key, { status: 'par' });
+    expect(Math.abs(state.attacks()!.mine.speed - speed / 4)).toBeLessThanOrEqual(1);
+  });
+
+  it('brings the weather of the abilities until the player chooses', () => {
+    expect(state.field().weather).toBeNull();
+    state.edit(state.foe()!.key, { ability: idOf(db.abilities, 'Drizzle') });
+    expect(state.field().weather).toBe('Rain');
+    state.weather.set(null);
+    expect(state.field().weather).toBeNull();
+  });
+
+  it('turns the foes that hold a Mega Stone or an orb, unless told not to', () => {
+    state.trainerIndex.set(state.trainers().length - 1);
+    const kyogre = state.foe()!;
+    expect(kyogre.name).toBe('Kyogre');
+    expect(state.fighters().foe!.ability!.name).toBe('Primordial Sea');
+    expect(state.field().weather).toBe('Rain');
+    // Its rain puts the Fire moves out
+    expect(damage('mine')['Incinerate']).toEqual([0, 0]);
+    state.edit(kyogre.key, { mega: false });
+    expect(damage('mine')['Incinerate'][0]).toBeGreaterThan(0);
+    expect(state.fighters().foe!.ability!.name).toBe('Drizzle');
+  });
+
+  it('compares the six with the team of the trainer, and tells who has an answer', () => {
+    const { key } = state.mine()!;
+    expect(state.squad()).toEqual([]);
+    state.enlist(key);
+    state.enlist(key);
+    expect(state.squad().map((mon) => mon.name)).toEqual(['Combusken']);
+    expect(state.matrix()).toEqual([state.againstFoes()]);
+    expect(toneOf(state.matrix()[0][0])).toBe('lose');
+    // Kubfu almost out: Incinerate finishes it, but it strikes first
+    state.edit(state.foe()!.key, { hp: 10 });
+    expect(toneOf(state.matrix()[0][0])).toBe('win');
+    const [mine, foe] = [state.mine()!, state.foe()!];
+    expect(state.blows(mine, foe).results[0].damage).toEqual([24, 28]);
+    expect(state.blows(foe, mine).results[0].damage).toEqual([27, 33]);
+    state.dismiss(key);
+    expect(state.matrix()).toEqual([]);
+  });
+
+  it('offers the other moves, the hardest hitting first, and swaps one in', () => {
+    const [mine, foe] = [state.mine()!, state.foe()!];
+    const before = state.build(mine).moves;
+    const now = state.choices(mine, foe).filter((choice) => choice.available);
+    const damage = now.map(({ result }) => result.damage[1]);
+    expect(damage[0]).toBeGreaterThan(0);
+    expect(damage).toEqual([...damage].sort((a, b) => b - a));
+    expect(now.some(({ move }) => before.includes(move.id))).toBe(false);
+    expect(now.every(({ level, tm, tutorPlace }) => tm || tutorPlace || level! <= 21)).toBe(true);
+    state.setOption(mine.key, 0, { crit: true });
+    state.setOption(mine.key, 1, { crit: true });
+    state.setMove(mine, 1, now[0].move.id);
+    expect(state.build(mine).moves).toEqual([before[0], now[0].move.id, ...before.slice(2)]);
+    // The critical hit of the move that left does not stay
+    expect(state.editOf(mine.key).options!.map((o) => !!o.crit)).toEqual([
+      true,
+      false,
+      false,
+      false,
+    ]);
+    expect(state.blows(mine, foe).results[1].move.id).toBe(now[0].move.id);
+  });
+
+  it('poisons with Toxic Spikes those that are not safe from them', () => {
+    const { key } = state.mine()!;
+    const ko = (side: 'mine' | 'foe') => state.attacks()![side].results[0].ko;
+    state.setSide('foe', { toxicSpikes: 1 });
+    expect(ko('mine')).toContain('poison damage');
+    state.setSide('foe', { toxicSpikes: 2 });
+    expect(ko('mine')).toContain('toxic damage');
+
+    // Its Lum Berry cures it; without it, only a Flying type is out of reach
+    state.edit(key, { hp: 100 });
+    state.setSide('mine', { toxicSpikes: 2 });
+    expect(ko('foe')).not.toContain('toxic');
+    state.edit(key, { item: 0 });
+    expect(ko('foe')).toContain('toxic damage');
+    state.add(idOf(db.species, 'Gyarados'));
+    expect(state.mine()!.name).toBe('Gyarados');
+    expect(ko('foe')).not.toContain('toxic');
+  });
+
+  it('takes the Attack of the one opposite with Intimidate, until one of them leaves', () => {
+    const { key } = state.mine()!;
+    state.edit(key, { ability: idOf(db.abilities, 'Intimidate') });
+    const stages = () => state.fighters().foe!.boosts;
+    const foe = (ability: string) =>
+      state.edit(state.foe()!.key, { ability: idOf(db.abilities, ability) });
+    foe('Pressure');
+    const plain = damage('foe')['Brick Break'][1];
+    state.intimidate.set({ mine: true, foe: false });
+    expect(stages().atk).toBe(-1);
+    expect(damage('foe')['Brick Break'][1]).toBeLessThan(plain);
+    foe('Inner Focus');
+    expect(stages().atk).toBe(0);
+    foe('Defiant');
+    expect(stages().atk).toBe(1);
+    foe('Pressure');
+
+    const first = state.foeIndex();
+    state.foeIndex.set(first + 1);
+    expect(stages().atk).toBe(0);
+    state.foeIndex.set(first);
+    expect(stages().atk).toBe(0);
+    expect(damage('foe')['Brick Break'][1]).toBe(plain);
+  });
+
+  it('moves the six and the foes, and keeps the same duel', () => {
+    state.add(idOf(db.species, 'Gyarados'));
+    state.add(idOf(db.species, 'Abra'));
+    for (const { key } of state.roster()) state.enlist(key);
+    const names = () => state.squad().map((mon) => mon.name);
+    expect(names()).toEqual(['Combusken', 'Gyarados', 'Abra']);
+    state.move('mine', 0, 2);
+    expect(names()).toEqual(['Gyarados', 'Abra', 'Combusken']);
+    state.move('mine', 2, 1);
+    expect(names()).toEqual(['Gyarados', 'Combusken', 'Abra']);
+
+    const [first, second, third] = state.foes().map((foe) => foe.name);
+    const column = state.matrix()[0][0];
+    state.move('foe', 0, 2);
+    expect(
+      state
+        .foes()
+        .map((foe) => foe.name)
+        .slice(0, 3),
+    ).toEqual([second, third, first]);
+    expect(state.foe()!.name).toBe(first);
+    expect(state.matrix()[0][2]).toBe(column);
+  });
+
+  it('works out again only what changed', () => {
+    state.add(idOf(db.species, 'Gyarados'));
+    const [combusken, gyarados] = state.roster().map((mon) => mon.key);
+    const before = state.verdicts();
+    state.edit(gyarados, { boosts: { atk: 1, def: 0, spa: 0, spd: 0, spe: 0 } });
+    const after = state.verdicts();
+    expect(after.get(combusken)).toBe(before.get(combusken));
+    expect(after.get(gyarados)).not.toBe(before.get(gyarados));
+
+    const damage = () => state.verdicts().get(combusken)!.out.damage[1];
+    const plain = damage();
+    state.weather.set('Rain');
+    expect(damage()).toBeLessThan(plain);
+    state.weather.set(undefined);
+    state.setSide('foe', { lightScreen: true });
+    expect(damage()).toBeLessThan(plain);
+    state.setSide('foe', { lightScreen: false });
+    state.edit(state.foe()!.key, { boosts: { atk: 0, def: 0, spa: 0, spd: 6, spe: 0 } });
+    expect(damage()).toBeLessThan(plain);
+    state.reset(state.foe()!.key);
+    expect(damage()).toBe(plain);
+  });
+
+  it('rounds its own damage down, and the damage it takes up', () => {
+    const blow = { damage: [1, 2] as const, percent: [26.7, 99.9] as const, hp: 9 };
+    const verdict = { out: blow, in: blow, first: 1 } as unknown as Parameters<typeof toneOf>[0];
+    expect(wholePercents(verdict)).toEqual({ out: '26–99%', in: '27–100%' });
+  });
+
+  it('tells the excellent and the hopeless matchups from the others', () => {
+    // Damage in % of 100 HP, first: 1 when faster
+    const tone = (out: number, back: number, first: number) =>
+      toneOf({
+        out: { damage: [out, out], percent: [out, out], hp: 100 },
+        in: { damage: [back, back], percent: [back, back], hp: 100 },
+        first,
+      });
+    expect(tone(100, 100, 1)).toBe('great');
+    expect(tone(100, 100, -1)).toBe('awful');
+    expect(tone(100, 60, -1)).toBe('win');
+    expect(tone(60, 100, 1)).toBe('lose');
+    expect(tone(50, 17, -1)).toBe('great');
+    expect(tone(17, 50, 1)).toBe('awful');
+    expect(tone(50, 50, 1)).toBe('win');
+    // A speed tie is not a win
+    expect(tone(50, 50, 0)).toBe('lose');
+    expect(tone(100, 100, 0)).toBe('lose');
+  });
+
+  it('puts the whole roster at the level cap, and forgets the changes', () => {
+    const key = state.mine()!.key;
+    state.reset(key);
+    state.atCap.set(true);
+    expect(state.build(state.mine()!)).toMatchObject({ level: 21 });
+    // The last moves it learnt by then
+    expect(state.build(state.mine()!).moves).toHaveLength(4);
+    state.remove(key);
+    expect(state.mine()).toBeNull();
+    expect(state.attacks()).toBeNull();
+  });
+});
+
+const SAVE = resolve(process.cwd(), 'test-data/run&bun/R&B.sav');
+
+describe.skipIf(!existsSync(SAVE))('Moves of the calc into the save', () => {
+  let db: PokemonDb;
+  let state: CalcState;
+  let session: SaveEditorSession;
+  const parse = (bytes: Uint8Array) => new SaveFileParser().parseSaveFile(bytes.slice().buffer)!;
+  const idOf = (name: string) => [...db.moves.values()].find((move) => move.name === name)!.id;
+
+  beforeEach(async () => {
+    localStorage.clear();
+    db = TestBed.inject(PokemonDb);
+    await db.useGame('run-and-bun');
+    const bytes = new Uint8Array(readFileSync(SAVE));
+    TestBed.inject(GameStateService).setPkmnData(parse(bytes));
+    TestBed.inject(SaveBytesState).set(bytes);
+    session = TestBed.inject(SaveEditorSession);
+    state = TestBed.inject(CalcState);
+    TestBed.tick();
+    await vi.waitFor(() => expect(state.trainers().length).toBeGreaterThan(300));
+  });
+
+  afterEach(async () => {
+    localStorage.clear();
+    await db.useGame('radical-red');
+  });
+
+  it('writes them, and leaves the trainer and the six as they are', () => {
+    const mon = state.mine()!;
+    state.step(5);
+    state.dismiss(state.squad()[5].key);
+    const [trainer, squad] = [state.trainerIndex(), state.squadKeys()];
+    expect(state.movesChanged(mon)).toBe(false);
+
+    state.setMove(mon, 1, idOf('Rock Blast'));
+    expect(state.movesChanged(mon)).toBe(true);
+    expect(state.saveMoves(mon)).toBe(true);
+    TestBed.tick();
+    const written = parse(TestBed.inject(SaveBytesState).bytes()!).team[0].moves;
+    expect(written.map((id) => db.moves.get(id)!.name)).toEqual([
+      ...['Icy Wind', 'Rock Blast', 'Thunder Wave', 'Rock Throw'],
+    ]);
+    expect(state.mine()!.moves).toEqual(written);
+    expect(state.movesChanged(state.mine()!)).toBe(false);
+    expect(session.canDownload()).toBe(true);
+    expect([state.trainerIndex(), state.squadKeys()]).toEqual([trainer, squad]);
+  });
+
+  it('refuses a move out of reach, and leaves other changes to the Save Editor', () => {
+    const mon = state.mine()!;
+    state.setMove(mon, 1, idOf('Rock Slide'));
+    expect(() => state.saveMoves(mon)).toThrow('Not available yet: Rock Slide');
+    expect(session.hasChanges()).toBe(false);
+
+    session.apply(session.save()!.team[1], { level: 10 });
+    state.setMove(mon, 1, idOf('Rock Blast'));
+    expect(state.saveMoves(mon)).toBe(false);
+    expect(session.changes()).toHaveLength(2);
+    expect(state.movesChanged(mon)).toBe(false);
+  });
+});

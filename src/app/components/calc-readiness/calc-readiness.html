@@ -1,0 +1,298 @@
+<section class="card" id="calc-readiness">
+  <header>
+    <h2
+      class="accent-title"
+      title="Gold: it falls before it can strike, or three times sooner than you. Green: you win. Red: you lose. Violet: you fall before you can strike, or three times sooner. At the worst rolls, both using their best move."
+    >
+      <button
+        type="button"
+        class="fold"
+        aria-controls="calc-readiness"
+        [attr.aria-expanded]="!folded()"
+        (click)="fold(!folded())"
+      >
+        Battle Readiness <span class="caret" aria-hidden="true">▾</span>
+      </button>
+    </h2>
+    <p class="summary" [class.ready]="state.squad().length && !unanswered().length">
+      @if (!state.squad().length) {
+        Pick up to six Pokémon from your PC.
+      } @else if (unanswered().length) {
+        No answer to:
+        @for (foe of unanswered(); track foe.key) {
+          <strong>{{ foe.name }}</strong>
+        }
+      } @else {
+        One of your Pokémon beats each foe.
+      }
+    </p>
+    @if (!folded()) {
+      <button
+        type="button"
+        class="action resize"
+        title="Give each table the whole width of the page"
+        [attr.aria-pressed]="large()"
+        (click)="enlarge(!large())"
+      >
+        {{ large() ? 'Reduce' : 'Enlarge' }}
+      </button>
+      <button type="button" class="action" (click)="state.resetSquad()">Team of the save</button>
+    }
+  </header>
+
+  @if (!folded()) {
+    <div class="scroll" tabindex="0" role="region" aria-label="Your team against theirs">
+      <table class="grid" cdkDropListGroup>
+        <thead>
+          <tr>
+            <td></td>
+            @for (foe of state.foes(); track foe.key) {
+              <th
+                scope="col"
+                cdkDropList
+                cdkDropListSortingDisabled
+                cdkDropListHasAnchor
+                [cdkDropListData]="{ side: 'foe', index: $index }"
+                [cdkDropListEnterPredicate]="sameSide"
+                (cdkDropListDropped)="drop($event)"
+              >
+                <button
+                  type="button"
+                  class="mon"
+                  cdkDrag
+                  [cdkDragData]="{ side: 'foe', index: $index }"
+                  [class.active]="detail()?.user?.key === foe.key"
+                  [title]="'Moves of ' + foe.name + ' on your team · Drag to move it'"
+                  (keydown.shift.arrowleft)="step($event, { side: 'foe', index: $index }, -1)"
+                  (keydown.shift.arrowright)="step($event, { side: 'foe', index: $index }, 1)"
+                  (click)="picked.set({ side: 'foe', index: $index })"
+                >
+                  <app-pokemon-sprite [speciesId]="state.build(foe).speciesId" [name]="foe.name" />
+                  <span class="mon-name">{{ foe.name }}</span>
+                  <span class="lifted" *cdkDragPreview>
+                    <app-pokemon-sprite
+                      [speciesId]="state.build(foe).speciesId"
+                      [name]="foe.name"
+                    />
+                    {{ foe.name }}
+                  </span>
+                </button>
+              </th>
+            }
+            @for (gap of slots.slice(state.foes().length); track gap) {
+              <td class="gap"></td>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (slot of slots; track slot) {
+            @let mon = state.squad()[slot];
+            <tr>
+              @if (mon) {
+                <th
+                  scope="row"
+                  cdkDropList
+                  cdkDropListSortingDisabled
+                  cdkDropListHasAnchor
+                  [cdkDropListData]="{ side: 'mine', index: slot }"
+                  [cdkDropListEnterPredicate]="sameSide"
+                  (cdkDropListDropped)="drop($event)"
+                >
+                  <button
+                    type="button"
+                    class="mon wide"
+                    cdkDrag
+                    [cdkDragData]="{ side: 'mine', index: slot }"
+                    (keydown.shift.arrowup)="step($event, { side: 'mine', index: slot }, -1)"
+                    (keydown.shift.arrowdown)="step($event, { side: 'mine', index: slot }, 1)"
+                    [class.active]="detail()?.user?.key === mon.key"
+                    [title]="'Moves of ' + mon.name + ' on their team · Drag to move it'"
+                    (click)="picked.set({ side: 'mine', index: slot })"
+                  >
+                    <app-pokemon-sprite
+                      [speciesId]="state.build(mon).speciesId"
+                      [name]="mon.name"
+                      [shiny]="mon.shiny"
+                    />
+                    <span class="mon-name">{{ mon.name }}</span>
+                    <span class="lifted" *cdkDragPreview>
+                      <app-pokemon-sprite
+                        [speciesId]="state.build(mon).speciesId"
+                        [name]="mon.name"
+                        [shiny]="mon.shiny"
+                      />
+                      {{ mon.name }}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    class="remove"
+                    [attr.aria-label]="'Take ' + mon.name + ' out'"
+                    (click)="state.dismiss(mon.key)"
+                  >
+                    ×
+                  </button>
+                </th>
+                @for (verdict of state.matrix()[slot]; track $index) {
+                  <td>
+                    <button
+                      type="button"
+                      [class]="'cell ' + tone(verdict)"
+                      [class.current]="mon.key === state.mine()?.key && $index === state.foeIndex()"
+                      [title]="
+                        (verdict.first > 0
+                          ? 'Faster'
+                          : verdict.first < 0
+                            ? 'Slower'
+                            : 'Speed tie') + ' · Open this duel'
+                      "
+                      (click)="open(mon.key, $index)"
+                    >
+                      <span class="out">{{ whole(verdict).out }}</span>
+                      <span class="in">{{ whole(verdict).in }}</span>
+                      <span class="pace">{{
+                        verdict.first > 0 ? 'Faster' : verdict.first < 0 ? 'Slower' : 'Tie'
+                      }}</span>
+                      <span
+                        class="mark"
+                        aria-hidden="true"
+                        [class.faster]="verdict.first > 0"
+                        [class.slower]="verdict.first < 0"
+                        >{{ verdict.first > 0 ? '+' : verdict.first < 0 ? '−' : '=' }}</span
+                      >
+                    </button>
+                  </td>
+                }
+              } @else {
+                <th scope="row">
+                  <button type="button" class="mon wide empty" (click)="recruiting.emit()">
+                    + <span>From the</span> PC
+                  </button>
+                </th>
+                @for (foe of state.foes(); track foe.key) {
+                  <td><span class="cell none"></span></td>
+                }
+              }
+              @for (gap of slots.slice(state.foes().length); track gap) {
+                <td class="gap"></td>
+              }
+            </tr>
+          }
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row">Answers</th>
+            @for (count of answers(); track $index) {
+              <td [class.missing]="!count">{{ count }}</td>
+            }
+            @for (gap of slots.slice(state.foes().length); track gap) {
+              <td class="gap"></td>
+            }
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+
+    @if (detail(); as d) {
+      <div class="detail">
+        <h3>
+          Moves of {{ d.user.name }} on {{ d.side === 'mine' ? 'the opposing team' : 'your team' }}
+        </h3>
+        <div class="scroll" tabindex="0" role="region" aria-label="Damage of each move">
+          <table class="grid moves">
+            <thead>
+              <tr>
+                <td></td>
+                @for (target of d.targets; track target.key) {
+                  <th scope="col">
+                    <span class="target-head">
+                      <app-pokemon-sprite
+                        [speciesId]="state.build(target).speciesId"
+                        [name]="target.name"
+                        [shiny]="target.shiny"
+                      />
+                      <span class="mon-name">{{ target.name }}</span>
+                    </span>
+                  </th>
+                }
+                @for (gap of slots.slice(d.targets.length); track gap) {
+                  <td class="gap"></td>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of d.rows; track $index) {
+                <tr>
+                  <th scope="row">
+                    <span class="move">
+                      @if (row.move; as move) {
+                        <app-type-icon variant="square" [name]="move.type.name" />
+                        <span class="mon-name">{{ move.name }}</span>
+                      } @else {
+                        —
+                      }
+                    </span>
+                  </th>
+                  @for (cell of row.cells; track cell.target.key) {
+                    <td>
+                      @if (row.move && row.move.category !== 'status') {
+                        <button
+                          type="button"
+                          [class]="'cell target ' + cell.ko"
+                          [title]="
+                            cell.target.name +
+                            ' · ' +
+                            cell.damage[0] +
+                            '–' +
+                            cell.damage[1] +
+                            ' HP · Open this duel'
+                          "
+                          (click)="openCell(d.user.key, cell.target.key)"
+                        >
+                          <span
+                            class="hp"
+                            [style.--worst.%]="cell.bar[0]"
+                            [style.--hue]="cell.bar[0] * 1.2"
+                            [style.--best.%]="cell.bar[1]"
+                          ></span>
+                          @if (cell.damage[1]) {
+                            <span>{{ cell.percent[0] }}–{{ cell.percent[1] }}%</span>
+                            <span class="pace">{{ cell.damage[0] }}–{{ cell.damage[1] }} HP</span>
+                          } @else {
+                            <span class="pace">No damage</span>
+                          }
+                        </button>
+                      } @else {
+                        <span class="cell target none">{{ row.move ? 'Status' : '' }}</span>
+                      }
+                    </td>
+                  }
+                  @for (gap of slots.slice(row.cells.length); track gap) {
+                    <td class="gap"></td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+    <ul class="key">
+      <li><i class="cell great"></i>Easy win</li>
+      <li><i class="cell win"></i>Win</li>
+      <li><i class="cell lose"></i>Loss</li>
+      <li><i class="cell awful"></i>Heavy loss</li>
+      <li><b class="faster">+</b>Faster</li>
+      <li><b class="slower">−</b>Slower</li>
+      <li class="lines">
+        In each cell: the damage you <b class="out">deal</b>, then <b class="in">take</b>
+      </li>
+    </ul>
+    <p class="legend">
+      Gold: it falls before it can strike, or three times sooner than you. Green: you win. Red: you
+      lose. Violet: you fall before you can strike, or three times sooner. At the worst rolls, both
+      using their best move. The bars show the HP left, from green to red; gold cells can be knocked
+      out.
+    </p>
+  }
+</section>

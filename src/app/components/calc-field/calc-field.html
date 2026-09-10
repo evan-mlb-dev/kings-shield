@@ -1,0 +1,109 @@
+@let field = state.field();
+<section class="card">
+  <button type="button" class="reset" (click)="state.resetField()">Reset field</button>
+  <div class="group">
+    <span class="label">Weather</span>
+    @for (weather of rules().weathers; track weather) {
+      <button
+        type="button"
+        [class.on]="field.weather === weather"
+        [attr.aria-pressed]="field.weather === weather"
+        (click)="setWeather(weather)"
+      >
+        {{ weather }}
+      </button>
+    }
+  </div>
+  @if (rules().terrains.length) {
+    <div class="group terrains">
+      <span class="label">Terrain</span>
+      @for (terrain of rules().terrains; track terrain) {
+        <button
+          type="button"
+          [class.on]="field.terrain === terrain"
+          [attr.aria-pressed]="field.terrain === terrain"
+          (click)="setTerrain(terrain)"
+        >
+          {{ terrain }}
+        </button>
+      }
+    </div>
+  }
+  <div class="group">
+    <span class="label">Field</span>
+    <button
+      type="button"
+      [class.on]="field.doubles"
+      [attr.aria-pressed]="field.doubles"
+      (click)="state.doubles.set(!field.doubles)"
+    >
+      Doubles
+    </button>
+    <button
+      type="button"
+      [class.on]="field.trickRoom"
+      [attr.aria-pressed]="field.trickRoom"
+      (click)="state.trickRoom.set(!state.trickRoom())"
+    >
+      Trick Room
+    </button>
+    <button
+      type="button"
+      [class.on]="field.gravity"
+      [attr.aria-pressed]="field.gravity"
+      (click)="state.gravity.set(!field.gravity)"
+    >
+      Gravity
+    </button>
+    @for (arena of rules().arenas; track arena) {
+      <button
+        type="button"
+        [class.on]="field.arena === arena"
+        [attr.aria-pressed]="field.arena === arena"
+        (click)="setArena(arena)"
+      >
+        {{ arena }}
+      </button>
+    }
+  </div>
+  <!-- Each effect named once, with a box for each side -->
+  <div class="sides">
+    <div class="effect labels" aria-hidden="true">
+      <span class="name"></span>
+      @for (side of sides; track side.id) {
+        <span [class]="'side ' + side.id">{{ side.label }}</span>
+      }
+    </div>
+    @for (kind of kinds(); track kind.label) {
+      <div
+        class="kind"
+        role="group"
+        [attr.aria-label]="kind.label"
+        [style.--count]="kind.effects.length"
+      >
+        <span class="kind-name">{{ kind.label }}</span>
+        @for (effect of kind.effects; track effect.id) {
+          <div class="effect">
+            <span class="name">{{ effect.label }}</span>
+            @for (side of sides; track side.id) {
+              @let now = state.sides()[side.id][effect.id];
+              <button
+                type="button"
+                [class]="side.id"
+                [class.on]="now"
+                [title]="effect.label + (effect.layers ? ' (layers)' : '') + ' · ' + side.label"
+                [attr.aria-label]="
+                  effect.label + ', ' + side.label + (effect.layers ? ': ' + now : '')
+                "
+                [attr.aria-pressed]="!!now"
+                (click)="next(side.id, effect)"
+              >
+                {{ effect.layers ? now : now ? '✓' : '' }}
+              </button>
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
+</section>

@@ -1,4 +1,13 @@
-import { Component, computed, ElementRef, inject, input, output, signal } from '@angular/core';
+import {
+  booleanAttribute,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { PokemonDb } from '../../models/pokemon/pokemon-db';
 
@@ -40,6 +49,7 @@ interface NatureOption {
   templateUrl: './nature-picker.html',
   styleUrl: './nature-picker.scss',
   host: {
+    '[class.compact]': 'compact()',
     '(document:mousedown)': 'onDocumentClick($event)',
   },
 })
@@ -49,6 +59,8 @@ export class NaturePicker {
 
   readonly value = input.required<number>();
   readonly label = input('Nature');
+  /** Small, with only the stats when closed */
+  readonly compact = input(false, { transform: booleanAttribute });
   readonly valueChange = output<number>();
 
   protected readonly open = signal(false);
