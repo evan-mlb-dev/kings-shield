@@ -1,7 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { PokemonDb } from '../../models/pokemon/pokemon-db';
-import type { GameId, ParsedSave } from '../../services/save-file-parser';
+import type { GameId, ParsedPokemon, ParsedSave } from '../../services/save-file-parser';
 import { dexEntries, matchups } from '../../shared/dex';
+import { wildDraw } from '../../shared/random-species';
 import { evolutionLine } from '../../shared/evolutions';
 import { learnersOf, learnsetOf } from '../../shared/learnset';
 import { GameStateService } from '../../states/game-state';
@@ -249,6 +250,94 @@ describe('Dex', () => {
       expect(text('.run-note')).toContain('random learnsets: they are the ones shown here');
       await open('elite-redux', { randomizer: { ...random, abilities: true, types: true } });
       expect(text('.run-note.unknown')).toContain('random abilities, types and learnsets');
+    });
+
+    describe('captures', () => {
+      const mon = (species: number, metLocation: number) =>
+        ({
+          speciesId: species,
+          metLocation,
+          personality: species,
+          trainerId: 1,
+          secretId: 2,
+        }) as unknown as ParsedPokemon;
+      const nuzlocke = () => page().querySelector<HTMLInputElement>('.nuzlocke input')!;
+      const areas = () =>
+        [...page().querySelectorAll('.places .place-row:not(.all-areas *)')].map((row) => ({
+          name: row.querySelector('.row-name')!.textContent!.trim(),
+          done: !!row.querySelector('.tick.on'),
+        }));
+      afterEach(() => localStorage.clear());
+
+      it('marks what was caught, and what it evolved from', async () => {
+        await open('radical-red', { pc: [mon(id('Ivysaur'), 101)] });
+        const as = (name: string) => fixture.componentInstance['caughtAs'](id(name));
+        expect(as('Ivysaur')).toBe('Caught');
+        expect(as('Bulbasaur')).toBe('Caught, evolved since');
+        expect(as('Venusaur')).toBeNull();
+        expect(text('.captures-toggle .count')).toBe('1');
+      });
+
+      it('lists the captures by area, and ticks those a Nuzlocke is done with', async () => {
+        const place = db.encounters.find((p) => p.map === 'Route 1')!;
+        const wild = Object.values(place.tables)[0]![0][2];
+        const gift = db.encounters.find((p) => p.map === 'Route 22')!.area!;
+        await open('radical-red', { pc: [mon(id('Mewtwo'), gift), mon(wild, place.area!)] });
+        page().querySelector<HTMLButtonElement>('.captures-toggle')!.click();
+        await fixture.whenStable();
+        expect(page().querySelector('.places .tick')).toBeNull();
+        nuzlocke().click();
+        await fixture.whenStable();
+        expect(areas()).toEqual([
+          { name: 'Route 1', done: true },
+          { name: 'Route 22', done: false },
+        ]);
+        // The areas done fold away, the gift stays; a search still finds them
+        const done = () => page().querySelector<HTMLDetailsElement>('.done-areas')!;
+        expect(done().querySelectorAll('.place-row').length).toBe(1);
+        expect(done().open).toBe(true);
+        done().querySelector('summary')!.click();
+        await fixture.whenStable();
+        expect(done().open).toBe(false);
+        expect(localStorage.getItem('king_shield_dex_done_areas')).toBe('0');
+        fixture.componentInstance['placeSearch'].set('route 1');
+        await fixture.whenStable();
+        expect(done().open).toBe(true);
+        nuzlocke().click();
+        await fixture.whenStable();
+        expect(done()).toBeNull();
+      });
+
+      it('asks for the ROM when an outside program changed the wild Pokémon', async () => {
+        const area = (await db.useGame('renegade-platinum'), db.encounters[0].area!);
+        const usual = Object.values(db.encounters[0].tables)[0]!.map((slot) => slot[2]);
+        await open('renegade-platinum', { pc: usual.slice(0, 3).map((wild) => mon(wild, area)) });
+        expect(page().querySelector('.run-note')).toBeNull();
+        await open('renegade-platinum', { pc: [150, 249, 250].map((odd) => mon(odd, area)) });
+        expect(text('.run-note')).toContain('are not the usual ones');
+        expect(page().querySelector('.run-note input[type=file]')).not.toBeNull();
+      });
+
+      it('starts with the Nuzlocke mode of the game', async () => {
+        await open('elite-redux', { nuzlocke: true });
+        expect(nuzlocke().checked).toBe(true);
+      });
+
+      it('shows the wild Pokémon of a randomized run', async () => {
+        const wild = { game: 'radical-red', otId: 99, table: 'all', scaled: false } as const;
+        const random = { species: true, learnsets: false, abilities: false, restricted: false };
+        await open('radical-red', { randomizer: { ...random, wild } });
+        fixture.componentRef.setInput('place', 'Route 1');
+        await fixture.whenStable();
+        expect(text('.run-note')).toContain('the locations show those of your run');
+        const usual = db.encounters.find((p) => p.map === 'Route 1')!;
+        const slots = Object.values(usual.tables)[0]!;
+        const drawn = new Set(slots.map((slot) => db.species.get(wildDraw(wild)(slot[2]))!.name));
+        const shown = [...page().querySelectorAll('.encounter-list')][0];
+        expect(
+          new Set([...shown.querySelectorAll('.row-name')].map((name) => name.textContent!.trim())),
+        ).toEqual(drawn);
+      });
     });
 
     it('shows what an Elite Redux run gave to one of yours, on it and its evolutions', async () => {

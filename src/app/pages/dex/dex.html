@@ -8,34 +8,37 @@
   </header>
 
   @if (runNote(); as note) {
-    <p class="run-note" [class.unknown]="!note.known" role="note">{{ note.text }}</p>
+    <p class="run-note" [class.unknown]="!note.known" role="note">
+      {{ note.text }}
+      @if (otherRom()) {
+        <ng-container [ngTemplateOutlet]="romPicker" />
+      }
+    </p>
   }
 
   <div class="layout">
     <div class="panel list-panel">
-      <div class="tabs" role="tablist" aria-label="Browse">
+      <div class="browse">
         <button
           type="button"
-          role="tab"
-          class="tab"
-          [class.active]="mode() === 'pokemon'"
-          [attr.aria-selected]="mode() === 'pokemon'"
-          (click)="mode.set('pokemon')"
+          class="captures-toggle"
+          title="Your captures, and the Pokémon of each area"
+          [attr.aria-expanded]="mode() === 'places'"
+          (click)="mode.set(mode() === 'places' ? 'pokemon' : 'places')"
         >
-          Pokémon
+          <i class="ball" aria-hidden="true"></i>
+          <span>Captures</span>
+          <span class="count">{{ caughtCount() }}</span>
+          <span class="chevron" aria-hidden="true"></span>
         </button>
-        <button
-          type="button"
-          role="tab"
-          class="tab"
-          [class.active]="mode() === 'places'"
-          [attr.aria-selected]="mode() === 'places'"
-          [disabled]="!hasEncounters()"
-          [title]="hasEncounters() ? 'Route by route' : 'Locations are not known for this game'"
-          (click)="mode.set('places')"
-        >
-          Locations
-        </button>
+        <label class="nuzlocke" title="Ticks the areas you already caught a wild Pokémon in">
+          <input
+            type="checkbox"
+            [checked]="nuzlocke()"
+            (change)="setNuzlocke($any($event.target).checked)"
+          />
+          Nuzlocke
+        </label>
       </div>
 
       @if (mode() === 'places') {
@@ -43,8 +46,8 @@
           <input
             class="text-input wide"
             type="search"
-            placeholder="Search a place or a Pokémon found there…"
-            aria-label="Search a place, or a Pokémon found there"
+            placeholder="Search an area or a Pokémon found there…"
+            aria-label="Search an area, or a Pokémon found there"
             autocomplete="off"
             [value]="placeSearch()"
             (input)="placeSearch.set($any($event.target).value)"
@@ -53,7 +56,7 @@
         </div>
         <ng-container [ngTemplateOutlet]="typeChips" />
         <div class="list-head">
-          <span class="count" role="status">{{ places().length }} places</span>
+          <span class="count" role="status">{{ captures().length }} areas with a capture</span>
           @if (placeSearch() || filtered()) {
             <button
               type="button"
@@ -65,26 +68,79 @@
             </button>
           }
         </div>
-        @if (places().length) {
-          <div class="list places" aria-label="Places">
-            @for (place of places(); track place.map) {
-              <button
-                type="button"
-                class="row place-row"
-                [class.selected]="place.map === selectedPlace()?.map"
-                [attr.aria-current]="place.map === selectedPlace()?.map"
-                (click)="openPlace(place.map)"
-              >
-                <span class="row-text">
-                  <span class="row-name">{{ place.map }}</span>
-                  <span class="row-number">{{ place.count }} Pokémon</span>
-                </span>
-              </button>
-            }
-          </div>
-        } @else {
-          <p class="empty">No place matches these filters.</p>
-        }
+        <div class="list places">
+          @if (doneCaptures().length) {
+            <details class="done-areas" [open]="doneShown() || !!placeSearch()">
+              <summary (click)="$event.preventDefault(); showDone(!doneShown())">
+                Captured areas <span class="count">{{ doneCaptures().length }}</span>
+              </summary>
+              @for (area of doneCaptures(); track area.id) {
+                <ng-container
+                  [ngTemplateOutlet]="captureRow"
+                  [ngTemplateOutletContext]="{ $implicit: area }"
+                />
+              }
+            </details>
+          }
+          @for (area of otherCaptures(); track area.id) {
+            <ng-container
+              [ngTemplateOutlet]="captureRow"
+              [ngTemplateOutletContext]="{ $implicit: area }"
+            />
+          }
+          @if (!captures().length) {
+            <p class="empty">
+              {{
+                placeSearch()
+                  ? 'None of your captures matches.'
+                  : 'Load a save to see your captures.'
+              }}
+            </p>
+          }
+          @if (hasEncounters()) {
+            <details class="all-areas" [open]="!captures().length || !!placeSearch() || filtered()">
+              <summary>
+                All areas <span class="count">{{ places().length }}</span>
+              </summary>
+              @if (romGame()) {
+                <p class="rom">
+                  @if (romPlaces()) {
+                    Read from your ROM.
+                    <button type="button" class="link-button" (click)="forgetRom()">
+                      Back to the usual ones
+                    </button>
+                  } @else {
+                    Randomized ROM?
+                    <ng-container [ngTemplateOutlet]="romPicker" />
+                  }
+                </p>
+              }
+              @for (place of places(); track place.map) {
+                <button
+                  type="button"
+                  class="row place-row"
+                  [class.selected]="place.map === selectedPlace()?.map"
+                  [attr.aria-current]="place.map === selectedPlace()?.map"
+                  (click)="openPlace(place.map)"
+                >
+                  @if (nuzlocke()) {
+                    <span
+                      class="tick"
+                      [class.on]="donePlaces().has(place.map)"
+                      [attr.aria-label]="donePlaces().has(place.map) ? 'Done' : null"
+                    ></span>
+                  }
+                  <span class="row-text">
+                    <span class="row-name">{{ place.map }}</span>
+                    <span class="row-number">{{ place.count }} Pokémon</span>
+                  </span>
+                </button>
+              } @empty {
+                <p class="empty">No area matches these filters.</p>
+              }
+            </details>
+          }
+        </div>
       } @else {
         <div class="filters">
           <input
@@ -127,13 +183,19 @@
               *cdkVirtualFor="let entry of visible(); trackBy: rowId"
               type="button"
               class="row"
+              [class.caught]="caughtAs(entry.id)"
               [class.selected]="entry.id === selected()?.id"
               [attr.aria-current]="entry.id === selected()?.id"
               (click)="select(entry.id)"
             >
               <app-pokemon-sprite [speciesId]="entry.id" [name]="entry.name" />
               <span class="row-text">
-                <span class="row-name">{{ entry.name }}</span>
+                <span class="row-name"
+                  >{{ entry.name }}
+                  @if (caughtAs(entry.id); as how) {
+                    <i class="ball" role="img" [attr.aria-label]="how" [title]="how"></i>
+                  }
+                </span>
                 <span class="row-number">#{{ entry.dex }}</span>
               </span>
               <span class="row-types">
@@ -159,6 +221,18 @@
           <div class="card place-head">
             <h2>{{ place.map }}</h2>
             <span class="row-number">{{ place.count }} Pokémon</span>
+            @if (donePlaces().has(place.map)) {
+              <span class="tick on" aria-hidden="true"></span>
+              <span class="row-number">Encounter used</span>
+            }
+            <span class="mini-sprites">
+              @if (fromPlace().length) {
+                <small>Yours</small>
+              }
+              @for (own of fromPlace(); track own.key) {
+                <app-pokemon-sprite [speciesId]="own.speciesId" [name]="own.name" />
+              }
+            </span>
           </div>
           <div class="columns">
             @for (group of placeGroups(); track group.how) {
@@ -166,10 +240,20 @@
                 <h3 class="accent-title">{{ group.how }}</h3>
                 <div class="encounter-list">
                   @for (slot of group.slots; track $index) {
-                    <button type="button" class="row" (click)="openPokemon(slot.id)">
+                    <button
+                      type="button"
+                      class="row"
+                      [class.caught]="caughtAs(slot.id)"
+                      (click)="openPokemon(slot.id)"
+                    >
                       <app-pokemon-sprite [speciesId]="slot.id" [name]="slot.name" />
                       <span class="row-text">
-                        <span class="row-name">{{ slot.name }}</span>
+                        <span class="row-name"
+                          >{{ slot.name }}
+                          @if (caughtAs(slot.id); as how) {
+                            <i class="ball" role="img" [attr.aria-label]="how" [title]="how"></i>
+                          }
+                        </span>
                         <span class="row-number">{{ slot.levels }}</span>
                       </span>
                       @if (slot.chance !== null) {
@@ -206,7 +290,12 @@
             </div>
             <div class="identity">
               <h2 [title]="entry.name">
-                <span>{{ entry.name }}</span>
+                <span
+                  >{{ entry.name }}
+                  @if (caughtAs(entry.id); as how) {
+                    <i class="ball" role="img" [attr.aria-label]="how" [title]="how"></i>
+                  }
+                </span>
               </h2>
               <div class="badges">
                 @for (type of typeNames(); track type) {
@@ -376,7 +465,9 @@
                     [title]="'See every Pokémon of ' + spot.map"
                     (click)="openPlace(spot.map)"
                   >
-                    <span class="location-map">{{ spot.map }}</span>
+                    <span class="location-map" [class.done]="donePlaces().has(spot.map)">{{
+                      spot.map
+                    }}</span>
                     <span class="location-how">{{ spot.how }}</span>
                     <span class="location-levels">{{ spot.levels }}</span>
                     <span class="location-chance">{{
@@ -630,4 +721,45 @@
       <option [value]="option"></option>
     }
   </datalist>
+</ng-template>
+
+<ng-template #romPicker>
+  <label class="link-button rom-picker">
+    Pick your ROM
+    <input type="file" accept=".gba,.nds" (change)="readRom($any($event.target))" />
+  </label>
+  @if (romError(); as error) {
+    <span class="rom-error" role="alert">{{ error }}</span>
+  }
+</ng-template>
+
+<ng-template #captureRow let-area>
+  <button
+    type="button"
+    class="row place-row"
+    [class.selected]="!!area.map && area.maps.includes(selectedPlace()?.map ?? '')"
+    [disabled]="!area.map"
+    [title]="area.names"
+    (click)="area.map && openPlace(area.map)"
+  >
+    @if (nuzlocke()) {
+      <span
+        class="tick"
+        [class.on]="area.done"
+        [attr.aria-label]="area.done ? 'Done' : null"
+      ></span>
+    }
+    <span class="row-text">
+      <span class="row-name">{{ area.name }}</span>
+      <span class="row-number">{{ area.count }} caught</span>
+    </span>
+    <span class="mini-sprites">
+      @for (id of area.sprites; track id) {
+        <app-pokemon-sprite [speciesId]="id" [name]="''" />
+      }
+      @if (area.more) {
+        <small>+{{ area.more }}</small>
+      }
+    </span>
+  </button>
 </ng-template>

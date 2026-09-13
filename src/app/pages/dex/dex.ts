@@ -17,7 +17,7 @@ import {
 } from '@angular/core';
 import { PokemonDb } from '../../models/pokemon/pokemon-db';
 import { type Ability, type MoveKind, Pokemon } from '../../services/pokemon.models';
-import { GAME_NAMES } from '../../services/save-file-parser';
+import { GAME_NAMES, type ParsedPokemon } from '../../services/save-file-parser';
 import { randomizedAbilityIds } from '../../shared/ability-randomizer';
 import { buildChoices } from '../../shared/builds';
 import { type DexEntry, dexEntries, matchups } from '../../shared/dex';
@@ -25,6 +25,7 @@ import {
   ENCOUNTER_METHODS,
   encountersOf,
   giftLabel,
+  inArea,
   inStoryOrder,
   STORY_ORDERS,
   levelsOf,
@@ -39,6 +40,7 @@ import { ItemIcon } from '../../shared/icons/item-icon';
 import { PokemonSprite } from '../../shared/icons/pokemon-sprite';
 import { TypeIcon } from '../../shared/icons/type-icon';
 import { TypeSymbols } from '../../shared/icons/type-symbols';
+import { randomPlaces, wildDraw } from '../../shared/random-species';
 import { learnersOf, type LearnsetMove, learnsetOf } from '../../shared/learnset';
 import { isOfKind } from '../../shared/move-tags';
 import { NatureEffect } from '../../shared/nature-effect';
@@ -50,6 +52,7 @@ import { MoveFilters } from '../../components/move-filters/move-filters';
 import { MoveRow } from '../../components/move-row/move-row';
 import { SortMenu, type SortOption } from '../../components/sort-menu/sort-menu';
 import { GameStateService, pokemonKey } from '../../states/game-state';
+import { ROM_RANDOMIZED, RomEncounters } from '../../states/rom-encounters';
 import { SaveEditorSession } from '../../states/save-editor-session';
 import { UnrestrictedState } from '../../states/unrestricted';
 
@@ -73,6 +76,10 @@ type Sort = (typeof SORTS)[number][0];
 /** A bar this long is full */
 const MAX_STAT = 200;
 const MAX_TYPES = 2;
+/** Sprites of a line of captures */
+const MAX_SPRITES = 5;
+const NUZLOCKE_KEY = 'king_shield_nuzlocke';
+const DONE_KEY = 'king_shield_dex_done_areas';
 
 interface DexAbility {
   ability: Ability;
@@ -126,14 +133,15 @@ export class DexPage {
   protected readonly types = TYPE_ORDER;
 
   // ---------- Randomized run ----------
-  /** Options of the run, once the data of its game is the one shown */
-  private readonly randomizer = computed(() => {
+  /** The loaded save, once the data of its game is the one shown */
+  private readonly save = computed(() => {
     const save = this.gameState.pkmnData();
-    return save && (save.game ?? 'radical-red') === this.db.game() ? save.randomizer : undefined;
+    return save && (save.game ?? 'radical-red') === this.db.game() ? save : null;
   });
+  private readonly randomizer = computed(() => this.save()?.randomizer);
   /** Radical Red works its random moves and abilities out from the trainer ID: they can be shown */
   private readonly run = computed(() => {
-    const save = this.gameState.pkmnData();
+    const save = this.save();
     if (!save || this.db.game() !== 'radical-red' || !this.randomizer()) return null;
     return {
       otId: ((save.secretId << 16) | save.trainerId) >>> 0,
@@ -160,32 +168,112 @@ export class DexPage {
   /** What the run changes, and whether the page takes it into account */
   protected readonly runNote = computed(() => {
     const options = this.randomizer();
-    if (!options) return null;
-    const wild =
-      options.species && this.hasEncounters()
-        ? 'Wild Pokémon are random too: the locations shown are the usual ones.'
-        : '';
+    const wild = this.wildNote();
     const changed = this.randomParts();
-    if (!changed.length)
-      return wild ? { known: false, text: `Your run has random Pokémon. ${wild}` } : null;
+    if (!options || !changed.length) return wild;
     const list = changed.join(', ').replace(/, (?=[^,]*$)/, ' and ');
-    if (this.run())
-      return { known: true, text: `Your run has random ${list}: they are the ones shown here.` };
+    const note = (known: boolean, text: string) => ({
+      known: known && (wild?.known ?? true),
+      text: [text, wild?.text].filter(Boolean).join(' '),
+    });
+    if (this.run()) return note(true, `Your run has random ${list}: they are the ones shown here.`);
     if (!this.ownDraws()) {
-      return {
-        known: false,
-        text: `Your run has random ${list}: this page shows the usual ones, yours are different.`,
-      };
+      return note(
+        false,
+        `Your run has random ${list}: this page shows the usual ones, yours are different.`,
+      );
     }
     const builds =
       options.abilities || options.innates
         ? ' The recommended builds are for the usual abilities.'
         : '';
+    return note(
+      false,
+      `Your run has random ${list}, drawn for each Pokémon: the sheet shows those of yours, the list the usual ones.${builds}`,
+    );
+  });
+
+  // ---------- Random wild Pokémon ----------
+  private readonly rom = inject(RomEncounters);
+  protected readonly romGame = computed(() => ROM_RANDOMIZED.includes(this.db.game()));
+  /** The places of the player's own randomized ROM */
+  protected readonly romPlaces = computed(() =>
+    this.romGame() ? this.rom.placesOf(this.db.game()) : null,
+  );
+  protected readonly romError = linkedSignal(() => this.db.game() && '');
+  /** How the run draws them, when the save tells */
+  private readonly wild = computed(() => {
+    const wild = this.randomizer()?.wild;
+    return wild?.game === 'elite-redux'
+      ? { ...wild, final: this.db.edition() === '2.65-final' }
+      : wild;
+  });
+  /** The places, with what the run puts in them when it can be told */
+  private readonly runPlaces = computed(() => {
+    this.db.game();
+    const wild = this.wild();
+    return (
+      this.romPlaces() ??
+      (wild ? randomPlaces(this.db.encounters, wildDraw(wild)) : this.db.encounters)
+    );
+  });
+  /**
+   * No randomizer of its own, so its save says nothing: most of what was caught is not what the
+   * places usually have
+   */
+  protected readonly otherRom = computed(() => {
+    if (!this.romGame() || this.romPlaces()) return false;
+    const met = this.metIn().filter((area) => area.places.length);
+    const mons = met.flatMap((area) => area.mons.map((mon) => this.isFrom(mon, area.places)));
+    return mons.length > 2 && mons.filter((usual) => !usual).length > mons.length / 2;
+  });
+  /** The places shown are those of the run */
+  private readonly placesKnown = computed(
+    () => !this.otherRom() && (!this.randomizer()?.species || !!this.wild()),
+  );
+  private readonly wildNote = computed(() => {
+    if (!this.hasEncounters()) return null;
+    const wild = this.wild();
+    if (this.romPlaces())
+      return { known: true, text: 'The locations show the wild Pokémon of your own ROM.' };
+    if (this.otherRom()) {
+      return {
+        known: false,
+        text: 'Your wild Pokémon are not the usual ones. Only your ROM tells them: pick it to see them here (it stays on your device).',
+      };
+    }
+    if (!this.randomizer()?.species) return null;
+    if (!wild) {
+      // Kept by the browser since before they were read; else the "Scaled" mode of Elite Redux
+      const old = this.db.game() !== 'elite-redux' || this.save()?.nuzlocke === undefined;
+      const text = 'Wild Pokémon are random too: the locations shown are the usual ones.';
+      return {
+        known: false,
+        text: old ? `${text} Load your save again to see those of your run.` : text,
+      };
+    }
+    const scaled =
+      wild.game === 'radical-red' && wild.scaled
+        ? ' They change with your badges: these are the ones of now.'
+        : '';
     return {
-      known: false,
-      text: `Your run has random ${list}, drawn for each Pokémon: the sheet shows those of yours, the list the usual ones.${builds} ${wild}`.trim(),
+      known: true,
+      text: `Wild Pokémon are random too: the locations show those of your run.${scaled}`,
     };
   });
+
+  protected async readRom(input: HTMLInputElement): Promise<void> {
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    const game = this.db.game();
+    this.romError.set('');
+    const ok = await this.rom.load(file, game).catch(() => false);
+    if (!ok) this.romError.set(`This file is not a ROM of ${GAME_NAMES[game]}.`);
+  }
+  protected forgetRom(): void {
+    this.rom.forget(this.db.game());
+  }
 
   // ---------- List ----------
   private readonly all = computed<DexEntry[]>(() => {
@@ -570,7 +658,7 @@ export class DexPage {
   });
 
   // ---------- Locations ----------
-  /** Browsing by Pokémon, or route by route */
+  /** The list of the Pokémon, or that of the captures and of the areas */
   protected readonly mode = linkedSignal<'pokemon' | 'places'>(() =>
     this.place() && this.hasEncounters() ? 'places' : 'pokemon',
   );
@@ -581,7 +669,7 @@ export class DexPage {
 
   private readonly allPlaces = computed(() => {
     this.db.game();
-    return inStoryOrder(this.db.encounters, STORY_ORDERS[this.db.game()] ?? []).map((place) => {
+    return inStoryOrder(this.runPlaces(), STORY_ORDERS[this.db.game()] ?? []).map((place) => {
       const ids = speciesIn(place);
       return { ...place, ids, count: ids.size };
     });
@@ -664,6 +752,116 @@ export class DexPage {
     return groups;
   });
 
+  // ---------- Captures ----------
+  private readonly caughtMons = computed(() => {
+    const save = this.save();
+    return save ? [...save.team, ...save.pc].filter((p) => !p.isEgg && !p.unknown) : [];
+  });
+  /** Entry -> whether it is in the save as it is, or evolved since */
+  private readonly caught = computed(() => {
+    const byId = this.byId();
+    const found = new Map<number, 'own' | 'evolved'>();
+    for (const speciesId of new Set(this.caughtMons().map((mon) => mon.speciesId))) {
+      const own = byId.get(speciesId)?.id;
+      for (const { speciesId: id } of evolutionLine(own ?? speciesId, this.db).flat()) {
+        const entry = byId.get(id)?.id;
+        if (entry === undefined || found.has(entry)) continue;
+        if (becomes(id, own ?? speciesId, this.db)) found.set(entry, 'evolved');
+      }
+      if (own !== undefined) found.set(own, 'own');
+    }
+    return found;
+  });
+  protected readonly caughtCount = computed(() => this.caughtMons().length);
+  protected caughtAs(speciesId: number): string | null {
+    const how = this.caught().get(this.byId().get(speciesId)?.id ?? -1);
+    return how ? (how === 'own' ? 'Caught' : 'Caught, evolved since') : null;
+  }
+
+  /** Yours by the location they say they come from */
+  private readonly metIn = computed(() => {
+    const areas = new Map<number, ParsedPokemon[]>();
+    for (const mon of this.caughtMons()) {
+      areas.set(mon.metLocation, [...(areas.get(mon.metLocation) ?? []), mon]);
+    }
+    return [...areas].map(([id, mons]) => {
+      const name = this.db.locationName(id);
+      return { id, name, mons, places: this.allPlaces().filter((p) => inArea(p, id, name)) };
+    });
+  });
+
+  /** One of the wild Pokémon of these places, or evolved from one */
+  private isFrom(mon: ParsedPokemon, places: readonly { ids: ReadonlySet<number> }[]): boolean {
+    return places.some(({ ids }) => [...ids].some((id) => becomes(id, mon.speciesId, this.db)));
+  }
+
+  /** The areas something was caught in, in the order of the run; gifts and trades after */
+  private readonly areas = computed(() => {
+    const order = new Map(this.allPlaces().map((place, i) => [place.map, i]));
+    const known = this.placesKnown();
+    return this.metIn()
+      .map(({ id, name, mons, places }) => {
+        const species = [...new Set(mons.map((mon) => mon.speciesId))];
+        return {
+          id,
+          // The starter of Radical Red comes from a place without a name
+          name: name.includes('#') ? 'Other' : name,
+          count: mons.length,
+          map: places[0]?.map ?? null,
+          maps: places.map((place) => place.map),
+          sprites: species.slice(0, MAX_SPRITES),
+          more: Math.max(0, species.length - MAX_SPRITES),
+          names: species.map((s) => this.db.species.get(s)?.name ?? `#${s}`).join(', '),
+          // A gift does not use the encounter of the area
+          done: places.length > 0 && (!known || mons.some((mon) => this.isFrom(mon, places))),
+          rank: order.get(places[0]?.map ?? '') ?? Infinity,
+        };
+      })
+      .sort((a, b) => (a.rank === b.rank ? a.name.localeCompare(b.name) : a.rank - b.rank));
+  });
+
+  protected readonly captures = computed(() => {
+    const query = plain(this.placeSearch());
+    return this.areas().filter(
+      ({ name, names }) => !query || plain(name).includes(query) || plain(names).includes(query),
+    );
+  });
+
+  /** Picked here, else the Nuzlocke mode of the game (Elite Redux) */
+  private readonly nuzlockePick = signal(storedFlag(NUZLOCKE_KEY));
+  protected readonly nuzlocke = computed(() => this.nuzlockePick() ?? !!this.save()?.nuzlocke);
+  protected setNuzlocke(on: boolean): void {
+    this.nuzlockePick.set(on);
+    storeFlag(NUZLOCKE_KEY, on);
+  }
+  /** Nuzlocke: the areas done fold away, apart from the gifts and trades */
+  protected readonly doneCaptures = computed(() =>
+    this.nuzlocke() ? this.captures().filter((area) => area.done) : [],
+  );
+  protected readonly otherCaptures = computed(() =>
+    this.nuzlocke() ? this.captures().filter((area) => !area.done) : this.captures(),
+  );
+  protected readonly doneShown = signal(storedFlag(DONE_KEY) ?? true);
+  protected showDone(shown: boolean): void {
+    this.doneShown.set(shown);
+    storeFlag(DONE_KEY, shown);
+  }
+  /** Nuzlocke: the places whose encounter was used */
+  protected readonly donePlaces = computed<ReadonlySet<string>>(
+    () =>
+      new Set(this.nuzlocke() ? this.areas().flatMap((area) => (area.done ? area.maps : [])) : []),
+  );
+  /** Yours that come from the place shown */
+  protected readonly fromPlace = computed(() => {
+    const map = this.selectedPlace()?.map;
+    const area = this.metIn().find(({ places }) => places.some((place) => place.map === map));
+    return (area?.mons ?? []).map((mon) => ({
+      key: pokemonKey(mon),
+      speciesId: mon.speciesId,
+      name: this.db.species.get(mon.speciesId)?.name ?? `#${mon.speciesId}`,
+    }));
+  });
+
   /** Where the Pokémon shown is found */
   protected readonly locations = computed(() => {
     const entry = this.selected();
@@ -707,6 +905,23 @@ export class DexPage {
       { title: 'Move tutors', moves: shown(learnset.tutors) },
     ].filter((group) => group.moves.length);
   });
+}
+
+function storeFlag(key: string, on: boolean): void {
+  try {
+    localStorage.setItem(key, on ? '1' : '0');
+  } catch {
+    // Storage unavailable: only lasts for this visit
+  }
+}
+
+function storedFlag(key: string): boolean | null {
+  try {
+    const stored = localStorage.getItem(key);
+    return stored === null ? null : stored === '1';
+  } catch {
+    return null;
+  }
 }
 
 /** Phones and narrow windows: the sheet is under the list, out of sight (see dex.scss) */
