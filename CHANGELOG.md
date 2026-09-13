@@ -4,6 +4,35 @@ All notable changes to King's Shield. Versions follow [Semantic Versioning](http
 **major** for breaking changes (old saves or runs no longer read), **minor** for new features,
 **patch** for fixes.
 
+## [1.13.0] - 2026-09-13
+
+### Added
+
+- The Calc page: the damage of your team and PC against every trainer of the five games, both ways,
+  with the rules of each hack. Change the moves, item, nature, HP, boosts and status of a Pokémon,
+  the weather, the terrain, the hazards and the screens, and see who to send first. Elite Redux
+  counts every innate.
+- Battle Readiness, in the Calc: your six against the whole team of the trainer at a glance, then
+  move by move. It folds away, or takes the whole width of the page.
+- The Dex marks the Pokémon you caught, and lists your captures by area. In a Nuzlocke, the areas
+  whose encounter was used are ticked and fold away.
+- The Dex shows the wild Pokémon of a randomized run: worked out from the save for Radical Red,
+  Unbound and Elite Redux, read from your own ROM for Renegade Platinum and Run & Bun. The ROM
+  never leaves your browser.
+
+### Changed
+
+- In the Dex, the Locations tab is now under Captures, in "All areas".
+
+### Fixed
+
+- Radical Red: the wild Pokémon of 75 places were outdated. They are now those of the game, by day
+  and by night.
+- Unbound: 25 moves had the wrong power, accuracy or PP, and Pokémon were said to be met in places
+  of Kanto.
+- Names with accented letters are read and written.
+- Run & Bun: the level cap goes up after Tate & Liza, however they were beaten.
+
 ## [1.12.1] - 2026-08-30
 
 ### Fixed
