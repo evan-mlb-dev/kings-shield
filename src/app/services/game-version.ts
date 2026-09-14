@@ -1,4 +1,5 @@
-import { EDITION_NAMES } from '../shared/elite-redux-edition';
+import { EDITION_NAMES, type EliteReduxEdition } from '../shared/elite-redux-edition';
+import { PLATINUM_EDITION_NAMES, type PlatinumEdition } from '../shared/platinum-edition';
 import type { GameId, ParsedSave } from './save-file-parser';
 
 const SHORT_NAMES: Readonly<Record<GameId, string>> = {
@@ -46,11 +47,11 @@ function eliteReduxVersion({
   }
   if (saved >= 1048) {
     if (!edition || editionGuessed) {
-      const data = edition ? `, read as ${EDITION_NAMES[edition]}` : '';
+      const data = edition ? `, read as ${EDITION_NAMES[edition as EliteReduxEdition]}` : '';
       const description = `2.65${data}: save next to another character to tell which 2.65 it is`;
       return { version: '2.65', outdated: false, description };
     }
-    const version = EDITION_NAMES[edition];
+    const version = EDITION_NAMES[edition as EliteReduxEdition];
     return { version, outdated: false, description: `${version} (${of})` };
   }
   return {
@@ -62,7 +63,17 @@ function eliteReduxVersion({
   };
 }
 
-/** Game recognized in a save, and its version when the save has it: only Elite Redux does */
+function platinumVersion({
+  edition,
+  editionGuessed,
+}: Pick<ParsedSave, 'edition' | 'editionGuessed'>): Omit<GameVersion, 'game' | 'initials'> {
+  if (!edition) return { version: null, outdated: false, description: 'version unknown' };
+  const version = PLATINUM_EDITION_NAMES[edition as PlatinumEdition];
+  const guess = ', the usual version: your save does not tell. Pick Classic here if you play it';
+  return { version, outdated: false, description: version + (editionGuessed ? guess : '') };
+}
+
+/** Game recognized in a save, and its version when it has several */
 export function gameVersion(
   save: Pick<ParsedSave, 'game' | 'saveVersion' | 'edition' | 'editionGuessed'>,
 ): GameVersion {
@@ -71,7 +82,9 @@ export function gameVersion(
   const version =
     id === 'elite-redux'
       ? eliteReduxVersion(save)
-      : { version: null, outdated: false, description: 'this save does not tell its version' };
+      : id === 'renegade-platinum'
+        ? platinumVersion(save)
+        : { version: null, outdated: false, description: 'this save does not tell its version' };
   const initials = game.replace(/[^A-Z]/g, '');
   return {
     game,

@@ -16,7 +16,7 @@ import {
 import { SaveFileParser } from '../../services/save-file-parser';
 import { PokemonSprite } from '../../shared/icons/pokemon-sprite';
 import { TypeIcon } from '../../shared/icons/type-icon';
-import { EliteReduxEditionState } from '../../states/elite-redux-edition';
+import { GameEditionState } from '../../states/game-edition';
 import { GameStateService } from '../../states/game-state';
 import { SaveBytesState } from '../../states/save-bytes';
 import { SaveEditorSession } from '../../states/save-editor-session';
@@ -90,7 +90,7 @@ interface Offer {
 })
 export class StarterDraftPanel {
   private readonly db = inject(PokemonDb, { self: true });
-  private readonly editions = inject(EliteReduxEditionState);
+  private readonly editions = inject(GameEditionState);
   private readonly parser = inject(SaveFileParser);
   private readonly gameState = inject(GameStateService);
   private readonly saveBytes = inject(SaveBytesState);

@@ -2,7 +2,7 @@ import { Component, computed, ElementRef, inject, signal, viewChild } from '@ang
 import { Analytics } from '../../services/analytics';
 import { gameVersion } from '../../services/game-version';
 import { SaveFileParser } from '../../services/save-file-parser';
-import { EliteReduxEditionState } from '../../states/elite-redux-edition';
+import { GameEditionState } from '../../states/game-edition';
 import { GameStateService } from '../../states/game-state';
 import { SaveBytesState } from '../../states/save-bytes';
 import { GAME_CHOICES, ShownGame } from '../../states/shown-game';
@@ -20,7 +20,7 @@ export class LoadSave {
   protected gameState = inject(GameStateService);
   private saveBytes = inject(SaveBytesState);
   private analytics = inject(Analytics);
-  private editions = inject(EliteReduxEditionState);
+  private editions = inject(GameEditionState);
 
   protected readonly shown = inject(ShownGame);
   protected readonly choices = GAME_CHOICES;

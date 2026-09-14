@@ -6,7 +6,7 @@ import { isRunAndBun, parseRunAndBun } from './run-and-bun-parser';
 import { platinumBlocks, SAVE_SIZE as PLATINUM_SAVE_SIZE } from './platinum-format';
 import { parsePlatinum } from './platinum-parser';
 import { ACCENTS, TEXT_SYMBOLS } from './gen3-text';
-import type { EliteReduxEdition } from '../shared/elite-redux-edition';
+import type { GameEdition } from '../shared/game-edition';
 import type { AbilityRandomizer } from '../shared/ability-randomizer';
 import type { RadicalRedTable, WildRandomizer } from '../shared/random-species';
 
@@ -50,8 +50,8 @@ export interface ParsedSave {
   beatenTrainers?: number[];
   /** Elite Redux: number of the version that last wrote the save (see elite-redux-version) */
   saveVersion?: number;
-  /** Elite Redux: version whose data goes with the save; unset when the save does not tell */
-  edition?: EliteReduxEdition;
+  /** Version of the game whose data goes with the save; unset when the save does not tell */
+  edition?: GameEdition;
   /** The save did not tell its edition */
   editionGuessed?: boolean;
   /** Elite Redux: every Pokémon has its own tint (option of the run) */

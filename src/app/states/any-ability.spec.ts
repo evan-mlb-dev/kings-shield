@@ -8,7 +8,7 @@ import { experienceForLevel } from '../shared/experience';
 import { comboOf, speciesWithCombo } from '../shared/elite-redux-combos';
 import { givableAbilities, solve } from '../shared/elite-redux-personality';
 import { SaveFileWriter } from '../services/save-file-writer';
-import { withEdition } from '../shared/elite-redux-edition';
+import { type EliteReduxEdition, withEdition } from '../shared/elite-redux-edition';
 import { randomizeEliteReduxAbility } from '../shared/elite-redux-randomizer';
 import { GameStateService, pokemonKey } from './game-state';
 import { SaveBytesState } from './save-bytes';
@@ -68,7 +68,7 @@ describe('Elite Redux, any ability', () => {
   /** Read again from the bytes that would be downloaded */
   const reread = (): ParsedSave => {
     const save = TestBed.inject(SaveFileParser).parseSaveFile(working().slice().buffer)!;
-    return withEdition(save, db.edition()!);
+    return withEdition(save, db.edition() as EliteReduxEdition);
   };
   const hasStone = (p: ParsedPokemon) => !!db.megas.get(p.speciesId)?.get(p.heldItem);
   /** Everything but what follows the personality. With a Mega to keep, its colour moves a little */

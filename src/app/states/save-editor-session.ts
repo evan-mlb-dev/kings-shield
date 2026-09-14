@@ -24,7 +24,7 @@ import { SaveFileWriter } from '../services/save-file-writer';
 import { experienceForLevel, type GrowthRate, levelFromExperience } from '../shared/experience';
 import type { RunOptions } from '../shared/elite-redux-options';
 import type { Combo, Target } from '../shared/elite-redux-personality';
-import { withEdition } from '../shared/elite-redux-edition';
+import { type EliteReduxEdition, withEdition } from '../shared/elite-redux-edition';
 import { ownedTmNumbers } from '../shared/learnset';
 import { ballName, BALLS } from '../shared/balls';
 import { describeSpread, type Training, trainingOf } from '../shared/training';
@@ -1118,13 +1118,15 @@ export class SaveEditorSession {
     return opened.editor.toBytes();
   }
 
-  /** Read with the version of Elite Redux in use, whatever the save tells */
+  /** Read with the version of the game in use, whatever the save tells */
   private parse(bytes: Uint8Array): ParsedSave | null {
     const save = this.parser.parseSaveFile(bytes.slice().buffer);
+    const { edition: known, editionGuessed } = untracked(this.gameState.pkmnData) ?? {};
+    if (save?.game === 'renegade-platinum') return { ...save, edition: known, editionGuessed };
     const edition = untracked(this.db.edition);
-    if (save?.game !== 'elite-redux' || !edition) return save;
-    const { editionGuessed } = untracked(this.gameState.pkmnData) ?? {};
-    return { ...withEdition(save, edition), editionGuessed };
+    if (save?.game !== 'elite-redux' || !edition || untracked(this.db.game) !== save.game)
+      return save;
+    return { ...withEdition(save, edition as EliteReduxEdition), editionGuessed };
   }
 
   private reparse(): void {

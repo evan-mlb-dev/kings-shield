@@ -31,7 +31,7 @@ import radicalRedEncountersJson from '../../data/radical-red/encounters.json';
 import { abilitiesByName, abilityParts } from '../../shared/ability-parts';
 import { type ArchetypeId, archetypesByAbility } from '../../shared/archetypes';
 import type { RawBuild } from '../../shared/builds';
-import type { EliteReduxEdition } from '../../shared/elite-redux-edition';
+import type { GameEdition } from '../../shared/game-edition';
 import type { GrowthRate } from '../../shared/experience';
 import { itemRules } from '../../shared/item-rules';
 import { type MoveHits, neverHitsAgain, officialHits } from '../../shared/move-hits';
@@ -132,6 +132,12 @@ interface GameData {
   weights?: Record<string, number>;
 }
 
+/** The games with several versions, and the one shown when none is asked for */
+const FIRST_EDITIONS: Partial<Record<GameId, GameEdition>> = {
+  'elite-redux': '2.65.5',
+  'renegade-platinum': 'classic',
+};
+
 const moveFlags = moveFlagsJson as Record<string, string[] | undefined>;
 const moveKey = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '');
 
@@ -161,7 +167,19 @@ async function loadFinal() {
   return { data: data.default as unknown as GameData, builds: builds.default };
 }
 
-async function loadGameData(game: GameId, edition: EliteReduxEdition | null): Promise<GameData> {
+/** Renegade Platinum Complete: what is not the same as in Classic */
+async function withComplete(classic: GameData): Promise<GameData> {
+  const { default: complete } = await import('../../data/renegade-platinum/complete.json');
+  const learnsets = classic.learnsets as { species: object };
+  return {
+    ...classic,
+    species: { ...classic.species, ...(complete.species as unknown as GameData['species']) },
+    learnsets: { ...learnsets, species: { ...learnsets.species, ...complete.learnsets } },
+    evolutions: { ...(classic.evolutions as object), ...complete.evolutions },
+  };
+}
+
+async function loadGameData(game: GameId, edition: GameEdition | null): Promise<GameData> {
   switch (game) {
     case 'unbound': {
       const [data, encounters, locations] = await Promise.all([
@@ -198,8 +216,9 @@ async function loadGameData(game: GameId, edition: EliteReduxEdition | null): Pr
         import('../../data/renegade-platinum/game-data.json'),
         import('../../data/renegade-platinum/encounters.json'),
       ]);
+      const classic = data.default as unknown as GameData;
       return {
-        ...(data.default as unknown as GameData),
+        ...(edition === 'complete' ? await withComplete(classic) : classic),
         encounters: encounters.default as unknown as Place[],
       };
     }
@@ -255,8 +274,8 @@ export class PokemonDb implements PokemonLookup {
 
   /** Game whose data is loaded; tells its readers even when only the version changes */
   readonly game = signal<GameId>('radical-red', { equal: () => false });
-  /** Elite Redux: version whose data is loaded */
-  readonly edition = signal<EliteReduxEdition | null>(null);
+  /** Elite Redux, Renegade Platinum: version whose data is loaded */
+  readonly edition = signal<GameEdition | null>(null);
 
   /** Learnsets and evolutions of the loaded game, when it is not Radical Red */
   learnsets?: unknown;
@@ -296,8 +315,9 @@ export class PokemonDb implements PokemonLookup {
   }
 
   /** Loads the data of a game (other games than Radical Red are downloaded the first time) */
-  async useGame(game: GameId, version: EliteReduxEdition = '2.65.5'): Promise<void> {
-    const edition = game === 'elite-redux' ? version : null;
+  async useGame(game: GameId, version?: GameEdition): Promise<void> {
+    const first = FIRST_EDITIONS[game];
+    const edition = first ? (version ?? first) : null;
     if (untracked(() => game === this.game() && edition === this.edition())) return;
     this.fill(await loadGameData(game, edition), game);
     this.edition.set(edition);

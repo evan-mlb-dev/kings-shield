@@ -1,6 +1,6 @@
 import { inject } from '@angular/core';
 import { SaveFileParser } from '../services/save-file-parser';
-import { EliteReduxEditionState } from './elite-redux-edition';
+import { GameEditionState } from './game-edition';
 import { GameStateService } from './game-state';
 import { SaveBytesState } from './save-bytes';
 
@@ -10,7 +10,7 @@ export async function loadDefaultSave(): Promise<void> {
   const gameState = inject(GameStateService);
   const saveBytes = inject(SaveBytesState);
   const parser = inject(SaveFileParser);
-  const editions = inject(EliteReduxEditionState);
+  const editions = inject(GameEditionState);
   // A save from an earlier visit: its game's data must be there before anything is shown
   const cached = gameState.pkmnData();
   if (cached?.game === 'elite-redux' && !cached.edition) {
@@ -23,6 +23,9 @@ export async function loadDefaultSave(): Promise<void> {
       await editions.prepare({ ...cached, saveVersion, edition }),
       new Map(),
     );
+  } else if (cached?.game === 'renegade-platinum') {
+    // Its version may have been worked out just now
+    gameState.replaceSaveData(await editions.prepare(cached), new Map());
   } else if (cached) await editions.prepare(cached);
   if (cached || saveBytes.bytes()) return;
 

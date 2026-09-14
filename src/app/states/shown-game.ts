@@ -1,13 +1,16 @@
 import { computed, inject, Injectable } from '@angular/core';
 import { PokemonDb } from '../models/pokemon/pokemon-db';
-import { EDITION_NAMES, type EliteReduxEdition } from '../shared/elite-redux-edition';
+import { EDITION_NAMES } from '../shared/elite-redux-edition';
+import type { GameEdition } from '../shared/game-edition';
+import { PLATINUM_EDITION_NAMES } from '../shared/platinum-edition';
 import { GAME_NAMES, type GameId } from '../services/save-file-parser';
+import { GameEditionState } from './game-edition';
 import { GameStateService } from './game-state';
 
 export interface GameChoice {
   key: string;
   game: GameId;
-  edition?: EliteReduxEdition;
+  edition?: GameEdition;
   label: string;
 }
 
@@ -21,18 +24,26 @@ export const GAME_CHOICES: readonly GameChoice[] = [
     edition,
     label: `Elite Redux ${EDITION_NAMES[edition]}`,
   })),
-  { key: 'renegade-platinum', game: 'renegade-platinum', label: GAME_NAMES['renegade-platinum'] },
+  ...(['complete', 'classic'] as const).map((edition) => ({
+    key: `renegade-platinum ${edition}`,
+    game: 'renegade-platinum' as const,
+    edition,
+    label: `${GAME_NAMES['renegade-platinum']} ${PLATINUM_EDITION_NAMES[edition]}`,
+  })),
   { key: 'run-and-bun', game: 'run-and-bun', label: GAME_NAMES['run-and-bun'] },
 ];
 
-const keyOf = (game: GameId, edition: EliteReduxEdition | null | undefined) =>
-  game === 'elite-redux' ? `elite-redux ${edition ?? '2.65.5'}` : game;
+const keyOf = (game: GameId, edition: GameEdition | null | undefined) => {
+  if (game === 'elite-redux') return `elite-redux ${edition ?? '2.65.5'}`;
+  return game === 'renegade-platinum' ? `${game} ${edition ?? 'classic'}` : game;
+};
 
 /** The game whose data the site shows: the one of the save, or another to look at its Dex */
 @Injectable({ providedIn: 'root' })
 export class ShownGame {
   private readonly db = inject(PokemonDb);
   private readonly gameState = inject(GameStateService);
+  private readonly editions = inject(GameEditionState);
 
   readonly key = computed(() => keyOf(this.db.game(), this.db.edition()));
   readonly label = computed(() => GAME_CHOICES.find((c) => c.key === this.key())?.label ?? '');
@@ -45,9 +56,15 @@ export class ShownGame {
     return key === this.key() ? null : GAME_CHOICES.find((c) => c.key === key)!;
   });
 
-  show(key: string): Promise<void> {
+  /** A Renegade Platinum save does not name its version: the one picked is also that of the save */
+  async show(key: string): Promise<void> {
     const choice = GAME_CHOICES.find((c) => c.key === key);
-    return choice ? this.db.useGame(choice.game, choice.edition) : Promise.resolve();
+    if (!choice) return;
+    await this.db.useGame(choice.game, choice.edition);
+    const save = this.gameState.pkmnData();
+    if (save?.game !== 'renegade-platinum' || choice.game !== save.game) return;
+    if (choice.edition !== save.edition || save.editionGuessed)
+      this.gameState.replaceSaveData(this.editions.pick(save, choice.edition!), new Map());
   }
 
   backToSave(): Promise<void> {

@@ -1,7 +1,7 @@
 // Usage: node src/app/data/build-renegade-platinum-trainers.mjs <renegade-platinum.nds>
 //
 // Writes renegade-platinum/trainers.json: the teams of the trainers of Pokémon Renegade Platinum
-// 1.3.0, read from your own ROM of the hack (not provided). No ROM content is kept, only the teams,
+// 1.2.0 Classic, read from your own ROM of the hack (not provided). No ROM content is kept, only the teams,
 // in the numbers of this app's data. trainer-order.json: the numbers of the trainers in the order
 // they are met, from the calc of hzla.
 import { readFile, writeFile } from 'node:fs/promises';

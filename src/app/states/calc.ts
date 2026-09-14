@@ -157,6 +157,11 @@ const GAMES: Readonly<Record<GameId, { modes: readonly Mode[]; megas?: Loader }>
   },
 };
 
+/** Renegade Platinum Complete: other abilities, and a few teams corrected in 1.3.0 */
+const COMPLETE_MODES: readonly Mode[] = [
+  { id: '', label: '', load: () => import('../data/renegade-platinum/trainers-complete.json') },
+];
+
 const MODE_KEY = 'king_shield_calc_mode_';
 function storedMode(game: GameId): string | null {
   try {
@@ -355,7 +360,9 @@ export class CalcState {
 
   /** The game shown. Only changes with it, unlike the one of the data */
   readonly game = computed(() => this.db.game());
-  readonly modes = computed(() => GAMES[this.game()].modes);
+  readonly modes = computed(() =>
+    this.db.edition() === 'complete' ? COMPLETE_MODES : GAMES[this.game()].modes,
+  );
   private readonly chosenMode = linkedSignal(() => storedMode(this.game()));
   readonly mode = computed(
     () =>
