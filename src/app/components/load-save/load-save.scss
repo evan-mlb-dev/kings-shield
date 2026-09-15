@@ -31,7 +31,7 @@
 
 .game-picker {
   position: relative;
-  flex-shrink: 0;
+  min-width: 0;
 }
 
 .game {
@@ -41,8 +41,9 @@
   padding: 0 0 0 8px;
   font: inherit;
   font-size: 0.68rem;
+  line-height: 1.15;
   color: #f0d58c;
-  white-space: nowrap;
+  text-align: left;
   cursor: pointer;
   background: none;
   border: none;
@@ -65,6 +66,7 @@
 }
 
 .chevron {
+  flex-shrink: 0;
   width: 11px;
   height: 11px;
   opacity: 0.7;
@@ -85,7 +87,7 @@
   z-index: 30;
   display: grid;
   gap: 2px;
-  width: 260px;
+  width: 300px;
   padding: 8px;
   background: var(--bg-dark, #121212);
   border: 1px solid rgb(255 255 255 / 15%);
@@ -101,6 +103,7 @@
 
 .option {
   display: flex;
+  gap: 8px;
   align-items: center;
   justify-content: space-between;
   padding: 7px 8px;
@@ -116,6 +119,7 @@
   small {
     font-size: 0.66rem;
     color: #f0d58c;
+    white-space: nowrap;
   }
 
   &:hover,
@@ -135,6 +139,8 @@
 }
 
 .save-file-name {
+  // Shortened first: a long game name goes on two lines only once this is at its smallest
+  flex-shrink: 1000;
   min-width: 40px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -212,12 +218,21 @@
     font-size: 0.65rem;
   }
 
-  .game {
+  .game-picker {
     grid-column: 1 / -1;
+  }
+
+  .popup {
+    width: 236px;
+  }
+
+  .game {
+    max-width: 100%;
     padding: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     font-size: 0.55rem;
+    white-space: nowrap;
     border: none;
   }
 
