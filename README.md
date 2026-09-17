@@ -39,7 +39,7 @@ Made for versions 2.65.5.2b and 2.65 final. The site tells them apart from the s
 
 ### Privacy
 
-Everything runs in the browser: your save and runs are stored in `localStorage` and are never uploaded. Only what you share goes to a database ([Neon](https://neon.tech/)): the builds you post, with your nickname, and your votes. An account, which is optional, also keeps your builds there, and your name, email and picture if you sign in with Google. With Soul Link, the public PeerJS server only introduces the two browsers; your Pokémon then go straight to the other player. [GoatCounter](https://www.goatcounter.com/) counts the page views and a few actions, such as a save being loaded, never what the save holds.
+Everything runs in the browser: your save and runs are stored in `localStorage` and are never uploaded. Only what you share goes to a database ([Neon](https://neon.tech/)): the builds you post, with your nickname, your votes, and the feedback you send (its category and text alone, anonymous). An account, which is optional, also keeps your builds there, and your name, email and picture if you sign in with Google. With Soul Link, the public PeerJS server only introduces the two browsers; your Pokémon then go straight to the other player. [GoatCounter](https://www.goatcounter.com/) counts the page views and a few actions, such as a save being loaded, never what the save holds.
 
 ## Getting started
 

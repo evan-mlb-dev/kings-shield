@@ -1,3 +1,15 @@
+app-feedback {
+  display: none;
+}
+
+@media (width <= 480px) {
+  app-feedback {
+    display: flex;
+    justify-content: center;
+    padding-top: 16px;
+  }
+}
+
 .footer {
   display: flex;
   gap: 8px;

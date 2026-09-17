@@ -3,7 +3,7 @@ import type { NewBuild, SharedBuild } from '../shared/shared-builds';
 import type { GameId } from './save-file-parser';
 
 /**
- * Addresses of the Neon database (see database/builds.sql). They are public, as anything the site
+ * Addresses of the Neon database (see the folder database). They are public, as anything the site
  * uses: what visitors may do is decided by the rules of the database. Empty: no community
  * builds.
  */
@@ -56,6 +56,7 @@ const REFUSALS: Record<string, string> = {
   own_build: 'You cannot vote for your own build.',
   no_build: 'This build is no longer there.',
   too_many_votes: 'Many votes were just sent. Try again later.',
+  too_many_requests: 'Many messages were just sent. Try again later.',
   google_used: 'This Google account is already linked to another nickname.',
   authors_kept_check: 'You have too many builds to keep them all in your account.',
 };
@@ -89,6 +90,15 @@ export class BuildsApi {
   async post(builds: readonly NewBuild[], account?: string): Promise<number> {
     const key = account ?? browserKey();
     return Number(await this.call('post_builds', { new_key: key, new_builds: builds }));
+  }
+
+  /** Anonymous: nothing but these is sent */
+  async sendFeedback(category: string, text: string): Promise<void> {
+    await this.request('/rpc/request_feature', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ new_category: category, new_request: text }),
+    });
   }
 
   // ---------- Votes ----------

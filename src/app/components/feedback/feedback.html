@@ -1,0 +1,62 @@
+@if (api.open) {
+  <button
+    type="button"
+    class="badge"
+    aria-haspopup="dialog"
+    title="Send feedback or report a bug"
+    (click)="show()"
+  >
+    Feedback!
+  </button>
+}
+@if (open()) {
+  <div class="backdrop" (click)="close()"></div>
+  <div
+    class="dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="feedback-title"
+    cdkTrapFocus
+    cdkTrapFocusAutoCapture
+  >
+    <h2 id="feedback-title">Feedback &amp; bug report</h2>
+    @if (state() === 'sent') {
+      <p class="text" role="status">Thank you! Your message was sent.</p>
+      <button #done type="button" class="send" (click)="close()">Close</button>
+    } @else {
+      <form (submit)="send($event)">
+        <label class="text" for="feedback-category">Category</label>
+        <select
+          id="feedback-category"
+          cdkFocusInitial
+          [disabled]="state() === 'sending'"
+          (change)="category.set($any($event.target).value)"
+        >
+          <option value="" disabled [selected]="!category()">Choose…</option>
+          @for (one of categories; track one.id) {
+            <option [value]="one.id" [selected]="one.id === category()">{{ one.label }}</option>
+          }
+        </select>
+        <label class="text" for="feedback-text">Your message</label>
+        <textarea
+          id="feedback-text"
+          rows="5"
+          placeholder="For a bug: the game, the page, and what you did"
+          [attr.maxlength]="longest"
+          [value]="text()"
+          [readOnly]="state() === 'sending'"
+          (input)="text.set($any($event.target).value)"
+        ></textarea>
+        <p class="hint">
+          <span>Anonymous: only this is sent, so there is no reply.</span>
+          <span>{{ text().length }}/{{ longest }}</span>
+        </p>
+        <p class="error" role="alert">{{ error() }}</p>
+        <button type="submit" class="send" [disabled]="!ready()">
+          {{ state() === 'sending' ? 'Sending…' : 'Send' }}
+        </button>
+      </form>
+      <button type="button" class="cancel" (click)="close()">Cancel</button>
+    }
+  </div>
+}

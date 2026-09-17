@@ -1,0 +1,228 @@
+:host {
+  display: flex;
+}
+
+.badge {
+  padding: 2px 7px;
+  font: inherit;
+  font-size: 0.6rem;
+  line-height: 1.2;
+  color: white;
+  white-space: nowrap;
+  cursor: pointer;
+  background: #7d3535;
+  border: 1px solid #b06461;
+  border-radius: 999px;
+  transition: background-color 0.15s ease;
+
+  &:hover {
+    background: #944141;
+  }
+
+  &:focus-visible {
+    outline: 2px solid white;
+    outline-offset: 1px;
+  }
+}
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgb(0 0 0 / 60%);
+}
+
+.dialog {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 101;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: center;
+  width: min(420px, calc(100vw - 32px));
+  padding: 20px;
+  user-select: text;
+  background: var(--bg-dark, #151515);
+  border: 1px solid rgb(240 213 140 / 45%);
+  border-radius: 16px;
+  box-shadow: 0 12px 40px rgb(0 0 0 / 60%);
+  transform: translate(-50%, -50%);
+}
+
+h2 {
+  font-size: 1.1rem;
+  color: #f0d58c;
+}
+
+form {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+
+.text {
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+textarea {
+  width: 100%;
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: white;
+  background: rgb(255 255 255 / 6%);
+  border: 1px solid rgb(255 255 255 / 20%);
+  border-radius: 10px;
+
+  &:focus-visible {
+    outline: none;
+    border-color: var(--primary-color);
+  }
+}
+
+textarea {
+  resize: vertical;
+}
+
+// As the menus of the site (sort-menu). Browsers without base-select open their own list
+select {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 36px;
+  padding: 0 30px 0 10px;
+  font: inherit;
+  font-size: 0.8rem;
+  color: white;
+  appearance: none;
+  cursor: pointer;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a99bff' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")
+      no-repeat right 10px center / 14px,
+    var(--tile);
+  border: 1px solid rgb(255 255 255 / 20%);
+  border-radius: 8px;
+
+  &:hover:enabled {
+    border-color: rgb(255 255 255 / 45%);
+  }
+
+  &:focus-visible {
+    outline: none;
+    border-color: #a99bff;
+  }
+}
+
+option {
+  color: white;
+  background: #121212;
+}
+
+@supports (appearance: base-select) {
+  select,
+  select::picker(select) {
+    appearance: base-select;
+  }
+
+  select::picker-icon {
+    display: none;
+  }
+
+  select::picker(select) {
+    padding: 6px;
+    margin-top: 6px;
+    background: var(--bg-dark, #121212);
+    border: 1px solid rgb(255 255 255 / 15%);
+    border-radius: 12px;
+    box-shadow: 0 12px 32px rgb(0 0 0 / 65%);
+  }
+
+  option {
+    padding: 8px;
+    margin-block: 2px;
+    font-size: 0.78rem;
+    cursor: pointer;
+    background: none;
+    border: 1px solid transparent;
+    border-radius: 8px;
+
+    // Only there while nothing is chosen
+    &:disabled {
+      display: none;
+    }
+
+    &::checkmark {
+      display: none;
+    }
+
+    &:hover,
+    &:focus-visible {
+      outline: none;
+      border-color: rgb(255 255 255 / 35%);
+    }
+
+    &:checked {
+      background: var(--picked);
+      border-color: var(--primary-color);
+    }
+  }
+}
+
+.hint {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  font-size: 0.68rem;
+  opacity: 0.65;
+}
+
+// Its line is always there: the buttons do not move
+.error {
+  min-height: 1.4em;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: #ff8a82;
+}
+
+.send {
+  width: 100%;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 0.8rem;
+  color: white;
+  cursor: pointer;
+  background: var(--primary-color);
+  border: 1px solid rgb(240 213 140 / 55%);
+  border-radius: 10px;
+
+  &:hover:enabled,
+  &:focus-visible {
+    outline: none;
+    filter: brightness(1.15);
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.45;
+  }
+}
+
+.cancel {
+  padding: 4px 10px;
+  font: inherit;
+  font-size: 0.7rem;
+  color: inherit;
+  cursor: pointer;
+  background: none;
+  border: none;
+  opacity: 0.6;
+
+  &:hover,
+  &:focus-visible {
+    opacity: 1;
+  }
+}
