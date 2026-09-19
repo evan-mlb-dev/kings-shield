@@ -36,6 +36,17 @@ describe('CalcReadiness', () => {
     await next.fixture.whenStable();
     expect(next.page.querySelector('.grid')).not.toBeNull();
 
+    // The button does the same as the title
+    const minimize = next.page.querySelector<HTMLButtonElement>('.minimize')!;
+    expect(minimize.textContent).toContain('Minimize');
+    minimize.click();
+    await next.fixture.whenStable();
+    expect(next.page.querySelector('.grid')).toBeNull();
+    expect(minimize.textContent).toContain('Open');
+    minimize.click();
+    await next.fixture.whenStable();
+    expect(next.page.querySelector('.grid')).not.toBeNull();
+
     // Enlarged, unless it is folded; kept too
     const { classList } = next.page;
     next.page.querySelector<HTMLButtonElement>('.resize')!.click();

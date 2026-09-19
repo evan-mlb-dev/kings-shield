@@ -84,6 +84,40 @@ header {
   }
 }
 
+// Changes who fights, not how the section is shown
+.team {
+  color: #f0d58c;
+  background: rgb(240 213 140 / 10%);
+  border-color: rgb(240 213 140 / 45%);
+
+  &:hover:not(:disabled) {
+    background: rgb(240 213 140 / 20%);
+    border-color: #f0d58c;
+  }
+
+  svg {
+    width: 1.2em;
+    height: 1.2em;
+    margin-right: 3px;
+    vertical-align: -0.25em;
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 2;
+  }
+}
+
+// Same place and width, whatever they say
+.resize,
+.minimize {
+  min-width: 8em;
+}
+
+.sign {
+  margin-right: 2px;
+  font-weight: 700;
+  color: #a99bff;
+}
+
 // Elsewhere the tables already have the whole width
 .resize {
   display: none;
@@ -452,7 +486,6 @@ h3 {
 
   .resize {
     display: block;
-    min-width: 62px;
   }
 
   .scroll {

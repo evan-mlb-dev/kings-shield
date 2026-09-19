@@ -34,10 +34,34 @@
         [attr.aria-pressed]="large()"
         (click)="enlarge(!large())"
       >
-        {{ large() ? 'Reduce' : 'Enlarge' }}
+        <span class="sign" aria-hidden="true">{{ large() ? '−' : '+' }}</span>
+        {{ large() ? 'Reduce' : 'Maximize' }}
       </button>
-      <button type="button" class="action" (click)="state.resetSquad()">Team of the save</button>
     }
+    <button
+      type="button"
+      class="action minimize"
+      aria-controls="calc-readiness"
+      [attr.aria-expanded]="!folded()"
+      [title]="folded() ? 'Show the two tables again' : 'Keep only the title'"
+      (click)="fold(!folded())"
+    >
+      <span class="sign" aria-hidden="true">{{ folded() ? '+' : '−' }}</span>
+      {{ folded() ? 'Open' : 'Minimize' }}
+    </button>
+    <button
+      type="button"
+      class="action team"
+      title="Put the team of your save back in the six places"
+      (click)="state.resetSquad()"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3 12h6m6 0h6" />
+        <circle cx="12" cy="12" r="9" />
+        <circle cx="12" cy="12" r="3" />
+      </svg>
+      Team of the save
+    </button>
   </header>
 
   @if (!folded()) {
