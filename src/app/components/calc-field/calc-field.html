@@ -1,6 +1,5 @@
 @let field = state.field();
 <section class="card">
-  <button type="button" class="reset" (click)="state.resetField()">Reset field</button>
   <div class="group">
     <span class="label">Weather</span>
     @for (weather of rules().weathers; track weather) {
@@ -15,7 +14,7 @@
     }
   </div>
   @if (rules().terrains.length) {
-    <div class="group terrains">
+    <div class="group">
       <span class="label">Terrain</span>
       @for (terrain of rules().terrains; track terrain) {
         <button
@@ -67,6 +66,7 @@
     }
   </div>
   <!-- Each effect named once, with a box for each side -->
+  <button type="button" class="reset" (click)="state.resetField()">Reset field</button>
   <div class="sides">
     <div class="effect labels" aria-hidden="true">
       <span class="name"></span>

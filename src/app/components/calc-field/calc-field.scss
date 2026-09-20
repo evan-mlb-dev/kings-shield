@@ -1,5 +1,4 @@
 .card {
-  position: relative;
   display: flex;
   flex-wrap: wrap;
   gap: 10px 24px;
@@ -103,17 +102,6 @@ button {
 
 // With more room, one column for each: its name, you, the foe
 @media (width > 700px) {
-  button.reset {
-    position: absolute;
-    top: 12px;
-    right: 14px;
-  }
-
-  // Room for the button above
-  .terrains {
-    margin-right: 64px;
-  }
-
   .sides {
     grid-template-columns: 34px 3fr 3fr 4fr;
     gap: 10px;
@@ -204,11 +192,6 @@ button {
 
   .effect button {
     line-height: 1;
-  }
-
-  button.reset {
-    top: 7px;
-    right: 9px;
   }
 
   .kind-name {
