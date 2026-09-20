@@ -4,6 +4,22 @@ All notable changes to King's Shield. Versions follow [Semantic Versioning](http
 **major** for breaking changes (old saves or runs no longer read), **minor** for new features,
 **patch** for fixes.
 
+## [1.13.1] - 2026-09-20
+
+### Added
+
+- Renegade Platinum Complete, next to Classic: its own stats, types, abilities, learnsets and
+  trainers, in the Dex, the Save Editor and the Calc. The version is worked out from the Pokémon of
+  your save when they tell it; if it is wrong, pick the other one next to the name of your save.
+- A "Feedback" badge above the version, to send an idea or report a bug. Anonymous: only your
+  message and its category are sent.
+- Maximize and Minimize buttons on Battle Readiness, in the Calc.
+
+### Fixed
+
+- Long game names no longer run under the Load Save button.
+- Calc: Reset field no longer covers the button next to it when Battle Readiness is minimized.
+
 ## [1.13.0] - 2026-09-13
 
 ### Added
