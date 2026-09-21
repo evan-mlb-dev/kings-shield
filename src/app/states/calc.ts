@@ -247,23 +247,28 @@ export function scoreOf(verdict: Verdict): number {
 export type Tone = 'great' | 'win' | 'lose' | 'awful';
 
 /**
- * What a verdict means at a glance. Great: the opponent falls before it can strike, or three times
- * sooner; awful: the same the other way round. As many turns each: the faster one wins.
+ * What a verdict means at a glance. Great: the opponent falls before it can strike, without being
+ * able to do the same, or three times sooner. Awful: you fall before you can strike, or three times
+ * sooner. As many turns each: the faster one wins.
  */
 export function toneOf(verdict: Verdict): Tone {
   const { kills, dies } = duel(verdict);
   const { first } = verdict;
   if (kills < dies || (kills === dies && first > 0)) {
-    return (kills === 1 && first > 0) || dies >= 3 * kills ? 'great' : 'win';
+    return (kills === 1 && dies > 1 && first > 0) || dies >= 3 * kills ? 'great' : 'win';
   }
   return (dies === 1 && first < 0) || kills >= 3 * dies ? 'awful' : 'lose';
 }
+
+/** The damage taken, rounded up; 100 only when it takes everything */
+export const roundUp = (percent: number) =>
+  percent < 100 ? Math.min(99, Math.ceil(percent)) : Math.ceil(percent);
 
 /** Without the decimals, never to the player's advantage: its damage down, the opponent's up */
 export function wholePercents({ out, in: back }: Verdict): { out: string; in: string } {
   const range = (blow: Blow, round: (value: number) => number) =>
     `${blow.percent.map(round).join('–')}%`;
-  return { out: range(out, Math.floor), in: range(back, Math.ceil) };
+  return { out: range(out, Math.floor), in: range(back, roundUp) };
 }
 
 export type SideId = 'mine' | 'foe';

@@ -8,7 +8,14 @@ import {
 import { Component, computed, inject, linkedSignal, output, signal } from '@angular/core';
 import { PokemonSprite } from '../../shared/icons/pokemon-sprite';
 import { TypeIcon } from '../../shared/icons/type-icon';
-import { CalcState, type SideId, SQUAD_SIZE, toneOf, wholePercents } from '../../states/calc';
+import {
+  CalcState,
+  roundUp,
+  type SideId,
+  SQUAD_SIZE,
+  toneOf,
+  wholePercents,
+} from '../../states/calc';
 
 const FOLDED_KEY = 'king_shield_calc_readiness_folded';
 const LARGE_KEY = 'king_shield_calc_readiness_large';
@@ -85,7 +92,7 @@ export class CalcReadiness {
     }));
     const moves = this.state.moves(user);
     // As in the other grid: never to the advantage of the player
-    const round = side === 'mine' ? Math.floor : Math.ceil;
+    const round = side === 'mine' ? Math.floor : roundUp;
     return {
       user,
       side,

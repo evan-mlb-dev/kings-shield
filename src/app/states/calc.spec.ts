@@ -245,7 +245,7 @@ describe('Run & Bun damage calc', () => {
   it('rounds its own damage down, and the damage it takes up', () => {
     const blow = { damage: [1, 2] as const, percent: [26.7, 99.9] as const, hp: 9 };
     const verdict = { out: blow, in: blow, first: 1 } as unknown as Parameters<typeof toneOf>[0];
-    expect(wholePercents(verdict)).toEqual({ out: '26–99%', in: '27–100%' });
+    expect(wholePercents(verdict)).toEqual({ out: '26–99%', in: '27–99%' });
   });
 
   it('tells the excellent and the hopeless matchups from the others', () => {
@@ -256,7 +256,9 @@ describe('Run & Bun damage calc', () => {
         in: { damage: [back, back], percent: [back, back], hp: 100 },
         first,
       });
-    expect(tone(100, 100, 1)).toBe('great');
+    expect(tone(100, 60, 1)).toBe('great');
+    // It would do the same if it moved first
+    expect(tone(100, 100, 1)).toBe('win');
     expect(tone(100, 100, -1)).toBe('awful');
     expect(tone(100, 60, -1)).toBe('win');
     expect(tone(60, 100, 1)).toBe('lose');
