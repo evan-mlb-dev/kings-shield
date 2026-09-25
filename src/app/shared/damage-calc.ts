@@ -13,6 +13,7 @@ import {
   effectOn,
   effectOnType,
   grounded,
+  ignoring,
   listed,
   type Rules,
   rulesOf,
@@ -28,6 +29,7 @@ import {
   erStats,
 } from './elite-redux-calc';
 import { hiddenPowerType } from './hidden-power';
+import { savedBy } from './survival';
 
 export type Boosts = Omit<Stats, 'hp'>;
 /** frz: frostbite in Radical Red, Unbound and Elite Redux; bld: bleeding, Elite Redux only */
@@ -125,6 +127,8 @@ export interface MoveResult {
   rolls: readonly number[];
   /** "guaranteed 2HKO"…, empty when it does nothing */
   ko: string;
+  /** When it can take all the HP left: what may save the target, such as a Focus Sash */
+  saved?: string;
 }
 
 const known = new WeakMap<Rules, Map<string, string>>();
@@ -528,6 +532,38 @@ function onToxicSpikes(mon: Fighter, field: FieldState, side: SideState): Fighte
   return safe ? mon : { ...mon, status: side.toxicSpikes > 1 ? 'tox' : 'psn' };
 }
 
+const PIERCING = new Set(['Sunsteel Strike', 'Moongeist Beam', 'Photon Geyser']);
+
+/** What may save the target of a move that takes all its HP */
+function saviour(
+  { move, target, attacker, defender, field }: Shooting,
+  hits: number,
+  side: SideState,
+): string {
+  const ability = abilityName(target);
+  const safe = ability === 'Magic Guard' || target.item?.name === 'Heavy-Duty Boots';
+  const hurt = !safe && (side.stealthRock || (side.spikes > 0 && grounded(defender, field)));
+  const useless =
+    ignoring(attacker) ||
+    PIERCING.has(move.name) ||
+    // Before Gen 5, Sturdy only stops moves such as Fissure
+    (ability === 'Sturdy' && rulesOf(target.game).gen.num < 5) ||
+    (ability === 'Ice Face' && move.category !== 'physical');
+  return savedBy({
+    item: ability === 'Klutz' ? '' : (target.item?.name ?? ''),
+    abilities: useless ? [] : [ability],
+    hits: attacker.hasAbility('Parental Bond') ? 2 : hits,
+    full: !hurt && defender.originalCurHP >= defender.maxHP(),
+  });
+}
+interface Shooting {
+  move: Move;
+  target: Fighter;
+  attacker: CalcPokemon;
+  defender: CalcPokemon;
+  field: FieldState;
+}
+
 /** What each move of the attacker does to the defender. Without `details`, no odds of KO: faster */
 export function attack(
   user: Fighter,
@@ -615,6 +651,10 @@ export function attack(
       percent: [share(min), share(max)],
       rolls,
       ko: !details ? '' : fix ? fatal : result.kochance(false).text,
+      saved:
+        max >= defender.originalCurHP
+          ? saviour({ move, target, attacker, defender, field }, result.move.hits, to)
+          : '',
     };
   });
   return { results, speed: speedOf(user, field, from) };

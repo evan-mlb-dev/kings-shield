@@ -265,6 +265,9 @@
                         "
                       >
                         <span>{{ whole(verdict).out }}</span>
+                        @if (verdict.out.saved; as saved) {
+                          <span class="ko-risk" aria-label="Can survive" [title]="saved">!</span>
+                        }
                       </span>
                       <span class="chip in" title="The opponent's best move on it">
                         <span>{{ whole(verdict).in }}</span>

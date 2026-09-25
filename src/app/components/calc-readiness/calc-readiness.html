@@ -168,10 +168,15 @@
                           ? 'Faster'
                           : verdict.first < 0
                             ? 'Slower'
-                            : 'Speed tie') + ' · Open this duel'
+                            : 'Speed tie') +
+                        (verdict.out.saved ? ' · ' + verdict.out.saved : '') +
+                        ' · Open this duel'
                       "
                       (click)="open(mon.key, $index)"
                     >
+                      @if (verdict.out.saved) {
+                        <span class="ko-risk" aria-label="Can survive">!</span>
+                      }
                       <span class="out">{{ whole(verdict).out }}</span>
                       <span class="in">{{ whole(verdict).in }}</span>
                       <span class="pace">{{
@@ -269,10 +274,15 @@
                             cell.damage[0] +
                             '–' +
                             cell.damage[1] +
-                            ' HP · Open this duel'
+                            ' HP' +
+                            (cell.saved ? ' · ' + cell.saved : '') +
+                            ' · Open this duel'
                           "
                           (click)="openCell(d.user.key, cell.target.key)"
                         >
+                          @if (cell.saved) {
+                            <span class="ko-risk" aria-label="Can survive">!</span>
+                          }
                           <span
                             class="hp"
                             [style.--worst.%]="cell.bar[0]"
@@ -308,15 +318,18 @@
       <li><i class="cell awful"></i>Heavy loss</li>
       <li><b class="faster">+</b>Faster</li>
       <li><b class="slower">−</b>Slower</li>
+      <li title="Focus Sash, Sturdy, Disguise… Hover the cell to know which">
+        <b class="ko-risk">!</b>Can survive
+      </li>
       <li class="lines">
         In each cell: the damage you <b class="out">deal</b>, then <b class="in">take</b>
       </li>
     </ul>
     <p class="legend">
       Gold: it falls before it can strike and could not knock you out first, or it falls three times
-      sooner than you. Green: you win. Red: you lose. Violet: you fall before you can strike, or
-      three times sooner. At the worst rolls, both using their best move. The bars show the HP left,
-      from green to red; gold cells can be knocked out.
+      sooner than you. An orange ! marks a knockout it may survive. Green: you win. Red: you lose.
+      Violet: you fall before you can strike, or three times sooner. At the worst rolls, both using
+      their best move. The bars show the HP left, from green to red; gold cells can be knocked out.
     </p>
   }
 </section>

@@ -16,6 +16,7 @@ import type {
 } from './damage-calc';
 import { hiddenPowerType } from './hidden-power';
 import type { MoveFlag } from './move-rules';
+import { savedBy } from './survival';
 
 // The damage of Elite Redux: a Pokémon has four abilities at once, most of them its own, and the
 // numbers are rounded to 1/1024. Written after the public source of the game,
@@ -1766,6 +1767,10 @@ function fixedDamage({ user, target, move, facts }: Hit): number | null {
 interface Outcome {
   type: string;
   power: number;
+  /** 1024: neutral */
+  effect: number;
+  /** It ignores the abilities that Mold Breaker does */
+  breaks: boolean;
   /** Of one use, then of the next ones: the first can meet a full HP bar, or a Berry */
   uses: readonly [readonly number[][], readonly number[][]];
 }
@@ -1800,10 +1805,11 @@ function outcome(
   hit.crit = critical(hit, !!options.crit);
   hit.physical = isPhysical(hit);
   if (!hit.effect || stopped(hit)) return null;
+  const { effect, breaks } = hit;
   const fixed = fixedDamage(hit);
   if (fixed !== null) {
     const later = facts.effect?.startsWith('SUPER_FANG') ? Math.max(1, fixed >> 1) : fixed;
-    return fixed ? { type, power: 0, uses: [[[fixed]], [[later]]] } : null;
+    return fixed ? { type, power: 0, effect, breaks, uses: [[[fixed]], [[later]]] } : null;
   }
   const power = added || basePower(hit, speeds);
   if (!power) return null;
@@ -1814,7 +1820,7 @@ function outcome(
     all.map(([x, factor], i) =>
       rollsOf({ ...hit, target: i ? hurt : first, power: power * x }, factor),
     );
-  return { type, power, uses: [use(target), use(hurt)] };
+  return { type, power, effect, breaks, uses: [use(target), use(hurt)] };
 }
 
 // ---------- Attacks that an ability adds ----------
@@ -2063,6 +2069,26 @@ function koText({ uses }: Outcome, target: Battler, field: FieldState, user: Bat
   return '';
 }
 
+// ---------- What survives a KO ----------
+/** Abilities that save their Pokémon, unless the attacker has Mold Breaker */
+const BREAKABLE_SAVIOURS = new Set([
+  ...['Sturdy', 'Disguise', 'Patchwork', 'Ice Face', 'Gallantry', 'Survivor Bias'],
+]);
+
+function saviour(best: Outcome, target: Battler, user: Battler, field: FieldState, hits: number) {
+  return savedBy({
+    item: target.item === 'Focus Sash' && has(user, ...UNNERVE) ? '' : target.item,
+    abilities: best.breaks
+      ? target.abilities.filter((name) => !BREAKABLE_SAVIOURS.has(name))
+      : target.abilities,
+    hits,
+    full: fullHp(target) && !hazards(target, field).some(([hp]) => hp > 0),
+    resisted: best.effect < 1024,
+    fog: skyOf(field, target, user) === 'Fog',
+    electric: field.terrain === 'Electric',
+  });
+}
+
 // ---------- What the page asks ----------
 const NO_POISON = [
   ...['Immunity', 'Pastel Veil', 'Comatose', 'Dreamscape', 'Hyper Cleanse', 'Petroleum Jelly'],
@@ -2182,6 +2208,7 @@ export function erAttack(
       damage: [min, max],
       percent: [share(min), share(max)],
       ko: details ? koText({ ...best, uses }, target, field, user) : '',
+      saved: max >= target.hp ? saviour(best, target, user, field, first.length) : '',
     };
   });
   return { results, speed: speeds[0] };

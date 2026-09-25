@@ -100,11 +100,12 @@ export class CalcReadiness {
       rows: this.slots.slice(0, 4).map((slot) => ({
         move: moves[slot] ?? null,
         cells: columns.map(({ target, hp, results }) => {
-          const { damage, percent } = results[slot] ?? { damage: [0, 0], percent: [0, 0] };
+          const { damage, percent, saved } = results[slot] ?? { damage: [0, 0], percent: [0, 0] };
           const left = (lost: number) => (Math.max(0, hp.left - lost) / hp.max) * 100;
           return {
             target,
             damage,
+            saved,
             percent: percent.map(round),
             // What is left of its HP at the best and at the worst roll
             bar: [left(damage[1]), left(damage[0])],

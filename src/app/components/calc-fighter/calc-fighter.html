@@ -197,6 +197,9 @@
                 [title]="result.ko"
                 >{{ result.ko.replace(sure, '') }}</span
               >
+              @if (result.saved; as saved) {
+                <span class="ko-risk" aria-label="Can survive" [title]="saved">!</span>
+              }
               <span class="percent" [class.kills]="result.damage[0] >= targetHp()">
                 @if (result.rolls.length) {
                   {{ result.percent[0] }}–{{ result.percent[1] }}%

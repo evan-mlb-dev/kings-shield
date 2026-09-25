@@ -137,7 +137,8 @@ const blasts = ({ name }: Shot) => (BLASTS.has(name) ? 2 : 1);
 const frostbite = ({ attacker, category, name }: Shot) =>
   attacker.hasStatus('frz') && category === 'special' && name !== 'Facade' ? 0.5 : 1;
 /** The abilities of the target do not count */
-const ignoring = (mon: CalcPokemon) => mon.hasAbility('Mold Breaker', 'Teravolt', 'Turboblaze');
+export const ignoring = (mon: CalcPokemon) =>
+  mon.hasAbility('Mold Breaker', 'Teravolt', 'Turboblaze');
 
 const TRIGGERED = [
   ...['Flash Fire', 'Intimidate', 'Plus', 'Minus', 'Slow Start', 'Unburden', 'Stakeout'],

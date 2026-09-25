@@ -68,6 +68,30 @@ describe.each<GameId>(['radical-red', 'unbound', 'renegade-platinum', 'run-and-b
       expect(hit(mon('Raticate'), 'Night Shade', mon('Slowbro')).damage).toEqual([50, 50]);
     });
 
+    it('warns when a one-hit KO can be survived', () => {
+      const strong = mon('Machamp', { level: 100 });
+      const saved = (move: string, change: Parameters<typeof mon>[1], user = strong) =>
+        hit(user, move, mon('Raticate', change)).saved;
+      const sash = 'Focus Sash: survives with 1 HP';
+      expect(saved('Cross Chop', {})).toBe('');
+      expect(saved('Cross Chop', { item: 'Focus Sash' })).toBe(sash);
+      expect(saved('Cross Chop', { item: 'Focus Sash', hp: 50 })).toBe('');
+      expect(saved('Double Kick', { item: 'Focus Sash' })).toBe('');
+      // Not a KO
+      expect(saved('Cross Chop', { item: 'Focus Sash' }, mon('Machamp', { level: 2 }))).toBe('');
+      // Before Gen 5, Sturdy did not do it
+      const sturdy = game === 'renegade-platinum' ? '' : 'Sturdy: survives with 1 HP';
+      expect(saved('Cross Chop', { ability: 'Sturdy' })).toBe(sturdy);
+      const breaker = mon('Machamp', { level: 100, ability: 'Mold Breaker' });
+      expect(saved('Cross Chop', { ability: 'Sturdy' }, breaker)).toBe('');
+      expect(saved('Cross Chop', { item: 'Focus Sash' }, breaker)).toBe(sash);
+      // Stealth Rock takes some of its HP first
+      const user = { ...strong, moves: [named(db.moves, 'Cross Chop')] };
+      const target = mon('Raticate', { item: 'Focus Sash' });
+      const rocks = { ...SIDE, stealthRock: true };
+      expect(attack(user, target, FIELD, SIDE, rocks).results[0].saved).toBe('');
+    });
+
     it('says nothing of the moves whose damage it cannot tell', () => {
       for (const move of ['Counter', 'Mirror Coat', 'Psywave', 'Present', 'Spit Up']) {
         expect(hit(mon('Raticate'), move, mon('Slowbro')).damage).toEqual([0, 0]);

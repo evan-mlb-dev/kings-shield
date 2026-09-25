@@ -88,6 +88,20 @@ describe('Elite Redux damage', () => {
     expect(hit(lizard, snorlax, {}, true).damage).toEqual([63, 75]);
   });
 
+  it('warns when a one-hit KO can be survived', () => {
+    const user = (...innates: string[]) => ({ ...singer(...innates), level: 100 });
+    const saved = (innate: string, by = user(), change: Parameters<typeof mon>[2] = {}) =>
+      hit(by, mon('Raticate', ['Run Away', innate], change)).saved;
+    const sash = { item: named(db.items, 'Focus Sash') };
+    expect(saved('Guts')).toBe('');
+    expect(saved('Sturdy')).toBe('Sturdy: survives with 1 HP');
+    expect(saved('Sturdy', user('Mold Breaker'))).toBe('');
+    expect(saved('Immovable Object', user('Mold Breaker'))).toContain('Immovable Object');
+    expect(saved('Cheating Death')).toContain('first two hits');
+    expect(saved('Guts', user(), sash)).toBe('Focus Sash: survives with 1 HP');
+    expect(saved('Guts', user('Unnerve'), sash)).toBe('');
+  });
+
   it('knows the weather, the items and the levels', () => {
     expect(hit(swimmer(), diggersby()).damage).toEqual([255, 300]);
     expect(hit(swimmer(), diggersby(), { weather: 'Rain' }).damage).toEqual([382, 450]);

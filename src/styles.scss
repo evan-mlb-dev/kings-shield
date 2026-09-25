@@ -170,6 +170,22 @@ html {
 }
 
 /* Title of a card, after a small gold bar */
+// On a knockout that the target may survive (Focus Sash, Sturdy…)
+.ko-risk {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 1.15em;
+  height: 1.15em;
+  font-family: 'Exo 2', sans-serif;
+  font-size: 0.62rem;
+  font-weight: 800;
+  line-height: 1;
+  color: #1c1206;
+  background: #ff9d3c;
+  border-radius: 50%;
+}
+
 .accent-title {
   position: relative;
   padding-left: 12px;

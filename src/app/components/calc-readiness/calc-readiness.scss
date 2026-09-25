@@ -265,6 +265,7 @@ th:has(.mon:not(.cdk-drag-placeholder)) .cdk-drag-placeholder {
 .cell {
   --tone: rgb(255 255 255 / 5%);
 
+  position: relative;
   display: grid;
   gap: 1px;
   align-content: center;
@@ -429,6 +430,20 @@ h3 {
   }
 }
 
+// Opposite the mark of the speed, without its disc: it would hide the numbers
+.cell > .ko-risk {
+  position: absolute;
+  top: -1px;
+  left: 1px;
+  width: auto;
+  height: auto;
+  padding: 0 2px;
+  font-size: 0.72rem;
+  font-weight: 900;
+  color: #ff9d3c;
+  background: none;
+}
+
 .mark,
 .key {
   display: none;
@@ -562,7 +577,6 @@ h3 {
   }
 
   .cell {
-    position: relative;
     gap: 0;
     height: 32px;
     padding: 0;

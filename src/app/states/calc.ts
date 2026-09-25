@@ -218,6 +218,8 @@ export interface Blow {
   percent: readonly [number, number];
   /** HP the target has left */
   hp: number;
+  /** What may save it from a one-hit KO */
+  saved?: string;
 }
 
 /** How two Pokémon do against each other */
@@ -1075,8 +1077,8 @@ export class CalcState {
     const back = attack(foe, mine, field, sides.foe, sides.mine, [], false);
     const best = ({ results }: Attack, target: Fighter) =>
       results.reduce<Blow>(
-        (top, { damage, percent }) =>
-          damage[1] > top.damage[1] ? { ...top, damage, percent } : top,
+        (top, { damage, percent, saved }) =>
+          damage[1] > top.damage[1] ? { ...top, damage, percent, saved } : top,
         { damage: [0, 0], percent: [0, 0], hp: hpOf(target).left },
       );
     const first = Math.sign(out.speed - back.speed) * (field.trickRoom ? -1 : 1);
