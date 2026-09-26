@@ -10,15 +10,26 @@ import { PokemonSprite } from '../../shared/icons/pokemon-sprite';
 import { TypeIcon } from '../../shared/icons/type-icon';
 import {
   CalcState,
+  hitsToKo,
+  outcomeOf,
   roundUp,
   type SideId,
   SQUAD_SIZE,
   toneOf,
+  type Verdict,
   wholePercents,
 } from '../../states/calc';
 
 const FOLDED_KEY = 'king_shield_calc_readiness_folded';
 const LARGE_KEY = 'king_shield_calc_readiness_large';
+const VIEW_KEY = 'king_shield_calc_readiness_view';
+
+const VIEWS = [
+  { id: 'damage', label: '%', title: 'Damage in %: yours, then theirs' },
+  { id: 'hits', label: 'HKO', title: 'Hits to a knockout, at the worst rolls: yours / theirs' },
+  { id: 'left', label: 'HP', title: 'Who wins, and the HP it keeps, at the worst rolls' },
+] as const;
+type View = (typeof VIEWS)[number]['id'];
 
 /** The place of a Pokémon in the grid: a row of the player, a column of the trainer */
 interface Place {
@@ -55,8 +66,25 @@ export class CalcReadiness {
     store(LARGE_KEY, large);
   }
 
+  /** What the cells of the grid say */
+  protected readonly views = VIEWS;
+  protected readonly view = signal<View>(storedView());
+  protected show(view: View): void {
+    this.view.set(view);
+    write(VIEW_KEY, view);
+  }
+
   protected readonly tone = toneOf;
   protected readonly whole = wholePercents;
+  protected readonly hitsToKo = hitsToKo;
+  protected readonly outcome = outcomeOf;
+  protected ending(verdict: Verdict): string {
+    const end = outcomeOf(verdict);
+    if (!end) return '';
+    return end.wins
+      ? ` · You win with ${end.left}% HP left`
+      : ` · You lose, it keeps ${end.left}% HP`;
+  }
   protected readonly slots = Array.from({ length: SQUAD_SIZE }, (_, i) => i);
 
   /** For each foe, how many of the six win the duel */
@@ -165,18 +193,21 @@ export class CalcReadiness {
   }
 }
 
-function stored(key: string): boolean {
+function read(key: string): string | null {
   try {
-    return localStorage.getItem(key) === '1';
+    return localStorage.getItem(key);
   } catch {
-    return false;
+    return null;
   }
 }
+const stored = (key: string) => read(key) === '1';
+const storedView = () => VIEWS.find(({ id }) => id === read(VIEW_KEY))?.id ?? 'damage';
 
-function store(key: string, on: boolean): void {
+function write(key: string, value: string): void {
   try {
-    localStorage.setItem(key, on ? '1' : '0');
+    localStorage.setItem(key, value);
   } catch {
     // Storage unavailable: only lasts for this visit
   }
 }
+const store = (key: string, on: boolean) => write(key, on ? '1' : '0');

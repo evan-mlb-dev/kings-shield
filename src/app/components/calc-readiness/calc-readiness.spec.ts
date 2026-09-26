@@ -47,6 +47,14 @@ describe('CalcReadiness', () => {
     await next.fixture.whenStable();
     expect(next.page.querySelector('.grid')).not.toBeNull();
 
+    // Another view of the grid, kept too
+    const views = [...next.page.querySelectorAll<HTMLButtonElement>('.unit button')];
+    expect(views.map((view) => view.textContent!.trim())).toEqual(['%', 'HKO', 'HP']);
+    views[2].click();
+    await next.fixture.whenStable();
+    const pressed = (await open()).page.querySelector('.unit [aria-pressed="true"]');
+    expect(pressed!.textContent!.trim()).toBe('HP');
+
     // Enlarged, unless it is folded; kept too
     const { classList } = next.page;
     next.page.querySelector<HTMLButtonElement>('.resize')!.click();

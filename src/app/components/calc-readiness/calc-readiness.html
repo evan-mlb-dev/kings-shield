@@ -69,7 +69,21 @@
       <table class="grid" cdkDropListGroup>
         <thead>
           <tr>
-            <td></td>
+            <td>
+              <div class="unit" role="group" aria-label="What the cells show">
+                @for (choice of views; track choice.id) {
+                  <button
+                    type="button"
+                    [title]="choice.title"
+                    [class.on]="view() === choice.id"
+                    [attr.aria-pressed]="view() === choice.id"
+                    (click)="show(choice.id)"
+                  >
+                    {{ choice.label }}
+                  </button>
+                }
+              </div>
+            </td>
             @for (foe of state.foes(); track foe.key) {
               <th
                 scope="col"
@@ -169,6 +183,7 @@
                           : verdict.first < 0
                             ? 'Slower'
                             : 'Speed tie') +
+                        ending(verdict) +
                         (verdict.out.saved ? ' · ' + verdict.out.saved : '') +
                         ' · Open this duel'
                       "
@@ -177,8 +192,24 @@
                       @if (verdict.out.saved) {
                         <span class="ko-risk" aria-label="Can survive">!</span>
                       }
-                      <span class="out">{{ whole(verdict).out }}</span>
-                      <span class="in">{{ whole(verdict).in }}</span>
+                      @if (view() === 'left') {
+                        @if (outcome(verdict); as end) {
+                          <span class="end" [class]="end.wins ? 'out' : 'in'">{{ end.left }}%</span>
+                          <span class="rest" [class.lost]="!end.wins" [style.--left.%]="end.left">
+                          </span>
+                        } @else {
+                          <span class="end">—</span>
+                        }
+                      } @else if (view() === 'hits') {
+                        @let hits = hitsToKo(verdict);
+                        <span class="hits">
+                          <span class="out">{{ hits.out }}</span><i>/</i
+                          ><span class="in">{{ hits.in }}</span>
+                        </span>
+                      } @else {
+                        <span class="out">{{ whole(verdict).out }}</span>
+                        <span class="in">{{ whole(verdict).in }}</span>
+                      }
                       <span class="pace">{{
                         verdict.first > 0 ? 'Faster' : verdict.first < 0 ? 'Slower' : 'Tie'
                       }}</span>
@@ -322,7 +353,13 @@
         <b class="ko-risk">!</b>Can survive
       </li>
       <li class="lines">
-        In each cell: the damage you <b class="out">deal</b>, then <b class="in">take</b>
+        @if (view() === 'left') {
+          In each cell, the HP left to the winner: <b class="out">you</b> or <b class="in">it</b>
+        } @else if (view() === 'hits') {
+          In each cell, the hits to a knockout: <b class="out">yours</b> / <b class="in">theirs</b>
+        } @else {
+          In each cell: the damage you <b class="out">deal</b>, then <b class="in">take</b>
+        }
       </li>
     </ul>
     <p class="legend">

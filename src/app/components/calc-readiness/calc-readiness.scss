@@ -84,6 +84,36 @@ header {
   }
 }
 
+// In the empty corner of the grid
+.unit {
+  display: inline-flex;
+  padding: 2px;
+  background: var(--tile);
+  border: 1px solid var(--tile-border);
+  border-radius: 8px;
+
+  button {
+    padding: 3px 6px;
+    font-family: inherit;
+    font-size: 0.66rem;
+    font-weight: 700;
+    color: rgb(255 255 255 / 65%);
+    cursor: pointer;
+    background: none;
+    border: 0;
+    border-radius: 6px;
+
+    &:hover {
+      color: white;
+    }
+
+    &.on {
+      color: white;
+      background: var(--primary-color);
+    }
+  }
+}
+
 // Changes who fights, not how the section is shown
 .team {
   color: #f0d58c;
@@ -427,6 +457,62 @@ h3 {
   .cell {
     height: 92px;
     white-space: nowrap;
+  }
+}
+
+// Yours over theirs, as a slanted fraction
+.hits {
+  display: flex;
+  align-items: center;
+  font-size: 1.6em;
+  font-weight: 700;
+  line-height: 1;
+
+  .out {
+    transform: translateY(-0.24em);
+  }
+
+  .in {
+    font-weight: 700;
+    transform: translateY(0.24em);
+  }
+
+  i {
+    margin: 0 -0.02em;
+    font-size: 1.35em;
+    font-style: normal;
+    font-weight: 300;
+    opacity: 0.45;
+  }
+}
+
+// The HP left to the winner: from the left when you win, from the right when you lose
+.end {
+  font-size: 1.35em;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.rest {
+  display: flex;
+  width: calc(100% - 12px);
+  height: 4px;
+  overflow: hidden;
+  background: rgb(0 0 0 / 45%);
+  border-radius: 2px;
+
+  &::before {
+    width: var(--left);
+    background: #5fd073;
+    content: '';
+  }
+
+  &.lost {
+    justify-content: flex-end;
+
+    &::before {
+      background: #ff7a6e;
+    }
   }
 }
 

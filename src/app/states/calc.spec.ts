@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { TestBed } from '@angular/core/testing';
 import { PokemonDb } from '../models/pokemon/pokemon-db';
 import { SaveFileParser } from '../services/save-file-parser';
-import { CalcState, toneOf, wholePercents } from './calc';
+import { CalcState, hitsToKo, outcomeOf, toneOf, wholePercents } from './calc';
 import { GameStateService } from './game-state';
 import { SaveBytesState } from './save-bytes';
 import { SaveEditorSession } from './save-editor-session';
@@ -246,6 +246,36 @@ describe('Run & Bun damage calc', () => {
     const blow = { damage: [1, 2] as const, percent: [26.7, 99.9] as const, hp: 9 };
     const verdict = { out: blow, in: blow, first: 1 } as unknown as Parameters<typeof toneOf>[0];
     expect(wholePercents(verdict)).toEqual({ out: '26–99%', in: '27–99%' });
+  });
+
+  it('counts the hits to a knockout, at the worst rolls', () => {
+    const blow = (min: number, max: number) => ({
+      ...{ damage: [min, max] as const, percent: [min, max] as const, hp: 100 },
+    });
+    const hits = (out: ReturnType<typeof blow>, back: ReturnType<typeof blow>) =>
+      hitsToKo({ out, in: back, first: 1 });
+    expect(hits(blow(100, 120), blow(40, 50))).toEqual({ out: '1', in: '2' });
+    // It may knock out in one hit: not counted on for the player, feared from the opponent
+    expect(hits(blow(90, 110), blow(90, 110))).toEqual({ out: '2', in: '1' });
+    expect(hits(blow(1, 2), blow(0, 0))).toEqual({ out: '5+', in: '—' });
+  });
+
+  it('tells who wins and with how many HP, at the worst rolls', () => {
+    const blow = (damage: number, hp = 100, max = 100) => ({
+      ...{ damage: [damage, damage] as const, percent: [damage, damage] as const, hp, max },
+    });
+    const end = (out: number, back: number, first: number) =>
+      outcomeOf({ out: blow(out), in: blow(back), first });
+    // Two hits to win: one answer when faster, two when slower or tied
+    expect(end(50, 30, 1)).toEqual({ wins: true, left: 70 });
+    expect(end(50, 30, -1)).toEqual({ wins: true, left: 40 });
+    expect(end(50, 30, 0)).toEqual({ wins: true, left: 40 });
+    expect(end(100, 100, 1)).toEqual({ wins: true, left: 100 });
+    expect(end(30, 50, 1)).toEqual({ wins: false, left: 40 });
+    expect(end(30, 50, -1)).toEqual({ wins: false, left: 70 });
+    expect(end(0, 0, 1)).toBeNull();
+    // Already hurt: a share of all its HP
+    expect(outcomeOf({ out: blow(100), in: blow(10, 50), first: -1 })!.left).toBe(40);
   });
 
   it('tells the excellent and the hopeless matchups from the others', () => {

@@ -218,6 +218,8 @@ export interface Blow {
   percent: readonly [number, number];
   /** HP the target has left */
   hp: number;
+  /** All its HP, when some are missing */
+  max?: number;
   /** What may save it from a one-hit KO */
   saved?: string;
 }
@@ -271,6 +273,33 @@ export function wholePercents({ out, in: back }: Verdict): { out: string; in: st
   const range = (blow: Blow, round: (value: number) => number) =>
     `${blow.percent.map(round).join('–')}%`;
   return { out: range(out, Math.floor), in: range(back, roundUp) };
+}
+
+/** The same in hits to a knockout, at the worst rolls as well: those the tone is given on */
+export function hitsToKo(verdict: Verdict): { out: string; in: string } {
+  const { kills, dies } = duel(verdict);
+  const text = (hits: number, { damage }: Blow) => (!damage[1] ? '—' : hits > 4 ? '5+' : `${hits}`);
+  return { out: text(kills, verdict.out), in: text(dies, verdict.in) };
+}
+
+/**
+ * Who wins and the share of its HP it keeps, at the worst rolls and by the rules of the tone; null
+ * when neither can hurt the other.
+ * shortcut: the same move each turn, no healing nor Focus Sash; when it misleads, play the turns
+ */
+export function outcomeOf(verdict: Verdict): { wins: boolean; left: number } | null {
+  const { out, in: back, first } = verdict;
+  if (!out.damage[1] && !back.damage[1]) return null;
+  const { kills, dies } = duel(verdict);
+  const wins = kills < dies || (kills === dies && first > 0);
+  const share = ({ hp, max = hp }: Blow, lost: number) => (Math.max(0, hp - lost) / max) * 100;
+  // The last hit gets no answer when its user moves first; a speed tie is taken as lost
+  if (wins) {
+    const left = share(back, back.damage[1] * (first > 0 ? kills - 1 : kills));
+    return { wins, left: Math.max(1, Math.floor(left)) };
+  }
+  const left = share(out, out.damage[0] * (first > 0 ? dies : dies - 1));
+  return { wins, left: Math.max(1, Math.ceil(left)) };
 }
 
 export type SideId = 'mine' | 'foe';
@@ -1079,7 +1108,7 @@ export class CalcState {
       results.reduce<Blow>(
         (top, { damage, percent, saved }) =>
           damage[1] > top.damage[1] ? { ...top, damage, percent, saved } : top,
-        { damage: [0, 0], percent: [0, 0], hp: hpOf(target).left },
+        { damage: [0, 0], percent: [0, 0], hp: hpOf(target).left, max: hpOf(target).max },
       );
     const first = Math.sign(out.speed - back.speed) * (field.trickRoom ? -1 : 1);
     return { out: best(out, foe), in: best(back, mine), first };
