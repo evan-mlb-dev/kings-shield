@@ -195,7 +195,7 @@
                 [class.sure]="result.ko.startsWith(sure)"
                 [class.ohko]="result.ko.startsWith(sure + 'OHKO')"
                 [title]="result.ko"
-                >{{ result.ko.replace(sure, '') }}</span
+                >{{ brief(result.ko) }}</span
               >
               @if (result.saved; as saved) {
                 <span class="ko-risk" aria-label="Can survive" [title]="saved">!</span>
@@ -267,15 +267,22 @@
       }
     </div>
 
-    <div class="rolls" role="group" aria-label="Chance of each damage roll">
-      @for (roll of rolls(); track roll.damage) {
-        <span [style.flex-grow]="roll.count" [class.kills]="roll.kills"
-          ><b>{{ roll.damage }}</b
-          ><small>{{ roll.chance }}%</small></span
-        >
-      } @empty {
-        <p>No damage</p>
-      }
+    <div class="range">
+      <div class="rolls-title">
+        <strong>Damage range</strong>
+        <span>{{ attack()?.results?.[shown()]?.move?.name }}</span>
+      </div>
+      <div class="units" aria-hidden="true"><b>DMG</b><small>%</small></div>
+      <div class="rolls" role="group" aria-label="Chance of each damage roll">
+        @for (roll of rolls(); track roll.damage) {
+          <span [style.flex-grow]="roll.count" [class.kills]="roll.kills"
+            ><b>{{ roll.damage }}</b
+            ><small>{{ roll.chance }}%</small></span
+          >
+        } @empty {
+          <p>No damage</p>
+        }
+      </div>
     </div>
 
     <div class="statuses" role="group" aria-label="Status">
@@ -334,7 +341,7 @@
     <footer>
       <button
         type="button"
-        class="link"
+        class="action"
         [attr.aria-expanded]="editing()"
         (click)="editing.set(!editing()); picking.set(null)"
       >
@@ -353,9 +360,9 @@
         </button>
       }
       @if (mon().place === 'added') {
-        <button type="button" class="link" (click)="state.remove(mon().key)">Remove</button>
+        <button type="button" class="action" (click)="state.remove(mon().key)">Remove</button>
       }
-      <button type="button" class="link" [disabled]="!changed()" (click)="state.reset(mon().key)">
+      <button type="button" class="action" [disabled]="!changed()" (click)="state.reset(mon().key)">
         Reset
       </button>
     </footer>
@@ -382,7 +389,7 @@
             [value]="query()"
             (input)="query.set(search.value)"
           />
-          <button type="button" class="link" (click)="picking.set(null)">Close</button>
+          <button type="button" class="action" (click)="picking.set(null)">Close</button>
         </div>
         <div class="choices">
           @for (group of choiceGroups(); track group.title) {

@@ -128,6 +128,9 @@ export class CalcFighter {
   });
   /** How the calc starts the text of a KO that cannot fail: shown in green instead */
   protected readonly sure = 'guaranteed ';
+  /** "79.5% chance to 3HKO" → "79.5% 3HKO"; the whole text is in its tooltip */
+  protected readonly brief = (ko: string) =>
+    ko.replace(/^(guaranteed|possible) |^approx\. | chance to(?= )| after .*$/g, '');
   protected readonly typeColor = typeColor;
   protected readonly hitChoices = hitChoices;
 
