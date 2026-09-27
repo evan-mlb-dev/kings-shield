@@ -4,6 +4,24 @@ All notable changes to King's Shield. Versions follow [Semantic Versioning](http
 **major** for breaking changes (old saves or runs no longer read), **minor** for new features,
 **patch** for fixes.
 
+## [1.13.2] - 2026-09-27
+
+### Added
+
+- Calc: an orange "!" on a one-hit KO the target may survive: Focus Sash, Focus Band, Sturdy,
+  Disguise… by the rules of each game. Hover it to know which.
+- Battle Readiness can show the hits to a knockout, yours / theirs, or who wins with how many HP
+  left, instead of the damage.
+- Calc: a title and a legend for the damage range of the move.
+
+### Changed
+
+- Calc: shorter knockout texts, whole in their tooltip.
+
+### Fixed
+
+- Calc: a matchup is no longer gold when the opponent can knock you out in one hit too.
+
 ## [1.13.1] - 2026-09-20
 
 ### Added
