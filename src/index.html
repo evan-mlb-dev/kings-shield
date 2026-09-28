@@ -55,7 +55,11 @@
         gap: 18px;
         align-items: center;
         justify-content: center;
-        background: radial-gradient(circle at 50% 40%, #2b2252 0%, #121212 70%);
+        background: radial-gradient(
+          circle at 50% 40%,
+          var(--bg-header-top, #2b2252) 0%,
+          var(--bg-dark, #121212) 70%
+        );
         transition:
           opacity 0.6s ease,
           visibility 0.6s ease;
@@ -78,7 +82,7 @@
         font-weight: 700;
         color: transparent;
         letter-spacing: 0.02em;
-        background: linear-gradient(180deg, #f0d58c, #c99a3e);
+        background: var(--gold-gradient, linear-gradient(180deg, #f0d58c, #c99a3e));
         -webkit-background-clip: text;
         background-clip: text;
       }
@@ -96,7 +100,7 @@
         width: 40%;
         height: 100%;
         content: '';
-        background: linear-gradient(90deg, #8774f5, #f0d58c);
+        background: linear-gradient(90deg, var(--primary-color, #8774f5), var(--accent, #f0d58c));
         border-radius: 4px;
         animation: splash-bar 1.2s ease-in-out infinite;
       }
@@ -131,6 +135,14 @@
         }
       }
     </style>
+    <script>
+      // Before the page shows; then see theme.ts
+      try {
+        document.documentElement.dataset.theme = localStorage.getItem('king_shield_theme') ?? '';
+      } catch {
+        // Storage unavailable: the first theme
+      }
+    </script>
     <script
       data-goatcounter="https://evan-mlb.goatcounter.com/count"
       async

@@ -45,7 +45,7 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
       }
 
       &.active {
-        background: rgb(135 116 245 / 25%);
+        background: rgb(var(--primary-rgb) / 25%);
         opacity: 1;
       }
 

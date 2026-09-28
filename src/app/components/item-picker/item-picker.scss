@@ -89,7 +89,7 @@
   margin: 0;
   overflow-y: auto;
   list-style: none;
-  scrollbar-color: rgb(135 116 245 / 55%) transparent;
+  scrollbar-color: rgb(var(--primary-rgb) / 55%) transparent;
   scrollbar-width: thin;
 }
 
@@ -121,7 +121,7 @@
   }
 
   &.selected {
-    background: rgb(135 116 245 / 25%);
+    background: rgb(var(--primary-rgb) / 25%);
   }
 }
 
@@ -181,7 +181,7 @@
   }
 
   .why {
-    color: #f0d58c;
+    color: var(--accent);
     opacity: 1;
   }
 }

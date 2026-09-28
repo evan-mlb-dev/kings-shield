@@ -31,7 +31,7 @@
   width: max(570px, 90px + var(--count) * 38px);
   max-width: 100%;
   overflow-x: auto;
-  scrollbar-color: rgb(135 116 245 / 55%) transparent;
+  scrollbar-color: rgb(var(--primary-rgb) / 55%) transparent;
   scrollbar-width: thin;
 
   .tabs-label {
@@ -47,7 +47,7 @@
 
 /* The level cap of the save */
 .tab.current {
-  color: #f0d58c;
+  color: var(--accent);
   opacity: 1;
 }
 
@@ -74,15 +74,15 @@
   padding: 7px 12px;
   font: inherit;
   font-size: 0.75rem;
-  color: #f0d58c;
+  color: var(--accent);
   cursor: pointer;
   background: none;
-  border: 1px solid rgb(240 213 140 / 55%);
+  border: 1px solid rgb(var(--accent-rgb) / 55%);
   border-radius: 8px;
 
   &:hover,
   &:focus-visible {
-    background: rgb(240 213 140 / 14%);
+    background: rgb(var(--accent-rgb) / 14%);
   }
 }
 
@@ -93,19 +93,19 @@
   align-items: center;
   justify-content: center;
   color: white;
-  background: rgb(135 116 245 / 22%);
+  background: rgb(var(--primary-rgb) / 22%);
   border-color: transparent;
 
   &:hover,
   &:focus-visible {
-    background: rgb(135 116 245 / 40%);
+    background: rgb(var(--primary-rgb) / 40%);
   }
 
   svg {
     flex: none;
     width: 14px;
     height: 14px;
-    fill: #c3b9ff;
+    fill: var(--primary-pale);
   }
 
   span {
@@ -159,7 +159,7 @@
   padding: 0 4px 8px;
   margin: 0;
   font-size: 0.72rem;
-  color: #a99bff;
+  color: var(--primary-light);
 }
 
 .mon-card {
@@ -179,7 +179,7 @@
   a {
     margin-left: auto;
     font-size: 0.72rem;
-    color: #c3b9ff;
+    color: var(--primary-pale);
   }
 }
 
@@ -196,7 +196,7 @@
   }
 
   .count {
-    color: #a99bff;
+    color: var(--primary-light);
   }
 
   .hint {

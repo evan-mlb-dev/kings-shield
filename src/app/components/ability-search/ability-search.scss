@@ -46,7 +46,7 @@
 }
 
 .results {
-  scrollbar-color: rgb(135 116 245 / 55%) transparent;
+  scrollbar-color: rgb(var(--primary-rgb) / 55%) transparent;
   scrollbar-width: thin;
 }
 
@@ -67,7 +67,7 @@
   }
 
   &[aria-selected='true'] b {
-    color: #f0d58c;
+    color: var(--accent);
   }
 
   b,
@@ -102,7 +102,7 @@
   b {
     flex: none;
     font-weight: 400;
-    color: #f0d58c;
+    color: var(--accent);
   }
 
   span {

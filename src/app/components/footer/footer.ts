@@ -1,9 +1,10 @@
 import { Component } from '@angular/core';
 import { Feedback } from '../feedback/feedback';
+import { Settings } from '../settings/settings';
 import { APP_VERSION, CHANGELOG_URL } from '../../shared/version';
 
 @Component({
-  imports: [Feedback],
+  imports: [Feedback, Settings],
   selector: 'app-footer',
   styleUrl: './footer.scss',
   templateUrl: './footer.html',

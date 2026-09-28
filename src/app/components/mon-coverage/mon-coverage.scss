@@ -39,7 +39,7 @@
   border-radius: 4px;
 
   &.stab {
-    border-color: #f0d58c;
+    border-color: var(--accent);
   }
 
   &.immune {

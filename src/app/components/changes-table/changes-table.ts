@@ -105,7 +105,7 @@ import { PendingChange } from '../../states/save-editor-session';
       }
 
       b {
-        color: #f0d58c;
+        color: var(--accent);
       }
     }
 

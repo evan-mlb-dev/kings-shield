@@ -24,7 +24,7 @@
   }
 
   &[aria-expanded='true'] {
-    border-color: #a99bff;
+    border-color: var(--primary-light);
   }
 }
 
@@ -38,7 +38,7 @@ svg {
   flex: none;
   width: 15px;
   height: 15px;
-  color: #a99bff;
+  color: var(--primary-light);
 }
 
 path {

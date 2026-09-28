@@ -74,7 +74,7 @@
   min-height: 0;
   padding: 3px 8px 3px 3px;
   overflow-y: auto;
-  scrollbar-color: rgb(135 116 245 / 55%) transparent;
+  scrollbar-color: rgb(var(--primary-rgb) / 55%) transparent;
   scrollbar-width: thin;
 }
 
@@ -110,7 +110,7 @@ app-move-row.known {
   border-radius: 6px;
   box-shadow:
     0 0 0 2px var(--primary-color),
-    0 0 10px rgb(135 116 245 / 45%);
+    0 0 10px rgb(var(--primary-rgb) / 45%);
 }
 
 /* Always there, so that the other columns line up with or without the check */

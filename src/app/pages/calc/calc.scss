@@ -83,7 +83,7 @@
   padding: 6px 8px;
   margin: 0;
   font-size: 0.7rem;
-  color: #f0d58c;
+  color: var(--accent);
   background: #1a191f;
 }
 
@@ -109,7 +109,7 @@
   }
 
   &.boss {
-    border-left-color: #c99a3e;
+    border-left-color: var(--accent-deep);
   }
 
   &.beaten > span {
@@ -205,7 +205,7 @@
 }
 
 .caret {
-  color: #f0d58c;
+  color: var(--accent);
 }
 
 .where {
@@ -338,7 +338,7 @@
 
 .join.in {
   color: #1b1626;
-  background: #f0d58c;
+  background: var(--accent);
 }
 
 .filters {

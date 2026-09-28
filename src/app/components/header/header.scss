@@ -13,8 +13,8 @@
   height: 72px;
   padding: 0 20px;
   user-select: none;
-  background: linear-gradient(180deg, #2b2252 0%, var(--bg-header) 100%);
-  border-bottom: 1px solid rgb(135 116 245 / 35%);
+  background: linear-gradient(180deg, var(--bg-header-top) 0%, var(--bg-header) 100%);
+  border-bottom: 1px solid rgb(var(--primary-rgb) / 35%);
   box-shadow: 0 4px 18px rgb(0 0 0 / 45%);
 
   app-logo-app {

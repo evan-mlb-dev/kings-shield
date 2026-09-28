@@ -85,7 +85,7 @@ import { Component, ElementRef, inject, input, OnDestroy, OnInit, output } from 
 
       &:hover:not(:disabled) {
         color: white;
-        background: rgb(135 116 245 / 35%);
+        background: rgb(var(--primary-rgb) / 35%);
       }
 
       &:disabled {

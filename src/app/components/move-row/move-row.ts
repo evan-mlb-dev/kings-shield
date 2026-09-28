@@ -379,7 +379,7 @@ import { typeColor } from '../../shared/type-colors';
     .tooltip-hint {
       padding-top: 6px;
       margin: 0;
-      color: #f0d58c;
+      color: var(--accent);
       border-top: 1px solid rgb(255 255 255 / 10%);
     }
 

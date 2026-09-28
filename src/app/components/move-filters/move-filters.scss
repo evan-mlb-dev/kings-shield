@@ -19,7 +19,7 @@
 
 .category-chip,
 .type-chip {
-  --chip-color: #8774f5;
+  --chip-color: var(--primary-color);
 
   display: inline-flex;
   align-items: center;

@@ -50,7 +50,7 @@
   border: 1px solid rgb(255 255 255 / 15%);
   border-radius: 10px;
   box-shadow: 0 10px 30px rgb(0 0 0 / 60%);
-  scrollbar-color: rgb(135 116 245 / 55%) transparent;
+  scrollbar-color: rgb(var(--primary-rgb) / 55%) transparent;
   scrollbar-width: thin;
 }
 
@@ -76,7 +76,7 @@
   }
 
   &.selected {
-    background: rgb(135 116 245 / 25%);
+    background: rgb(var(--primary-rgb) / 25%);
   }
 }
 

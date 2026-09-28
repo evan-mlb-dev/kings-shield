@@ -1,10 +1,12 @@
-app-feedback {
+.badges {
   display: none;
 }
 
 @media (width <= 480px) {
-  app-feedback {
+  .badges {
     display: flex;
+    gap: 8px;
+    align-items: center;
     justify-content: center;
     padding-top: 16px;
   }
@@ -26,7 +28,7 @@ app-feedback {
     text-underline-offset: 2px;
 
     &:hover {
-      color: #f0d58c;
+      color: var(--accent);
     }
   }
 }

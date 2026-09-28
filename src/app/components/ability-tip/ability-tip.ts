@@ -72,7 +72,7 @@ let nextId = 0;
       box-shadow: 0 10px 30px rgb(0 0 0 / 60%);
 
       &.on {
-        --tip-color: #f0d58c;
+        --tip-color: var(--accent);
       }
 
       &.off {
@@ -105,16 +105,16 @@ let nextId = 0;
     .part {
       padding-left: 8px;
       color: rgb(255 255 255 / 70%);
-      border-left: 2px solid rgb(240 213 140 / 45%);
+      border-left: 2px solid rgb(var(--accent-rgb) / 45%);
 
       b {
-        color: #f0d58c;
+        color: var(--accent);
       }
     }
 
     .hint {
       padding-top: 6px;
-      color: #f0d58c;
+      color: var(--accent);
       border-top: 1px solid rgb(255 255 255 / 10%);
     }
   `,

@@ -12,12 +12,15 @@
 </a>
 <div class="badges">
   <app-feedback />
-  <a
-    class="version-badge"
-    [href]="changelog"
-    target="_blank"
-    rel="noopener"
-    [title]="'King\'s Shield ' + version + ': what\'s new'"
-    >v{{ version }}</a
-  >
+  <div class="row">
+    <a
+      class="version-badge"
+      [href]="changelog"
+      target="_blank"
+      rel="noopener"
+      [title]="'King\'s Shield ' + version + ': what\'s new'"
+      >v{{ version }}</a
+    >
+    <app-settings />
+  </div>
 </div>

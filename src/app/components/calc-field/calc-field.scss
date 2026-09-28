@@ -19,7 +19,7 @@
 .label {
   min-width: 74px;
   font-size: 0.68rem;
-  color: #f0d58c;
+  color: var(--accent);
 }
 
 button {
@@ -61,7 +61,7 @@ button {
 .kind-name {
   margin-top: 6px;
   font-size: 0.68rem;
-  color: #f0d58c;
+  color: var(--accent);
   text-align: center;
 }
 
@@ -96,7 +96,7 @@ button {
 
 .side {
   font-size: 0.68rem;
-  color: #f0d58c;
+  color: var(--accent);
   text-align: center;
 }
 

@@ -5,7 +5,7 @@
   transition: filter 0.2s ease;
 
   &:hover {
-    filter: drop-shadow(0 0 8px rgb(240 213 140 / 45%));
+    filter: drop-shadow(0 0 8px rgb(var(--accent-rgb) / 45%));
   }
 }
 
@@ -131,19 +131,25 @@
 
 .badges {
   display: grid;
-  gap: 5px;
+  gap: 3px;
   align-self: flex-end;
   justify-items: start;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
+}
+
+.row {
+  display: flex;
+  gap: 5px;
+  align-items: center;
 }
 
 .version-badge {
   padding: 2px 7px;
   font-size: 0.6rem;
-  color: #f0d58c;
+  color: var(--accent);
   white-space: nowrap;
-  background: rgb(240 213 140 / 10%);
-  border: 1px solid rgb(240 213 140 / 40%);
+  background: rgb(var(--accent-rgb) / 10%);
+  border: 1px solid rgb(var(--accent-rgb) / 40%);
   border-radius: 999px;
   transition:
     background-color 0.15s ease,
@@ -151,8 +157,8 @@
 
   &:hover,
   &:focus-visible {
-    background: rgb(240 213 140 / 20%);
-    border-color: #f0d58c;
+    background: rgb(var(--accent-rgb) / 20%);
+    border-color: var(--accent);
     outline: none;
   }
 }

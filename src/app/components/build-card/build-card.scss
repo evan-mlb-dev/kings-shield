@@ -101,7 +101,7 @@ h2 {
   font-size: 0.75rem;
 
   a {
-    color: #c3b9ff;
+    color: var(--primary-pale);
   }
 }
 
@@ -116,7 +116,7 @@ h2 {
     padding: 0;
     font: inherit;
     font-weight: bold;
-    color: #c3b9ff;
+    color: var(--primary-pale);
     text-decoration: underline;
     cursor: pointer;
     background: none;
@@ -125,7 +125,7 @@ h2 {
 }
 
 .official {
-  color: #f0d58c;
+  color: var(--accent);
 }
 
 .side {

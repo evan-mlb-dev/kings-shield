@@ -1,0 +1,115 @@
+@use 'sass:color';
+@use 'sass:math';
+
+// The colours of the page. A theme is on <html> (data-theme), and on its card in the picker, which
+// shows its colours that way. The golds, greens and reds that mean something stay in the components.
+
+/* The first one, also when none is chosen */
+:root,
+[data-theme='aegislash'] {
+  --primary-color: #8774f5;
+  --primary-rgb: 135 116 245;
+  --primary-top: #9a89ff;
+  --primary-deep: #5f4bd6;
+  --primary-light: #a99bff;
+  --primary-pale: #c3b9ff;
+  --accent: #f0d58c;
+  --accent-rgb: 240 213 140;
+  --accent-deep: #c99a3e;
+  --secondary-color: #be8d59;
+  --bg-dark: #121212;
+  --bg-header: #211a3d;
+  --bg-header-top: #2b2252;
+  --bg-pop: #1a1530;
+  --card-top: #1d1c24;
+  --card-bottom: #17161b;
+  --tile-top: #282631;
+  --tile-bottom: #211f28;
+  --picked-top: #3f376c;
+  --picked-bottom: #302a52;
+}
+
+@function channels($color) {
+  @return math.round(color.channel($color, 'red', $space: rgb))
+    math.round(color.channel($color, 'green', $space: rgb))
+    math.round(color.channel($color, 'blue', $space: rgb));
+}
+
+// $primary: the body of the Pokémon, under white texts, so never pale. $accent: its second colour, for
+// titles on a dark page, so never dark. $hue and $depth: the header. The page and the cards stay
+// nearly black, with a hint of it: the colours stand out on them
+@mixin theme($primary, $accent, $hue, $depth) {
+  $body: color.channel($primary, 'hue', $space: hsl);
+  $hint: $depth * 0.18;
+
+  --primary-color: #{$primary};
+  --primary-rgb: #{channels($primary)};
+  --primary-top: #{color.mix($primary, white, 86%)};
+  --primary-deep: #{color.mix($primary, black, 74%)};
+  --primary-light: #{color.mix($primary, white, 58%)};
+  --primary-pale: #{color.mix($primary, white, 42%)};
+  --accent: #{$accent};
+  --accent-rgb: #{channels($accent)};
+  --accent-deep: #{color.mix($accent, black, 76%)};
+  --secondary-color: var(--accent-deep);
+  --bg-dark: #{hsl($hue $hint 6%)};
+  --bg-header: #{hsl($hue $depth 12%)};
+  --bg-header-top: #{hsl($hue $depth 18%)};
+  --bg-pop: #{hsl($hue $depth * 0.5 11%)};
+  --card-top: #{hsl($hue $hint 12.5%)};
+  --card-bottom: #{hsl($hue $hint 9.5%)};
+  --tile-top: #{hsl($hue $hint 18.5%)};
+  --tile-bottom: #{hsl($hue $hint 14.5%)};
+  --picked-top: #{hsl($body 40% 30%)};
+  --picked-bottom: #{hsl($body 40% 22%)};
+}
+
+// Yellow
+[data-theme='pikachu'] {
+  @include theme(#b87a08, #ffdf4d, 44deg, 50%);
+}
+
+// Orange, teal inside of the wings
+[data-theme='charizard'] {
+  @include theme(#d35c1c, #7fd4da, 18deg, 50%);
+}
+
+// Blue, tan shell
+[data-theme='blastoise'] {
+  @include theme(#3179cc, #f0c78f, 216deg, 50%);
+}
+
+// Teal, pink flower
+[data-theme='venusaur'] {
+  @include theme(#27877a, #ff9fb8, 172deg, 45%);
+}
+
+// Purple, red eyes
+[data-theme='gengar'] {
+  @include theme(#8b4fc6, #ff8792, 274deg, 42%);
+}
+
+// Black, yellow rings
+[data-theme='umbreon'] {
+  @include theme(#a2790f, #ffe15c, 240deg, 8%);
+}
+
+// Red, over a lake at night: a red header would be too much
+[data-theme='gyarados'] {
+  @include theme(#c8403c, #f3dfa8, 226deg, 25%);
+}
+
+// Pale grey, purple tail
+[data-theme='mewtwo'] {
+  @include theme(#8f52b5, #dccdf0, 262deg, 20%);
+}
+
+// Green, yellow rings
+[data-theme='rayquaza'] {
+  @include theme(#1e8a50, #ffd343, 150deg, 46%);
+}
+
+// Pink, blue eyes
+[data-theme='sylveon'] {
+  @include theme(#cc4f86, #a3dcff, 334deg, 38%);
+}

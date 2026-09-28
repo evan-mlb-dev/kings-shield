@@ -1,6 +1,6 @@
 .run {
-  --mine: #9a89ff;
-  --theirs: #f0d58c;
+  --mine: var(--primary-top);
+  --theirs: var(--accent);
 
   display: flex;
   flex-direction: column;

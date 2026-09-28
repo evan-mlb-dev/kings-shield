@@ -29,7 +29,7 @@ header {
 
   .caret {
     display: inline-block;
-    color: #f0d58c;
+    color: var(--accent);
   }
 
   &[aria-expanded='false'] .caret {
@@ -116,13 +116,13 @@ header {
 
 // Changes who fights, not how the section is shown
 .team {
-  color: #f0d58c;
-  background: rgb(240 213 140 / 10%);
-  border-color: rgb(240 213 140 / 45%);
+  color: var(--accent);
+  background: rgb(var(--accent-rgb) / 10%);
+  border-color: rgb(var(--accent-rgb) / 45%);
 
   &:hover:not(:disabled) {
-    background: rgb(240 213 140 / 20%);
-    border-color: #f0d58c;
+    background: rgb(var(--accent-rgb) / 20%);
+    border-color: var(--accent);
   }
 
   svg {
@@ -145,7 +145,7 @@ header {
 .sign {
   margin-right: 2px;
   font-weight: 700;
-  color: #a99bff;
+  color: var(--primary-light);
 }
 
 // Elsewhere the tables already have the whole width
@@ -180,7 +180,7 @@ header {
     left: 0;
     z-index: 1;
     width: 178px;
-    background: #1c1b22;
+    background: var(--card-top);
   }
 }
 
@@ -241,7 +241,7 @@ header {
   font-size: 0.7rem;
   color: white;
   cursor: grabbing;
-  background: #2a2350;
+  background: var(--picked-bottom);
   border: 1px solid var(--primary-color);
   border-radius: 10px;
   box-shadow: 0 8px 24px rgb(0 0 0 / 60%);
@@ -262,7 +262,7 @@ th:has(.mon:not(.cdk-drag-placeholder)) .cdk-drag-placeholder {
   inset: 0;
   z-index: 2;
   height: 100%;
-  background: #3b2f78;
+  background: var(--picked-top);
   border-color: var(--primary-color);
   opacity: 1;
 }

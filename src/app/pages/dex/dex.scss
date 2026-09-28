@@ -26,13 +26,13 @@
   padding: 8px 14px;
   font-size: 0.75rem;
   text-align: center;
-  background: rgb(135 116 245 / 12%);
-  border: 1px solid rgb(135 116 245 / 45%);
+  background: rgb(var(--primary-rgb) / 12%);
+  border: 1px solid rgb(var(--primary-rgb) / 45%);
   border-radius: 10px;
 
   &.unknown {
-    background: rgb(240 213 140 / 8%);
-    border-color: rgb(240 213 140 / 45%);
+    background: rgb(var(--accent-rgb) / 8%);
+    border-color: rgb(var(--accent-rgb) / 45%);
   }
 }
 
@@ -104,7 +104,7 @@
   }
 
   &.selected {
-    background: rgb(135 116 245 / 25%);
+    background: rgb(var(--primary-rgb) / 25%);
     border-color: var(--primary-color);
     opacity: 1;
   }
@@ -121,7 +121,7 @@
 }
 
 .count {
-  color: #a99bff;
+  color: var(--primary-light);
 }
 
 .link-button {
@@ -147,7 +147,7 @@
   flex: 1;
   min-height: 0;
   scrollbar-gutter: stable;
-  scrollbar-color: rgb(135 116 245 / 55%) transparent;
+  scrollbar-color: rgb(var(--primary-rgb) / 55%) transparent;
   scrollbar-width: thin;
 }
 
@@ -359,7 +359,7 @@
     align-items: flex-start;
     height: 144px;
     overflow: auto hidden;
-    scrollbar-color: rgb(135 116 245 / 55%) transparent;
+    scrollbar-color: rgb(var(--primary-rgb) / 55%) transparent;
     scrollbar-width: thin;
   }
 
@@ -405,12 +405,12 @@
   }
 
   a {
-    color: #c3b9ff;
+    color: var(--primary-pale);
     text-decoration: none;
 
     &:hover,
     &:focus-visible {
-      border-color: #a99bff;
+      border-color: var(--primary-light);
     }
   }
 }
@@ -429,7 +429,7 @@
 
 .total {
   margin-left: 4px;
-  color: #f0d58c;
+  color: var(--accent);
 }
 
 .stats {
@@ -609,7 +609,7 @@
   }
 
   &[aria-pressed='true'] {
-    background: rgb(135 116 245 / 25%);
+    background: rgb(var(--primary-rgb) / 25%);
     border-color: var(--primary-color);
   }
 }
@@ -667,7 +667,7 @@ button.ability-name {
   cursor: pointer;
 
   &:hover {
-    color: #a99bff;
+    color: var(--primary-light);
   }
 }
 
@@ -675,13 +675,13 @@ button.ability-name {
   padding: 1px 7px;
   margin-left: 6px;
   font-size: 0.62rem;
-  background: rgb(240 213 140 / 18%);
+  background: rgb(var(--accent-rgb) / 18%);
   border-radius: 999px;
 }
 
 .tag.beta {
-  color: #c4baff;
-  background: rgb(135 116 245 / 25%);
+  color: var(--primary-pale);
+  background: rgb(var(--primary-rgb) / 25%);
 }
 
 .description {
@@ -980,16 +980,16 @@ button.ability-name {
 }
 
 .row.caught {
-  background: linear-gradient(90deg, rgb(240 213 140 / 20%), transparent 70%) border-box;
-  border-left-color: rgb(240 213 140 / 80%);
+  background: linear-gradient(90deg, rgb(var(--accent-rgb) / 20%), transparent 70%) border-box;
+  border-left-color: rgb(var(--accent-rgb) / 80%);
 
   app-pokemon-sprite {
-    filter: drop-shadow(0 0 5px rgb(240 213 140 / 75%));
+    filter: drop-shadow(0 0 5px rgb(var(--accent-rgb) / 75%));
   }
 
   &.selected {
     background:
-      linear-gradient(90deg, rgb(240 213 140 / 24%), transparent 70%) border-box,
+      linear-gradient(90deg, rgb(var(--accent-rgb) / 24%), transparent 70%) border-box,
       var(--picked);
   }
 }
@@ -1150,7 +1150,7 @@ button.ability-name {
 .locations {
   height: 124px;
   overflow-y: auto;
-  scrollbar-color: rgb(135 116 245 / 55%) transparent;
+  scrollbar-color: rgb(var(--primary-rgb) / 55%) transparent;
   scrollbar-width: thin;
 
   .empty {
@@ -1193,7 +1193,7 @@ button.ability-name {
 
 .location-chance {
   text-align: right;
-  color: #a99bff;
+  color: var(--primary-light);
 }
 
 /* Phones: only the tabs of the header stay at the top (after the rules for narrow windows) */
@@ -1226,7 +1226,7 @@ button.ability-name {
 
   a {
     margin-left: 8px;
-    color: #f0d58c;
+    color: var(--accent);
   }
 }
 

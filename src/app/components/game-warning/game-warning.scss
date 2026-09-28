@@ -42,7 +42,7 @@ h2 {
   color: white;
   cursor: pointer;
   background: var(--primary-color);
-  border: 1px solid rgb(240 213 140 / 55%);
+  border: 1px solid rgb(var(--accent-rgb) / 55%);
   border-radius: 10px;
 
   &:hover,

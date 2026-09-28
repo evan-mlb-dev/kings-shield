@@ -42,6 +42,6 @@ p {
 
 .yes {
   color: #1d1a14;
-  background: #f0d58c;
-  border-color: #f0d58c;
+  background: var(--accent);
+  border-color: var(--accent);
 }

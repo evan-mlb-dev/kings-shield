@@ -46,7 +46,7 @@
   border-radius: 16px;
 
   &.drafting {
-    border-color: rgb(240 213 140 / 45%);
+    border-color: rgb(var(--accent-rgb) / 45%);
   }
 
   h2 {
@@ -89,7 +89,7 @@
 
 .turn.mine {
   font-weight: 600;
-  color: #f0d58c;
+  color: var(--accent);
 }
 
 .ghost-button {
@@ -112,13 +112,13 @@
   font: inherit;
   font-size: 0.75rem;
   font-weight: 700;
-  color: #f0d58c;
+  color: var(--accent);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   white-space: nowrap;
   cursor: pointer;
-  background: rgb(240 213 140 / 12%);
-  border: 1px solid rgb(240 213 140 / 75%);
+  background: rgb(var(--accent-rgb) / 12%);
+  border: 1px solid rgb(var(--accent-rgb) / 75%);
   border-radius: 8px;
   transition:
     background-color 0.15s ease,
@@ -127,15 +127,15 @@
   &:hover,
   &.done {
     color: #1a1a2e;
-    background: #f0d58c;
+    background: var(--accent);
   }
 
   &.done {
-    box-shadow: 0 0 14px rgb(240 213 140 / 60%);
+    box-shadow: 0 0 14px rgb(var(--accent-rgb) / 60%);
   }
 
   &:focus-visible {
-    outline: 2px solid #f0d58c;
+    outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
 }

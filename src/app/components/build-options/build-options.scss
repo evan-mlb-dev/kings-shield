@@ -73,7 +73,7 @@ button {
 
     &:hover:enabled,
     &:focus-visible {
-      background: rgb(135 116 245 / 18%);
+      background: rgb(var(--primary-rgb) / 18%);
     }
 
     &:disabled {

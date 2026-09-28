@@ -27,7 +27,7 @@ h2 {
   gap: 6px;
   max-height: 152px;
   overflow-y: auto;
-  scrollbar-color: rgb(135 116 245 / 55%) transparent;
+  scrollbar-color: rgb(var(--primary-rgb) / 55%) transparent;
   scrollbar-width: thin;
 
   button {
@@ -44,7 +44,7 @@ h2 {
 
     &[aria-checked='true'] {
       background: var(--picked);
-      border-color: #f0d58c;
+      border-color: var(--accent);
     }
   }
 }
@@ -89,7 +89,7 @@ textarea {
 
   .post {
     color: #1b1a17;
-    background: #f0d58c;
+    background: var(--accent);
 
     &:disabled {
       cursor: default;

@@ -69,7 +69,7 @@ path {
 }
 
 [data-season='Automatic'] {
-  --season: #b8acff;
+  --season: var(--primary-pale);
 }
 
 .season {

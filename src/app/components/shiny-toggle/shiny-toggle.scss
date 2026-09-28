@@ -20,8 +20,8 @@ button {
   transition: all 0.15s ease;
 
   &:hover {
-    color: #f0d58c;
-    border-color: rgb(240 213 140 / 60%);
+    color: var(--accent);
+    border-color: rgb(var(--accent-rgb) / 60%);
   }
 
   &[aria-pressed='true'] {

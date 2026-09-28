@@ -96,7 +96,7 @@
   align-content: start;
   height: 260px;
   overflow-y: auto;
-  scrollbar-color: rgb(135 116 245 / 55%) transparent;
+  scrollbar-color: rgb(var(--primary-rgb) / 55%) transparent;
   scrollbar-width: thin;
 }
 
@@ -120,13 +120,13 @@
 
   &:disabled {
     cursor: default;
-    border-color: #f0d58c;
+    border-color: var(--accent);
   }
 
   em {
     font-size: 0.68rem;
     font-style: normal;
-    color: #f0d58c;
+    color: var(--accent);
   }
 }
 

@@ -99,7 +99,7 @@ header {
 
     &.on {
       color: #1b1626;
-      background: #f0d58c;
+      background: var(--accent);
     }
   }
 }
@@ -308,7 +308,7 @@ header {
   gap: 6px;
   height: 380px;
   padding: 8px;
-  background: #1c1b22;
+  background: var(--card-top);
   border: 1px solid var(--primary-color);
   border-radius: 8px;
   box-shadow: 0 12px 30px rgb(0 0 0 / 60%);
@@ -337,7 +337,7 @@ header {
 
   h4 {
     font-size: 0.65rem;
-    color: #f0d58c;
+    color: var(--accent);
   }
 
   p {
@@ -406,7 +406,7 @@ header {
 }
 
 .shown .move-main {
-  border-color: #f0d58c;
+  border-color: var(--accent);
 }
 
 // The HP it surely takes, then what the best roll adds
@@ -484,7 +484,7 @@ header {
 
   &.on {
     color: #1b1626;
-    background: #f0d58c;
+    background: var(--accent);
   }
 
   &:disabled {
@@ -516,7 +516,7 @@ optgroup {
 
   strong {
     font-weight: normal;
-    color: #f0d58c;
+    color: var(--accent);
   }
 
   span {
@@ -748,7 +748,7 @@ footer {
   font-size: 0.7rem;
   color: #1b1626;
   cursor: pointer;
-  background: #f0d58c;
+  background: var(--accent);
   border: 0;
   border-radius: 6px;
 
@@ -779,7 +779,7 @@ footer {
   }
 
   a {
-    color: #f0d58c;
+    color: var(--accent);
   }
 }
 
@@ -1059,7 +1059,7 @@ footer {
     z-index: 2;
     align-content: space-evenly;
     padding: 8px;
-    background: #1c1b22;
+    background: var(--card-top);
     border: 1px solid var(--card-border);
     border-radius: 8px;
   }

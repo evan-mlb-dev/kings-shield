@@ -63,7 +63,7 @@
   }
 
   &.active {
-    background: rgb(135 116 245 / 25%);
+    background: rgb(var(--primary-rgb) / 25%);
     opacity: 1;
 
     &::after {
@@ -587,7 +587,7 @@ tr.solid .sum-secondary[data-resist='6'],
     position: absolute;
     inset: 5px;
     content: '';
-    background: #1a1530;
+    background: var(--bg-pop);
     border-radius: 50%;
   }
 }

@@ -20,7 +20,7 @@ import { trainerClass } from './trainer-classes';
 
     :host(.special) {
       background: rgb(255 215 102 / 14%);
-      box-shadow: inset 0 0 0 1px #c99a3e;
+      box-shadow: inset 0 0 0 1px var(--accent-deep);
     }
 
     img {

@@ -8,10 +8,10 @@
   padding: 8px 10px;
   font: inherit;
   font-size: 0.75rem;
-  color: #f0d58c;
+  color: var(--accent);
   cursor: pointer;
   background: var(--tile);
-  border: 1px dashed rgb(240 213 140 / 55%);
+  border: 1px dashed rgb(var(--accent-rgb) / 55%);
   border-radius: 8px;
   white-space: nowrap;
 
@@ -89,13 +89,13 @@
 
 .yes {
   color: #1d1a14;
-  background: #f0d58c;
-  border-color: #f0d58c;
+  background: var(--accent);
+  border-color: var(--accent);
 }
 
 .list {
   height: 320px;
-  scrollbar-color: rgb(135 116 245 / 55%) transparent;
+  scrollbar-color: rgb(var(--primary-rgb) / 55%) transparent;
   scrollbar-width: thin;
 }
 

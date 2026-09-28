@@ -1,0 +1,46 @@
+<button
+  type="button"
+  class="badge"
+  aria-haspopup="dialog"
+  aria-label="Settings"
+  title="Settings"
+  (click)="open.set(true)"
+>
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <circle cx="12" cy="12" r="3.2" />
+    <path
+      d="M10.300 2.500h3.400l.6 2.700 1.900.8 2.400-1.500 2.400 2.400-1.500 2.400.8 1.900 2.700.6v3.400l-2.700.6-.8 1.900 1.500 2.400-2.400 2.400-2.400-1.500-1.900.8-.6 2.700h-3.400l-.6-2.700-1.900-.8-2.400 1.500-2.400-2.400 1.500-2.400-.8-1.900-2.700-.6v-3.400l2.700-.6.8-1.900-1.500-2.400 2.400-2.400 2.400 1.500 1.900-.8z"
+    />
+  </svg>
+</button>
+@if (open()) {
+  <div class="backdrop" (click)="open.set(false)"></div>
+  <div
+    class="dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="settings-title"
+    cdkTrapFocus
+    cdkTrapFocusAutoCapture
+  >
+    <h2 id="settings-title">Settings</h2>
+    <h3 id="settings-theme" class="accent-title">Theme</h3>
+    <div class="themes" role="group" aria-labelledby="settings-theme">
+      @for (theme of themes; track theme.id) {
+        <button
+          type="button"
+          class="theme"
+          [attr.data-theme]="theme.id"
+          [disabled]="!theme.active"
+          [attr.aria-pressed]="theme === state.theme()"
+          (click)="state.pick(theme)"
+        >
+          <img [src]="'images/pokemon/' + theme.sprite + '.png'" alt="" />
+          <span class="name">{{ theme.name }}</span>
+          <span class="colours" aria-hidden="true"><i></i><i></i><i></i></span>
+        </button>
+      }
+    </div>
+    <button type="button" class="primary-button" (click)="open.set(false)">Close</button>
+  </div>
+}
