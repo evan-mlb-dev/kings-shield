@@ -7,13 +7,12 @@ import { BALLS } from '../shared/balls';
 import { tintOf } from '../shared/individual-colors';
 import type { ParsedSave, RandomizerOptions } from './save-file-parser';
 
-// Elite Redux 2.65 save: one copy of 20 sections spread over the first 28 sectors (not two blocks
-// of 14). Sections 0-1 hold the player, 2-7 the party and the bag, 8-19 the PC. Pokémon are plain
-// bit fields: 52 bytes in the PC, 76 in the party.
+// Elite Redux 2.65 save: one copy of 20 sections in the first 20 sectors (not two blocks of 14).
+// Sections 0-1 hold the player, 2-7 the party and the bag, 8-19 the PC. Pokémon are plain bit
+// fields: 52 bytes in the PC, 76 in the party.
 const SECTOR_SIZE = 0x1000;
 /** Bytes of a sector before its footer (ID, checksum, signature, counter) */
 export const DATA_SIZE = 0xff4;
-const SLOT_SECTORS = 28;
 const SECTION_COUNT = 20;
 /** Same signature as Radical Red: only the section IDs tell the games apart */
 const SIGNATURE = 0x08012025;
@@ -98,21 +97,27 @@ const INNATE_LEVELS: Readonly<Record<number, readonly number[]>> = {
   [DIFFICULTY_HELL]: [10, 17, 24],
 };
 
-/** Section ID -> offset in the file; null when this is not an Elite Redux save */
+/**
+ * Section ID -> offset in the file; null when this is not an Elite Redux save. Its sections follow
+ * each other in the first 20 sectors, all from one save. An old Elite Redux save under a run of
+ * another game can have the 20 as well, but not in sequence.
+ */
 export function eliteReduxSections(view: DataView): Map<number, number> | null {
-  if (view.byteLength < SLOT_SECTORS * SECTOR_SIZE) return null;
-  const sections = new Map<number, { offset: number; counter: number }>();
-  for (let i = 0; i < SLOT_SECTORS; i++) {
+  if (view.byteLength < SECTION_COUNT * SECTOR_SIZE) return null;
+  const first = view.getUint16(DATA_SIZE, true);
+  const counter = view.getUint32(DATA_SIZE + 8, true);
+  if (first >= SECTION_COUNT) return null;
+  const sections = new Map<number, number>();
+  for (let i = 0; i < SECTION_COUNT; i++) {
     const offset = i * SECTOR_SIZE;
     const footer = offset + DATA_SIZE;
-    const id = view.getUint16(footer, true);
-    if (view.getUint32(footer + 4, true) !== SIGNATURE || id >= SECTION_COUNT) continue;
-    const counter = view.getUint32(footer + 8, true);
-    const known = sections.get(id);
-    if (!known || counter > known.counter) sections.set(id, { offset, counter });
+    const id = (first + i) % SECTION_COUNT;
+    if (view.getUint16(footer, true) !== id) return null;
+    if (view.getUint32(footer + 4, true) !== SIGNATURE) return null;
+    if (view.getUint32(footer + 8, true) !== counter) return null;
+    sections.set(id, offset);
   }
-  if (sections.size !== SECTION_COUNT) return null;
-  return new Map([...sections].map(([id, s]) => [id, s.offset]));
+  return sections;
 }
 
 /** The 20 sections in order, without their footers */
