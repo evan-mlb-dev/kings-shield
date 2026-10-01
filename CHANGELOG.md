@@ -4,7 +4,7 @@ All notable changes to King's Shield. Versions follow [Semantic Versioning](http
 **major** for breaking changes (old saves or runs no longer read), **minor** for new features,
 **patch** for fixes.
 
-## [Unreleased]
+## [1.14.0] - 2026-10-01
 
 ### Added
 
