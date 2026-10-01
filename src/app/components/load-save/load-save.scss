@@ -101,6 +101,13 @@
   opacity: 0.55;
 }
 
+// Between two games, not between two versions of one
+hr {
+  margin: 3px 8px;
+  border: 0;
+  border-top: 1px solid rgb(255 255 255 / 14%);
+}
+
 .option {
   display: flex;
   gap: 8px;

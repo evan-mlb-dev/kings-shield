@@ -10,6 +10,7 @@ All notable changes to King's Shield. Versions follow [Semantic Versioning](http
 
 - Settings, behind the gear next to the version number, with four themes in the colours of iconic
   Pokémon: Blastoise, Gengar, Umbreon and Rayquaza.
+- A line between the games in the list next to the name of your save.
 
 ## [1.13.2] - 2026-09-27
 

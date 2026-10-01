@@ -43,6 +43,9 @@
         <div class="popup" role="menu" aria-label="Game shown">
           <span class="heading" role="presentation">Show the data of</span>
           @for (choice of choices; track choice.key) {
+            @if (!$first && choice.game !== choices[$index - 1].game) {
+              <hr />
+            }
             <button
               type="button"
               role="menuitemradio"
