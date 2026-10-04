@@ -1,4 +1,5 @@
 import type { RunOptions } from '../shared/elite-redux-options';
+import { type PlayerCharacter, readCharacter } from './radical-red-player';
 import { Injectable } from '@angular/core';
 import type { ParsedPokemon, Stats } from '../models/pokemon/pokemon';
 import { eliteReduxData, eliteReduxSections, parseEliteRedux } from './elite-redux-parser';
@@ -60,6 +61,8 @@ export interface ParsedSave {
   evsDisabled?: boolean;
   /** Elite Redux: what the player can change at any time */
   run?: RunOptions;
+  /** Radical Red: gender and costume of the player */
+  character?: PlayerCharacter;
   /** In-game randomizer options of the run */
   randomizer?: RandomizerOptions;
   /** Elite Redux: its Nuzlocke mode is on; unset for the games that have none */
@@ -240,6 +243,9 @@ export class SaveFileParser {
       bagItems: this.readItemsPocket(view, sections.get(this.ITEMS_POCKET_SECTION)),
       bagBerries: this.readPocket(view, this.BAG_SECTOR + this.BERRIES_OFFSET, this.BERRIES_SLOTS),
       randomizer,
+      ...(game === 'radical-red' && {
+        character: readCharacter(view, (id) => sections.get(id)!),
+      }),
     };
   }
 

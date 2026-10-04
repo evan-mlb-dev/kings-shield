@@ -79,6 +79,7 @@ import {
 import { givableAbilities, type Target } from '../../shared/elite-redux-personality';
 import type { RunOptions } from '../../shared/elite-redux-options';
 import { BuildOptions } from '../../components/build-options/build-options';
+import { type PlayerChange, PlayerOptions } from '../../components/player-options/player-options';
 import { RunOptionsBar } from '../../components/run-options/run-options';
 import { FitOneLine } from '../../shared/fit-one-line';
 import { GameWarning } from '../../components/game-warning/game-warning';
@@ -136,6 +137,7 @@ function withoutStats(mon: ParsedPokemon, ignored: { ivs: boolean; evs: boolean 
   selector: 'app-save-editor-page',
   imports: [
     NgTemplateOutlet,
+    PlayerOptions,
     RunOptionsBar,
     FitOneLine,
     BuildOptions,
@@ -366,6 +368,18 @@ export class SaveEditorPage {
 
   protected trainerIdLabel(id: number): string {
     return String(id).padStart(5, '0');
+  }
+
+  protected setPlayer({ name, look }: PlayerChange): void {
+    try {
+      this.session.setPlayer(name, look);
+      this.message.set({
+        kind: 'ok',
+        text: `You now play as ${name}${look ? `, with the sprite ${look.name}` : ''}. Your Pokémon follow.`,
+      });
+    } catch (error) {
+      this.message.set({ kind: 'error', text: (error as Error).message });
+    }
   }
 
   protected setRun(change: Partial<RunOptions>): void {

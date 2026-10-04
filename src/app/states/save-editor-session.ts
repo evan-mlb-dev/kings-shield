@@ -28,6 +28,8 @@ import { type EliteReduxEdition, withEdition } from '../shared/elite-redux-editi
 import { ownedTmNumbers } from '../shared/learnset';
 import { ballName, BALLS } from '../shared/balls';
 import { describeSpread, type Training, trainingOf } from '../shared/training';
+import type { PlayerLook } from '../shared/player-looks';
+import { writeCharacter } from '../services/radical-red-player';
 import { GameStateService, MAX_TEAM_SIZE, pokemonKey } from './game-state';
 import { MoveRemindersState } from './move-reminders';
 import { SaveBytesState } from './save-bytes';
@@ -156,6 +158,12 @@ export const ABILITY_ITEMS: Readonly<
 };
 
 const place = (p: ParsedPokemon) => [p.location, p.box, p.slot].join();
+
+/** Changes with what the player can choose about themselves */
+function playerOf(save: ParsedSave | null): string | null {
+  const player = save?.character;
+  return player ? `${save.trainerName}|${player.gender}|${player.look?.name}` : null;
+}
 
 @Injectable({
   providedIn: 'root',
@@ -287,6 +295,10 @@ export class SaveEditorSession {
     );
   });
 
+  /** Radical Red: name and character of the player when the save was opened */
+  private readonly openedPlayer = signal<string | null>(null);
+  readonly playerChanged = computed(() => playerOf(this.save()) !== this.openedPlayer());
+
   /** Elite Redux: any ability can be given since an edit */
   readonly extended = signal(false);
 
@@ -295,6 +307,7 @@ export class SaveEditorSession {
       this._changes().length > 0 ||
       this.partyChanged() ||
       this.playerIdChanged() ||
+      this.playerChanged() ||
       this.runChanged(),
   );
 
@@ -315,6 +328,7 @@ export class SaveEditorSession {
     this._changes.set([]);
     this.extended.set(false);
     this.save.set(null);
+    this.openedPlayer.set(null);
     this.training.set(null);
     const bytes = this.saveBytes.bytes();
     if (!bytes) {
@@ -337,6 +351,7 @@ export class SaveEditorSession {
     const first = this.save();
     this.training.set(first ? trainingOf(first) : null);
     this.openedRun.set(first?.run ?? null);
+    this.openedPlayer.set(playerOf(first));
     this.openedTrainerId.set(
       first ? { trainerId: first.trainerId, secretId: first.secretId } : null,
     );
@@ -922,6 +937,26 @@ export class SaveEditorSession {
     return changed;
   }
 
+  /** Radical Red: name of the player and, unless null, their gender and costume */
+  setPlayer(name: string, look: PlayerLook | null): void {
+    const { editor } = this;
+    if (!editor || !this.save()?.character) throw new SaveEditError('No save to edit.');
+    editor.setPlayerName(name);
+    const { writer } = editor;
+    if (look) writeCharacter(writer.view, (id) => writer.sectionOffset(id), look);
+    this.nameOwned(editor);
+    this.reparse();
+  }
+
+  /** The player's Pokémon carry their name and gender: otherwise the game takes them for traded */
+  private nameOwned(editor: SaveEditor): void {
+    const save = this.parse(editor.writer.toBytes());
+    if (!save?.character) return;
+    for (const mon of [...save.team, ...save.pc]) {
+      if (isOwner(mon, save)) editor.setOwnerName(mon, save.trainerName, save.character.gender);
+    }
+  }
+
   /** Elite Redux: gender of the player, season, EVs, random innates */
   setRun(change: Partial<RunOptions>): void {
     const editor = this.editor;
@@ -1017,6 +1052,7 @@ export class SaveEditorSession {
     if (!editor || !original) throw new SaveEditError('No save to edit.');
     const key = pokemonKey(mon);
     editor.restore(mon, original);
+    if (this.playerChanged()) this.nameOwned(editor);
     const evs = this.save()?.run?.evs;
     if (evs !== undefined && evs !== this.openedRun()?.evs) {
       const restored = this.parse(editor.writer.toBytes())?.team ?? [];

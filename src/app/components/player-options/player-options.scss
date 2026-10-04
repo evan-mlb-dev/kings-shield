@@ -1,0 +1,82 @@
+:host {
+  position: relative;
+}
+
+.trigger {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  height: 32px;
+  padding: 0 8px;
+  font: inherit;
+  font-size: 0.75rem;
+  color: white;
+  cursor: pointer;
+  background: var(--tile);
+  border: 1px solid rgb(255 255 255 / 20%);
+  border-radius: 8px;
+  box-shadow: var(--tile-shadow);
+
+  &:hover,
+  &:focus-visible,
+  &[aria-expanded='true'] {
+    border-color: rgb(255 255 255 / 45%);
+  }
+
+  svg {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    color: var(--accent);
+  }
+}
+
+/* Same width whatever the name: 7 characters at most */
+.text {
+  width: 4.6em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: left;
+  white-space: nowrap;
+}
+
+path {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.popup {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 30;
+  display: grid;
+  gap: 8px;
+  width: 230px;
+  padding: 12px;
+  background: var(--bg-dark, #121212);
+  border: 1px solid rgb(255 255 255 / 15%);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 65%);
+}
+
+label {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+  font-size: 0.75rem;
+
+  .text-input {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+// Icon only when the toolbar does not fit on one line (see FitOneLine)
+:host-context(.tight-1) .text {
+  display: none;
+}

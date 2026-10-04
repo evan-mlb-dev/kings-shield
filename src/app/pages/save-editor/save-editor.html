@@ -92,6 +92,13 @@
           <ng-container [ngTemplateOutlet]="mode" />
         </app-run-options>
       } @else {
+        @if (session.save()?.character; as character) {
+          <app-player-options
+            [name]="session.save()!.trainerName"
+            [character]="character"
+            (playerChange)="setPlayer($event)"
+          />
+        }
         <ng-container [ngTemplateOutlet]="mode" />
       }
       <ng-template #mode>

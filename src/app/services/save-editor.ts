@@ -1,5 +1,5 @@
 import type { Combo, Picks, RandomRun, Target } from '../shared/elite-redux-personality';
-import type { RunOptions } from '../shared/elite-redux-options';
+import type { RunOptions, TrainerGender } from '../shared/elite-redux-options';
 import { computeStats } from '../shared/battle-stats';
 import type { PokemonLookup } from './pokemon.models';
 import type { ParsedPokemon, ParsedSave, Stats } from './save-file-parser';
@@ -59,6 +59,8 @@ const PARTY = {
   stats: 0x5a,
   /** hp, atk, def, spe, spa, spd: a byte each */
   evs: 0x38,
+  /** Its last bit: the gender of the original trainer */
+  metInfo: 0x47,
   /** IVs / egg / hidden ability flag (u32), in the Misc data */
   ivWord: 0x48,
 } as const;
@@ -76,6 +78,7 @@ const BOX = {
   /** hp, atk, def, spe, spa, spd: a byte each */
   evs: 0x2c,
   pokerus: 0x32,
+  metInfo: 0x35,
   /** IVs / egg / hidden ability flag (u32) */
   ivWord: 0x36,
 } as const;
@@ -99,6 +102,17 @@ export type Owner = Pick<ParsedSave, 'trainerId' | 'secretId' | 'trainerName'>;
 
 export function isOwner(mon: ParsedPokemon, { trainerId, secretId }: Omit<Owner, 'trainerName'>) {
   return mon.trainerId === trainerId && mon.secretId === secretId;
+}
+
+/** 7 bytes; throws when the game cannot write it */
+function encodeTrainerName(name: string): number[] {
+  const encoded = name.trim() ? encodeText(name, OT_NAME_LENGTH) : null;
+  if (!encoded) {
+    throw new SaveEditError(
+      `"${name}" cannot be a trainer name: 1 to ${OT_NAME_LENGTH} letters, digits, spaces or simple symbols.`,
+    );
+  }
+  return encoded;
 }
 
 /** A name cut to the length of the game, without the characters it does not have */
@@ -235,6 +249,19 @@ export class SaveEditor {
       ((secretId << 16) | trainerId) >>> 0,
       true,
     );
+  }
+
+  /** The player's own name; Radical Red and Unbound */
+  setPlayerName(name: string): void {
+    this.writer.bytes.set(encodeTrainerName(name), this.writer.sectionOffset(0));
+  }
+
+  /** The original trainer's name and gender; Radical Red and Unbound */
+  setOwnerName(mon: ParsedPokemon, name: string, gender: TrainerGender): void {
+    const bytes = this.locate(mon);
+    encodeTrainerName(name).forEach((b, i) => bytes.setU8(OT_NAME + i, b));
+    const at = mon.location === 'party' ? PARTY.metInfo : BOX.metInfo;
+    bytes.setU8(at, (bytes.getU8(at) & 0x7f) | (gender === 'Girl' ? 0x80 : 0));
   }
 
   /** Elite Redux: options of the run. mons: the Pokémon of the player */
