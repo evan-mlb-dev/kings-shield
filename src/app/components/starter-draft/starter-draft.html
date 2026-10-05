@@ -13,12 +13,15 @@
     />
   </label>
   @if (connected()) {
-    <button
-      type="button"
-      [class]="draft() ? 'ghost-button' : 'primary-button'"
-      [disabled]="!ready()"
-      (click)="start()"
-    >
+    <label class="name-field">
+      Game
+      <select class="text-input" [value]="game()" (change)="game.set($any($event.target).value)">
+        @for (option of games; track option) {
+          <option [value]="option" [selected]="option === game()">{{ gameNames[option] }}</option>
+        }
+      </select>
+    </label>
+    <button type="button" [class]="draft() ? 'ghost-button' : 'primary-button'" (click)="start()">
       {{ draft() ? 'New draft' : 'Start the draft' }}
     </button>
   }
@@ -26,16 +29,16 @@
 
 @if (!draft()) {
   <p class="hint">
-    Start an Elite Redux run: 12 random Pokémon, one player picks 1, then each picks 2 in turn up to
-    4. Both get a save with their team.
+    Start a {{ gameNames[game()] }} run: {{ rules().offers }} random Pokémon, one player picks 1,
+    then each picks 2 in turn up to {{ rules().picksEach }}. Both get a save with their team.
   </p>
 } @else if (!ready()) {
   @if (!error()) {
-    <p class="hint" role="status">Loading the Elite Redux data…</p>
+    <p class="hint" role="status">Loading the {{ gameNames[shownGame()] }} data…</p>
   }
 } @else {
   @let teams = this.teams();
-  <div class="board">
+  <div class="board" [class.six]="rules().picksEach === 6">
     @for (
       side of [
         { key: 'mine', label: name().trim() || 'You', mons: teams!.mine, active: myTurn() },
@@ -51,7 +54,7 @@
       <section [class]="'team ' + side.key" [class.active]="side.active">
         <h3>{{ side.label }}</h3>
         <ol>
-          @for (slot of slots; track slot) {
+          @for (slot of slots(); track slot) {
             @let mon = side.mons[slot];
             <li [class.next]="side.active && slot === side.mons.length">
               @if (mon) {
@@ -135,20 +138,37 @@
           }
         </select>
       </label>
-      <label>
-        Season
-        <select
-          class="text-input"
-          [value]="season()"
-          (change)="setSeason($any($event.target).value)"
-        >
-          @for (option of seasons; track option) {
-            <option [value]="option" [selected]="option === season()">
-              {{ option === 'Automatic' ? 'Automatic (by date)' : option }}
-            </option>
-          }
-        </select>
-      </label>
+      @if (shownGame() === 'radical-red') {
+        <label>
+          Sprite
+          <select
+            class="text-input"
+            [value]="look().name"
+            (change)="setLook($any($event.target).value)"
+          >
+            @for (option of looks(); track option.name) {
+              <option [value]="option.name" [selected]="option === look()">
+                {{ option.name }}
+              </option>
+            }
+          </select>
+        </label>
+      } @else {
+        <label>
+          Season
+          <select
+            class="text-input"
+            [value]="season()"
+            (change)="setSeason($any($event.target).value)"
+          >
+            @for (option of seasons; track option) {
+              <option [value]="option" [selected]="option === season()">
+                {{ option === 'Automatic' ? 'Automatic (by date)' : option }}
+              </option>
+            }
+          </select>
+        </label>
+      }
       @if (choicesChanged()) {
         <span class="hint">Make the save again to apply this.</span>
       }
@@ -168,21 +188,28 @@
             </div>
           }
         </dl>
-        @for (
-          group of [
-            { label: 'Abilities', list: mon.abilities },
-            { label: 'Innates', list: mon.innates },
-          ];
-          track group.label
-        ) {
+        @if (shownGame() === 'radical-red') {
           <section>
-            <h4>{{ group.label }}</h4>
-            @for (ability of group.list; track ability.id) {
-              <p>
-                <b>{{ ability.name }}</b> {{ ability.description }}
-              </p>
-            }
+            <h4>Abilities</h4>
+            <p>Random in this run, and different for each player: they come with your save.</p>
           </section>
+        } @else {
+          @for (
+            group of [
+              { label: 'Abilities', list: mon.abilities },
+              { label: 'Innates', list: mon.innates },
+            ];
+            track group.label
+          ) {
+            <section>
+              <h4>{{ group.label }}</h4>
+              @for (ability of group.list; track ability.id) {
+                <p>
+                  <b>{{ ability.name }}</b> {{ ability.description }}
+                </p>
+              }
+            </section>
+          }
         }
       } @else {
         <p class="hint">Point at a Pokémon to see its stats and abilities.</p>
@@ -191,7 +218,8 @@
   } @else if (created()) {
     <div class="finish">
       <p>
-        Your team is loaded. Set its moves, natures and items in the Save Editor, then download the
+        Your team is loaded. Set its moves, natures and items in the Save Editor
+        {{ shownGame() === 'radical-red' ? '(your name and sprite too)' : '' }}, then download the
         save.
       </p>
       <a class="primary-button" routerLink="/save-editor">Build my team</a>
@@ -210,7 +238,7 @@
         } @else if (replacedSave()) {
           The new save takes the place of {{ replacedSave() }} on the site.
         } @else {
-          Your save starts with these 4 Pokémon.
+          Your save starts with these {{ rules().picksEach }} Pokémon.
         }
       </p>
       <button

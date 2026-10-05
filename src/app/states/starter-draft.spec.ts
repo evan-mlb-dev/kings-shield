@@ -16,6 +16,7 @@ import {
 
 const draft = (more: Partial<StarterDraft> = {}): StarterDraft => ({
   id: 'a',
+  game: 'elite-redux',
   offers: Array.from({ length: 12 }, (_, i) => 100 + i),
   first: 'host',
   picks: [],
@@ -33,7 +34,7 @@ describe('Starter draft', () => {
     expect(new Set(ids('Eevee', 'Vaporeon', 'Sylveon')).size).toBe(1);
     expect(new Set(ids('Bulbasaur', 'Charmander', 'Squirtle')).size).toBe(3);
     for (let n = 0; n < 200; n++) {
-      const { offers } = newDraft(db.draftPool, lineOf);
+      const { offers } = newDraft('elite-redux', db.draftPool, lineOf);
       expect(offers).toHaveLength(12);
       expect(new Set(offers.map(lineOf)).size).toBe(12);
     }
@@ -80,6 +81,18 @@ describe('Starter draft', () => {
       'host',
       null,
     ]);
+  });
+
+  it('gives each player 6 Pokémon in Radical Red', () => {
+    let current = draft({ game: 'radical-red', offers: Array.from({ length: 16 }, (_, i) => i) });
+    let order = '';
+    for (let side = turnOf(current); side; side = turnOf(current)) {
+      order += side[0];
+      current = pickOffer(current, side, current.picks.length)!;
+    }
+    expect(order).toBe('hgghhgghhggh');
+    expect(picksOf(current, 'host')).toHaveLength(6);
+    expect(picksOf(current, 'guest')).toHaveLength(6);
   });
 
   it('refuses a Pokémon already picked or not offered', () => {

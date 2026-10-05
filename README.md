@@ -35,7 +35,7 @@ Made for versions 2.65.5.2b and 2.65 final. The site tells them apart from the s
 - **Locations**: the wild, gift and static Pokémon of each place, in the order of a run, with their levels and chances. The type, ability and move filters help to plan a monotype run.
 - **Recommended builds** (beta) for every Pokémon, and the best items for each.
 - **Random runs**: the random moves, types, abilities and innates of your Pokémon are worked out like the game does.
-- **Soul Link draft**: two players pick their starters in turn, then each gets a save to start the run.
+- **Soul Link draft** (Radical Red, Elite Redux): two players pick their starters in turn, then each gets a save to start the run.
 
 ### Privacy
 

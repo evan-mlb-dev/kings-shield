@@ -1,18 +1,16 @@
 /** Champ select that starts a run: two players pick in turn from the same random Pokémon */
-export const OFFER_COUNT = 12;
-export const PICKS_EACH = 4;
-
-/**
- * 1, 2, 2, 2, 1: whether each pick goes to the player who starts. Taking turns one by one, that
- * player always has the best choice left; here they wait for it, and the teams end up closer.
- */
-const FIRST_PICKS = [true, false, false, true, true, false, false, true];
+export const DRAFTS = {
+  'radical-red': { offers: 16, picksEach: 6 },
+  'elite-redux': { offers: 12, picksEach: 4 },
+} as const;
+export type DraftGame = keyof typeof DRAFTS;
 
 export type DraftSide = 'host' | 'guest';
 
 /** The same for both players, as sent to each other */
 export interface StarterDraft {
   id: string;
+  game: DraftGame;
   /** Species offered */
   offers: readonly number[];
   first: DraftSide;
@@ -35,9 +33,13 @@ export function picksInARow(draft: StarterDraft): number {
   return count;
 }
 
+/**
+ * 1, 2, 2… then 1. Taking turns one by one, the player who starts always has the best choice left;
+ * here they wait for it, and the teams end up closer.
+ */
 function pickerOf(draft: StarterDraft, turn: number): DraftSide | null {
-  if (turn >= FIRST_PICKS.length) return null;
-  return FIRST_PICKS[turn] ? draft.first : other(draft.first);
+  if (turn >= DRAFTS[draft.game].picksEach * 2) return null;
+  return Math.ceil(turn / 2) % 2 === 0 ? draft.first : other(draft.first);
 }
 
 /** Species picked by a player, in order */
@@ -91,6 +93,7 @@ export function linesOf(
  * is random too.
  */
 export function newDraft(
+  game: DraftGame,
   pool: readonly number[],
   lineOf: (species: number) => number,
   random: () => number = Math.random,
@@ -98,7 +101,7 @@ export function newDraft(
   const left = [...pool];
   const lines = new Set<number>();
   const offers: number[] = [];
-  while (offers.length < OFFER_COUNT && left.length) {
+  while (offers.length < DRAFTS[game].offers && left.length) {
     const [species] = left.splice(Math.floor(random() * left.length), 1);
     const line = lineOf(species);
     if (lines.has(line)) continue;
@@ -107,6 +110,7 @@ export function newDraft(
   }
   return {
     id: crypto.randomUUID(),
+    game,
     offers,
     first: random() < 0.5 ? 'host' : 'guest',
     picks: [],

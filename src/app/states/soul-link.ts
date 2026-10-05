@@ -12,7 +12,7 @@ const LINKS_KEY = 'king_shield_soul_links';
 const DEATHS_KEY = 'king_shield_soul_deaths';
 const RUN_KEY = 'king_shield_soul_run';
 const PEER_PREFIX = 'kings-shield-soul-link-';
-const PROTOCOL = 7;
+const PROTOCOL = 8;
 /** Room codes: no 0/O or 1/I, easy to read out loud */
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const CODE_LENGTH = 6;
@@ -21,7 +21,7 @@ export type ConnectionStatus =
   'idle' | 'opening' | 'waiting' | 'connecting' | 'connected' | 'reconnecting';
 
 // So does the draft that starts a run
-const STARTER_KEY = 'king_shield_starter_draft_v2';
+const STARTER_KEY = 'king_shield_starter_draft_v3';
 const PLAYER_NAME_KEY = 'king_shield_player_name';
 
 // The room survives a reload of the tab (sessionStorage), not its closing

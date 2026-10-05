@@ -181,8 +181,8 @@ ol {
     cursor: default;
 
     > * {
-      filter: grayscale(1);
       opacity: 0.35;
+      filter: grayscale(1);
     }
   }
 
@@ -336,6 +336,10 @@ ol {
     gap: 4px;
   }
 
+  .six .team ol {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
   .team li {
     height: 64px;
     padding: 2px;
@@ -358,5 +362,9 @@ ol {
 
   .team ol {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .six .team ol {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }

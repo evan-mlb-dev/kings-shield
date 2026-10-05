@@ -18,7 +18,7 @@ const LEVEL_NOTES: Readonly<Record<number, string>> = {
   102: ' (female)',
 };
 
-const RADICAL_RED = evolutionsJson as unknown as Record<string, [number, number, number][]>;
+export const RADICAL_RED = evolutionsJson as unknown as Record<string, [number, number, number][]>;
 
 export interface Evolution {
   speciesId: number;
