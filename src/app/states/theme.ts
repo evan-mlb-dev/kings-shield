@@ -20,11 +20,6 @@ export const THEMES: readonly Theme[] = [
   { id: 'umbreon', name: 'Umbreon', sprite: '197', active: true },
   { id: 'rayquaza', name: 'Rayquaza', sprite: '406', active: true },
   { id: 'pikachu', name: 'Pikachu', sprite: '25' },
-  { id: 'charizard', name: 'Charizard', sprite: '6' },
-  { id: 'venusaur', name: 'Venusaur', sprite: '3' },
-  { id: 'gyarados', name: 'Red Gyarados', sprite: 'shiny/130' },
-  { id: 'mewtwo', name: 'Mewtwo', sprite: '150' },
-  { id: 'sylveon', name: 'Sylveon', sprite: '808' },
 ];
 
 /** The colours of the site, kept for the next visits */
