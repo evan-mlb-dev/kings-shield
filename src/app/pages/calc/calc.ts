@@ -58,10 +58,13 @@ export class CalcPage {
     const rows = this.state.trainers().flatMap((trainer, index) => {
       const team = trainer.party.map((mon) => this.db.species.get(mon.species)?.name ?? '');
       const text = [trainer.name, trainer.place, ...team].join(' ').toLowerCase();
-      return words.every((word) => text.includes(word))
-        ? [{ index, trainer, beaten: this.state.isBeaten(trainer) }]
+      const random = this.state.isRandom(trainer);
+      return words.every((word) => text.includes(word)) && (this.state.showRandom() || !random)
+        ? [{ index, trainer, random, beaten: this.state.isBeaten(trainer) }]
         : [];
     });
+    // The random ones apart, after the bosses of the same part of the game
+    rows.sort((a, b) => +a.random - +b.random);
     return this.state.splits().flatMap(({ cap, boss }, split) => {
       const inSplit = rows.filter((row) => row.trainer.split === split);
       return inSplit.length ? [{ cap, boss, split, rows: inSplit }] : [];

@@ -1,3 +1,4 @@
+import { trainerClass } from '../shared/icons/trainer-classes';
 import {
   computed,
   inject,
@@ -88,6 +89,23 @@ export interface Trainer {
   party: TrainerMon[];
 }
 
+/** Radical Red: those who guard something or stand out, even without a full team */
+const MINI_BOSSES = /^(Super Nerd Miguel|Ann & Brooks|Gang Boss|Team Rocket Grunt \d)/;
+
+/**
+ * Radical Red: a boss or a mini boss, not one of the trainers along the way. The game has no such
+ * mark: Leaders, rivals and the like, the trainers of the Gyms, and any full team of six.
+ */
+export function isMajor({ name, place, boss, party }: Trainer): boolean {
+  return (
+    !!boss ||
+    party.length === SQUAD_SIZE ||
+    place.endsWith(' Gym') ||
+    MINI_BOSSES.test(name) ||
+    trainerClass(name).special
+  );
+}
+
 interface TrainerData {
   splits: { cap: number; boss: string }[];
   trainers: Trainer[];
@@ -161,6 +179,15 @@ const GAMES: Readonly<Record<GameId, { modes: readonly Mode[]; megas?: Loader }>
 const COMPLETE_MODES: readonly Mode[] = [
   { id: '', label: '', load: () => import('../data/renegade-platinum/trainers-complete.json') },
 ];
+
+const RANDOM_KEY = 'king_shield_calc_random_trainers';
+function storedRandom(): boolean {
+  try {
+    return localStorage.getItem(RANDOM_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
 
 const MODE_KEY = 'king_shield_calc_mode_';
 function storedMode(game: GameId): string | null {
@@ -455,6 +482,31 @@ export class CalcState {
     }
   }
 
+  /** Radical Red has hundreds of trainers along the way: apart from the bosses, on demand */
+  readonly hasRandom = computed(() => this.game() === 'radical-red');
+  readonly showRandom = signal(storedRandom());
+  isRandom(trainer: Trainer): boolean {
+    return this.hasRandom() && !isMajor(trainer);
+  }
+
+  setShowRandom(show: boolean): void {
+    this.showRandom.set(show);
+    try {
+      localStorage.setItem(RANDOM_KEY, String(show));
+    } catch {
+      // Storage unavailable: only for this visit
+    }
+  }
+
+  /** The next trainer of the list from a position, itself included; -1 without any */
+  private listedFrom(index: number, by: 1 | -1 = 1): number {
+    const trainers = this.trainers();
+    for (let i = index; i in trainers; i += by) {
+      if (this.showRandom() || !this.isRandom(trainers[i])) return i;
+    }
+    return -1;
+  }
+
   // ---------- Who fights ----------
   /** Who was shown in the other difficulty */
   private readonly kept = signal<Trainer | null>(null);
@@ -470,13 +522,20 @@ export class CalcState {
       : -1;
     if (same >= 0) return same;
     const last = trainers.reduce((at, t, i) => (this.isBeaten(t) ? i : at), -1);
-    if (last >= 0) return Math.min(last + 1, trainers.length - 1);
     const level = this.teamLevel();
-    return Math.max(
-      0,
-      trainers.findIndex((t) => this.splits()[t.split].cap >= level),
-    );
+    const start =
+      last >= 0
+        ? Math.min(last + 1, trainers.length - 1)
+        : Math.max(
+            0,
+            trainers.findIndex((t) => this.splits()[t.split].cap >= level),
+          );
+    // Showing the others does not change who is on screen
+    const listed = untracked(() => this.listedFrom(start));
+    return listed < 0 ? start : listed;
   });
+  readonly previousIndex = computed(() => this.listedFrom(this.trainerIndex() - 1, -1));
+  readonly nextIndex = computed(() => this.listedFrom(this.trainerIndex() + 1));
   /** The type two thirds of a team have, for each trainer; the first type counts in a draw */
   readonly mainTypes = computed(() => {
     const { species } = this.db;
@@ -769,8 +828,9 @@ export class CalcState {
     this.mineKey.set(key);
   }
 
-  step(by: number): void {
-    this.trainerIndex.update((i) => Math.max(0, Math.min(i + by, this.trainers().length - 1)));
+  step(by: 1 | -1): void {
+    const index = by > 0 ? this.nextIndex() : this.previousIndex();
+    if (index >= 0) this.trainerIndex.set(index);
   }
 
   /** The abilities of one side that the battle switches on */

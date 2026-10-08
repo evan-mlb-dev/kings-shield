@@ -25,7 +25,7 @@
               type="button"
               class="step"
               aria-label="Previous trainer"
-              [disabled]="state.trainerIndex() === 0"
+              [disabled]="state.previousIndex() < 0"
               (click)="state.step(-1)"
             >
               ‹
@@ -68,7 +68,7 @@
               type="button"
               class="step"
               aria-label="Next trainer"
-              [disabled]="state.trainerIndex() === state.trainers().length - 1"
+              [disabled]="state.nextIndex() < 0"
               (click)="state.step(1)"
             >
               ›
@@ -99,6 +99,16 @@
                 [value]="trainerSearch()"
                 (input)="trainerSearch.set($any($event.target).value)"
               />
+              @if (state.hasRandom()) {
+                <label class="check-label">
+                  <input
+                    type="checkbox"
+                    [checked]="state.showRandom()"
+                    (change)="state.setShowRandom($any($event.target).checked)"
+                  />
+                  Show basic trainers
+                </label>
+              }
               <div class="trainer-list" #list>
                 @for (group of groups(); track group.split) {
                   <h3 class="split">
@@ -106,6 +116,9 @@
                     <span class="cap">Cap {{ group.cap }}</span>
                   </h3>
                   @for (row of group.rows; track row.index) {
+                    @if (row.random && !group.rows[$index - 1]?.random) {
+                      <h4 class="random-title">Basic trainers</h4>
+                    }
                     <button
                       type="button"
                       class="trainer"
@@ -126,7 +139,9 @@
                     </button>
                   }
                 } @empty {
-                  <p class="empty">No trainer found.</p>
+                  <p class="empty">
+                    No {{ state.hasRandom() && !state.showRandom() ? 'boss' : 'trainer' }} found.
+                  </p>
                 }
               </div>
             </aside>

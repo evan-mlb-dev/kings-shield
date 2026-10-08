@@ -342,7 +342,7 @@ describe.skipIf(!existsSync(SAVE))('Moves of the calc into the save', () => {
 
   it('writes them, and leaves the trainer and the six as they are', () => {
     const mon = state.mine()!;
-    state.step(5);
+    for (let i = 0; i < 5; i++) state.step(1);
     state.dismiss(state.squad()[5].key);
     const [trainer, squad] = [state.trainerIndex(), state.squadKeys()];
     expect(state.movesChanged(mon)).toBe(false);
@@ -372,5 +372,33 @@ describe.skipIf(!existsSync(SAVE))('Moves of the calc into the save', () => {
     expect(state.saveMoves(mon)).toBe(false);
     expect(session.changes()).toHaveLength(2);
     expect(state.movesChanged(mon)).toBe(false);
+  });
+});
+
+describe('Radical Red trainers', () => {
+  it('lists the bosses and mini bosses, the others on demand', async () => {
+    localStorage.clear();
+    await TestBed.inject(PokemonDb).useGame('radical-red');
+    const state = TestBed.inject(CalcState);
+    await vi.waitFor(() => expect(state.trainers().length).toBe(543));
+    const names = (random: boolean) =>
+      state.trainers().flatMap((t) => (state.isRandom(t) === random ? [t.name] : []));
+    for (const name of ['Leader Brock', 'Brendan', 'Super Nerd Miguel', 'Champion Rival (Team 1)'])
+      expect(names(false)).toContain(name);
+    for (const name of ['Bug Catcher Rick', 'Team Rocket Grunt', 'Hiker Marcos'])
+      expect(names(true)).toContain(name);
+
+    state.trainerIndex.set(state.trainers().findIndex((t) => t.name === 'Leader Brock'));
+    const brock = state.trainerIndex();
+    state.step(1);
+    expect(state.isRandom(state.trainer()!)).toBe(false);
+    state.step(-1);
+    expect(state.trainerIndex()).toBe(brock);
+    // The same trainer stays on screen, then the arrows go through everyone
+    state.setShowRandom(true);
+    expect(state.trainerIndex()).toBe(brock);
+    state.step(1);
+    expect(state.trainerIndex()).toBe(brock + 1);
+    state.setShowRandom(false);
   });
 });
