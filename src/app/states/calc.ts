@@ -278,15 +278,15 @@ export function scoreOf(verdict: Verdict): number {
 export type Tone = 'great' | 'win' | 'lose' | 'awful';
 
 /**
- * What a verdict means at a glance. Great: the opponent falls before it can strike, without being
- * able to do the same, or three times sooner. Awful: you fall before you can strike, or three times
- * sooner. As many turns each: the faster one wins.
+ * What a verdict means at a glance. Great: the opponent falls in one hit, before it can strike or
+ * without a threat (three hits or more to beat you). Awful: you fall before you can strike, or
+ * three times sooner. As many turns each: the faster one wins.
  */
 export function toneOf(verdict: Verdict): Tone {
   const { kills, dies } = duel(verdict);
   const { first } = verdict;
   if (kills < dies || (kills === dies && first > 0)) {
-    return (kills === 1 && dies > 1 && first > 0) || dies >= 3 * kills ? 'great' : 'win';
+    return kills === 1 && dies > 1 && (first > 0 || dies >= 3) ? 'great' : 'win';
   }
   return (dies === 1 && first < 0) || kills >= 3 * dies ? 'awful' : 'lose';
 }
