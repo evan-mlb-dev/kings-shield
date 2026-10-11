@@ -4,6 +4,25 @@ All notable changes to King's Shield. Versions follow [Semantic Versioning](http
 **major** for breaking changes (old saves or runs no longer read), **minor** for new features,
 **patch** for fixes.
 
+## [1.14.1] - 2026-10-11
+
+### Added
+
+- Soul Link draft for Radical Red: 16 random Pokémon with 400 base stats or more, no legendary, 6
+  picks each. Both players get a randomizer save with their team, a new trainer ID, their name,
+  gender and sprite.
+- Calc, Radical Red: the list of trainers shows the bosses and mini bosses. Tick "Show basic
+  trainers" for the others, listed apart.
+- Save Editor, Radical Red: change your trainer's name, gender and sprite.
+
+### Changed
+
+- Calc: a matchup is gold, an easy win, only when you knock out in one hit.
+
+### Fixed
+
+- A Radical Red save made over an old Elite Redux one was read as Elite Redux.
+
 ## [1.14.0] - 2026-10-01
 
 ### Added
