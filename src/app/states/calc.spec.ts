@@ -365,6 +365,39 @@ describe.skipIf(!existsSync(SAVE))('Moves of the calc into the save', () => {
     expect([state.trainerIndex(), state.squadKeys()]).toEqual([trainer, squad]);
   });
 
+  it('makes the six the team of the save, in their order', () => {
+    const bytes = () => parse(TestBed.inject(SaveBytesState).bytes()!);
+    const names = () => state.squad().map((mon) => mon.name);
+    expect(state.squadChanged()).toBe(false);
+    const [first, second] = state.squad();
+    state.move('mine', 0, 1);
+    state.dismiss(state.squad().at(-1)!.key);
+    const kept = names();
+    expect(state.squadChanged()).toBe(true);
+    expect(state.saveSquad()).toBe(true);
+    TestBed.tick();
+    const save = bytes();
+    expect(save.team.map((mon) => mon.speciesId)).toEqual(state.squad().map((m) => m.speciesId));
+    expect(save.team[0].speciesId).toBe(second.speciesId);
+    expect(names()).toEqual(kept);
+    expect(state.squadChanged()).toBe(false);
+    expect(session.canDownload()).toBe(true);
+
+    // One that is not in the save
+    state.add(first.speciesId);
+    state.enlist(state.mine()!.key);
+    expect(() => state.saveSquad()).toThrow('is not in your save');
+    expect(bytes().team).toHaveLength(kept.length);
+    state.dismiss(state.squad().at(-1)!.key);
+
+    // With other changes: left to the Save Editor
+    session.apply(session.save()!.team[1], { level: 10 });
+    state.move('mine', 0, 1);
+    expect(state.saveSquad()).toBe(false);
+    expect(session.hasChanges()).toBe(true);
+    expect(bytes().team[0].speciesId).toBe(second.speciesId);
+  });
+
   it('refuses a move out of reach, and leaves other changes to the Save Editor', () => {
     const mon = state.mine()!;
     state.setMove(mon, 1, idOf('Rock Slide'));

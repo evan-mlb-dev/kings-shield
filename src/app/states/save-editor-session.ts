@@ -302,14 +302,15 @@ export class SaveEditorSession {
   /** Elite Redux: any ability can be given since an edit */
   readonly extended = signal(false);
 
-  readonly hasChanges = computed(
+  /** Changes made in the Save Editor, whoever is in the team */
+  readonly hasEdits = computed(
     () =>
       this._changes().length > 0 ||
-      this.partyChanged() ||
       this.playerIdChanged() ||
       this.playerChanged() ||
       this.runChanged(),
   );
+  readonly hasChanges = computed(() => this.hasEdits() || this.partyChanged());
 
   constructor() {
     effect(() => {

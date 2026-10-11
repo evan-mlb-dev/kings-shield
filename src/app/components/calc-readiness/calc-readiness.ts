@@ -74,6 +74,25 @@ export class CalcReadiness {
     write(VIEW_KEY, view);
   }
 
+  /** What came of saving the team, until the six change */
+  protected readonly saved = linkedSignal<string, { ok: boolean; text: string } | null>({
+    source: () => this.state.squadKeys().join(),
+    computation: () => null,
+  });
+  protected saveTeam(): void {
+    try {
+      const done = this.state.saveSquad();
+      this.saved.set({
+        ok: true,
+        text: done
+          ? 'Team saved on the site. Download the save in the Save Editor.'
+          : 'Team set. Your other changes are still to be saved in the Save Editor.',
+      });
+    } catch (error) {
+      this.saved.set({ ok: false, text: (error as Error).message });
+    }
+  }
+
   protected readonly tone = toneOf;
   protected readonly whole = wholePercents;
   protected readonly hitsToKo = hitsToKo;

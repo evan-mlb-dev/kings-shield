@@ -748,6 +748,52 @@ export class CalcState {
     this.squadKeys.set(this.roster().flatMap((mon) => (mon.place === 'team' ? mon.key : [])));
   }
 
+  /** The six are not the team of the save, or not in that order */
+  readonly squadChanged = computed(
+    () =>
+      !!this.save() &&
+      this.squad().length > 0 &&
+      (this.session.partyChanged() ||
+        !sameList(
+          this.squad().map((mon) => mon.key),
+          this.saveTeam(),
+        )),
+  );
+
+  /**
+   * Makes the six the team of the save, in this order; the others go to the PC. Throws when it
+   * cannot. Returns false when the save waits in the Save Editor, with the changes made there.
+   */
+  saveSquad(): boolean {
+    const { gameState, session } = this;
+    const before = gameState.team();
+    const byKey = new Map([...before, ...gameState.pc()].map((mon) => [keyOf(mon), mon]));
+    const team = this.squad().map((mon) => {
+      const parsed = byKey.get(mon.key);
+      if (!parsed) throw new Error(`${mon.name} is not in your save: take it out first.`);
+      return parsed;
+    });
+    const locked = before.filter((mon) => gameState.isLocked(mon));
+    const left = locked.find((mon) => !team.includes(mon));
+    if (left) throw new Error(`${left.nickname} is locked in your team: unlock it first.`);
+    if (!session.save()) throw new Error(session.unavailable() ?? 'No save to edit.');
+
+    const set = (mons: readonly ParsedPokemon[]) => {
+      gameState.setTeam(mons);
+      for (const mon of locked) gameState.toggleLock(mon);
+    };
+    // The eggs of the team are not among the six: they stay while there is room
+    set([...team, ...before.filter((mon) => mon.isEgg)]);
+    if (session.hasEdits()) return false;
+    try {
+      if (session.hasChanges()) session.saveToSite();
+    } catch (error) {
+      set(before);
+      throw error;
+    }
+    return true;
+  }
+
   hp(mon: Entrant): { max: number; left: number } {
     return hpOf(this.fighter(mon));
   }

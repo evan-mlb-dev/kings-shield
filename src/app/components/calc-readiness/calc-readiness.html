@@ -14,8 +14,15 @@
         Battle Readiness <span class="caret" aria-hidden="true">▾</span>
       </button>
     </h2>
-    <p class="summary" [class.ready]="state.squad().length && !unanswered().length">
-      @if (!state.squad().length) {
+    <p
+      class="summary"
+      role="status"
+      [class.ready]="saved() ? saved()!.ok : state.squad().length && !unanswered().length"
+      [title]="saved()?.text ?? ''"
+    >
+      @if (saved(); as result) {
+        {{ result.text }}
+      } @else if (!state.squad().length) {
         Pick up to six Pokémon from your PC.
       } @else if (unanswered().length) {
         No answer to:
@@ -61,6 +68,15 @@
         <circle cx="12" cy="12" r="3" />
       </svg>
       Team of the save
+    </button>
+    <button
+      type="button"
+      class="action"
+      title="Make these six the team of your save, in this order: the others go to the PC"
+      [disabled]="!state.squadChanged()"
+      (click)="saveTeam()"
+    >
+      Save team
     </button>
   </header>
 
