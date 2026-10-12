@@ -4,6 +4,16 @@ All notable changes to King's Shield. Versions follow [Semantic Versioning](http
 **major** for breaking changes (old saves or runs no longer read), **minor** for new features,
 **patch** for fixes.
 
+## [1.14.2] - 2026-10-12
+
+### Added
+
+- Battle Readiness: "Save team" makes your six the team of your save, in the same order.
+
+### Changed
+
+- Save Editor: the move filters without any move for the Pokémon are hidden.
+
 ## [1.14.1] - 2026-10-11
 
 ### Added
