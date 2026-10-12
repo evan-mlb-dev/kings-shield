@@ -1,7 +1,8 @@
-import type { Move, MoveTraits, Pokemon, PokemonType } from '../services/pokemon.models';
+import type { Move, MoveKind, MoveTraits, Pokemon, PokemonType } from '../services/pokemon.models';
 import { hiddenPowerStrength } from './hidden-power';
 import { type MoveHits, hitsFactor, hitsLabel, hitsRange } from './move-hits';
 import { FIXED_DAMAGE, type MoveRule, type RuledMove, ruleApplies } from './move-rules';
+import { isOfKind } from './move-tags';
 import { TYPICAL_WEIGHT, battleWeight, weightPower, weightPowerSteps } from './weight-power';
 
 /** What an ability or the item of the user brings to a move */
@@ -156,4 +157,10 @@ function describe({ x, stab, text, when }: MoveRule): string {
 
 function round(value: number, digits = 1): number {
   return Math.round(value * 10 ** digits) / 10 ** digits;
+}
+
+/** The same as isOfKind, with the priority the move has for its user */
+export function isOfKindFor(mon: Pokemon | null, move: Move, kind: MoveKind | null): boolean {
+  const priority = mon && kind === 'priority' ? moveInsight(move, mon).priority : move.priority;
+  return isOfKind(move, kind, priority);
 }

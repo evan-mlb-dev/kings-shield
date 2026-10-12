@@ -27,7 +27,7 @@ import { AbilityPicker } from '../../components/ability-picker/ability-picker';
 import { ItemPicker } from '../../components/item-picker/item-picker';
 import { ChangesTable } from '../../components/changes-table/changes-table';
 import { MonCoverage } from '../../components/mon-coverage/mon-coverage';
-import { MoveFilters } from '../../components/move-filters/move-filters';
+import { MOVE_KINDS, MoveFilters } from '../../components/move-filters/move-filters';
 import { MoveLearner } from '../../components/move-learner/move-learner';
 import { MoveDamagePanel } from '../../components/move-damage-panel/move-damage-panel';
 import { MoveReminder } from '../../components/move-reminder/move-reminder';
@@ -56,7 +56,7 @@ import {
   progressStage,
   unrestrictedMoves,
 } from '../../shared/learnset';
-import { moveInsight } from '../../shared/move-insight';
+import { isOfKindFor, moveInsight } from '../../shared/move-insight';
 import { PokemonSprite } from '../../shared/icons/pokemon-sprite';
 import { TypeIcon } from '../../shared/icons/type-icon';
 import { TypeSymbols } from '../../shared/icons/type-symbols';
@@ -1494,6 +1494,14 @@ export class SaveEditorPage {
         this.learnables().map((l) => (this.moveUser()?.moveType(l.move) ?? l.move.type).name),
       ),
     ].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+  });
+
+  /** The categories and effects with at least one move in the list */
+  protected readonly learnableKinds = computed(() => {
+    const [mon, learnables] = [this.moveUser(), this.learnables()];
+    return new Set(
+      MOVE_KINDS.filter((kind) => learnables.some(({ move }) => isOfKindFor(mon, move, kind))),
+    );
   });
 
   protected readonly learnables = computed<LearnableMove[]>(() => {

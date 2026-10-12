@@ -61,6 +61,8 @@ const EFFECTS: readonly {
   },
 ];
 
+export const MOVE_KINDS: readonly MoveKind[] = [...CATEGORIES, ...EFFECTS.map(({ kind }) => kind)];
+
 @Component({
   selector: 'app-move-filters',
   imports: [MoveCategoryIcon, TypeIcon],
@@ -70,6 +72,8 @@ const EFFECTS: readonly {
 export class MoveFilters {
   /** Types to offer (those of the learnset) */
   readonly types = input.required<readonly string[]>();
+  /** Categories and effects to offer; every one when missing */
+  readonly kinds = input<ReadonlySet<MoveKind> | null>(null);
   readonly stab = input<readonly string[]>([]);
   /** Number of types to keep room for, so that the height stays the same with fewer of them */
   readonly reserved = input(0);
@@ -86,8 +90,12 @@ export class MoveFilters {
     Array.from({ length: Math.max(0, this.reserved() - this.types().length) }, (_, i) => i),
   );
 
-  protected readonly categories = CATEGORIES;
-  protected readonly effects = EFFECTS;
+  protected readonly categories = computed(() => CATEGORIES.filter((c) => this.offers(c)));
+  protected readonly effects = computed(() => EFFECTS.filter(({ kind }) => this.offers(kind)));
+  /** The one selected stays, to be turned off */
+  private offers(kind: MoveKind): boolean {
+    return this.kinds()?.has(kind) !== false || this.category() === kind;
+  }
   protected readonly typeColor = typeColor;
 
   protected toggleType(type: string): void {

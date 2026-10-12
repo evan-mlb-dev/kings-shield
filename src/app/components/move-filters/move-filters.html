@@ -1,5 +1,5 @@
 <div class="category-filters" role="group" aria-label="Filter by category or effect">
-  @for (c of categories; track c) {
+  @for (c of categories(); track c) {
     <button
       type="button"
       class="category-chip"
@@ -11,8 +11,10 @@
       <app-move-category-icon [category]="c" />
     </button>
   }
-  <span class="separator"></span>
-  @for (effect of effects; track effect.kind) {
+  @if (categories().length && effects().length) {
+    <span class="separator"></span>
+  }
+  @for (effect of effects(); track effect.kind) {
     <button
       type="button"
       class="category-chip"

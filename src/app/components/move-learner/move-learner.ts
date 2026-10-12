@@ -3,8 +3,7 @@ import { Component, computed, inject, input, linkedSignal, model, output } from 
 import { PokemonDb } from '../../models/pokemon/pokemon-db';
 import type { Move, MoveKind, Pokemon } from '../../services/pokemon.models';
 import { LearnableMove } from '../../shared/learnset';
-import { moveInsight } from '../../shared/move-insight';
-import { isOfKind } from '../../shared/move-tags';
+import { isOfKindFor } from '../../shared/move-insight';
 import { MoveReminder } from '../move-reminder/move-reminder';
 import { MoveRow } from '../move-row/move-row';
 
@@ -59,7 +58,7 @@ export class MoveLearner {
       (l) =>
         (!this.typeFilter() ||
           (this.mon()?.moveType(l.move) ?? l.move.type).name === this.typeFilter()) &&
-        this.ofKind(l.move, this.categoryFilter()) &&
+        isOfKindFor(this.mon(), l.move, this.categoryFilter()) &&
         plain(l.move.name).includes(query),
     );
   });
@@ -73,11 +72,6 @@ export class MoveLearner {
 
   protected showMore(): void {
     this.limit.update((limit) => limit + PAGE);
-  }
-
-  private ofKind(move: Move, kind: MoveKind | null): boolean {
-    const mon = kind === 'priority' ? this.mon() : null;
-    return isOfKind(move, kind, mon ? moveInsight(move, mon).priority : move.priority);
   }
 
   protected placeMove(moveId: number, slot: number): void {
