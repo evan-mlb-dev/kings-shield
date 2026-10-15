@@ -4,6 +4,13 @@ All notable changes to King's Shield. Versions follow [Semantic Versioning](http
 **major** for breaking changes (old saves or runs no longer read), **minor** for new features,
 **patch** for fixes.
 
+## [Unreleased]
+
+### Added
+
+- Soul Link: "Synchronize team", beside the name of your partner's PC, makes your team the Pokémon
+  linked to theirs, in the same order.
+
 ## [1.14.2] - 2026-10-12
 
 ### Added

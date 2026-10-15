@@ -124,6 +124,26 @@ describe('SoulLinkService', () => {
     expect(soulLink.draft()).toEqual({ myTurn: true });
   });
 
+  it('makes my team the Pokémon linked to the team of the partner', () => {
+    soulLink.link(b, y);
+    soulLink.partnerTeam.set({ teamKeys: [y, z, x].map(pokemonKey), faintedKeys: [] });
+    expect(soulLink.canSyncTeam()).toBe(false);
+    soulLink.setEnabled(true);
+    soulLink.status.set('connected');
+    gameState.setTeam([c, d]);
+    gameState.toggleLock(d);
+
+    expect(soulLink.canSyncTeam()).toBe(true);
+    soulLink.syncTeam();
+    // z has no link; my locked Pokémon stays, and stays locked
+    expect(gameState.team()).toEqual([b, a, d]);
+    expect(gameState.isLocked(d)).toBe(true);
+    expect(soulLink.canSyncTeam()).toBe(false);
+
+    gameState.forceFaint(a);
+    expect(soulLink.partnerTeamLinks()).toEqual([b]);
+  });
+
   it('adopts links sent by the partner, seen from my side', () => {
     (soulLink as unknown as { receive(m: unknown): void }).receive({
       type: 'links',

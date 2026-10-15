@@ -572,6 +572,40 @@ export class SoulLinkService {
       .filter((p): p is ParsedPokemon => !!p);
   });
 
+  /** My living Pokémon linked to the team of the partner, in the order of that team */
+  readonly partnerTeamLinks = computed<ParsedPokemon[]>(() =>
+    this.partnerTeam()
+      .teamKeys.flatMap((key) => this.linkedTheirs().get(key)?.mine ?? [])
+      .filter((mon) => !this.myFaintedKeys().has(pokemonKey(mon))),
+  );
+
+  /** My team once synchronized: my locked Pokémon keep a place, after the linked ones */
+  private readonly syncedTeam = computed<ParsedPokemon[]>(() => {
+    const links = this.partnerTeamLinks();
+    const linked = new Set(links.map(pokemonKey));
+    const locked = this.gameState
+      .team()
+      .filter((mon) => this.gameState.isLocked(mon) && !linked.has(pokemonKey(mon)));
+    return [...links.slice(0, MAX_TEAM_SIZE - locked.length), ...locked];
+  });
+
+  /** Not during the champ select, which makes both teams pair by pair */
+  readonly canSyncTeam = computed(
+    () =>
+      this.active() &&
+      !this.draft() &&
+      this.partnerTeamLinks().length > 0 &&
+      this.syncedTeam().map(pokemonKey).join() !== [...this.myTeamKeys()].join(),
+  );
+
+  /** Makes my team the Pokémon linked to those of the partner's team */
+  syncTeam(): void {
+    if (!this.canSyncTeam()) return;
+    const locked = this.gameState.team().filter((mon) => this.gameState.isLocked(mon));
+    this.gameState.setTeam(this.syncedTeam());
+    for (const mon of locked) this.gameState.toggleLock(mon);
+  }
+
   readonly partnerFaintedKeys = computed(() => new Set(this.partnerTeam().faintedKeys));
 
   readonly pickablePairs = computed<SoulLinkPair[]>(() => {

@@ -2,28 +2,52 @@
   <section class="partner-pc">
     <div class="panel">
       <header class="panel-head" [class.collapsed]="collapsed()">
-        <h2>
+        <div class="title">
+          <h2>
+            <button
+              type="button"
+              class="collapse-toggle"
+              [attr.aria-expanded]="!collapsed()"
+              aria-controls="partner-pc-content"
+              [title]="collapsed() ? 'Expand the PC' : 'Collapse the PC'"
+              (click)="toggle()"
+            >
+              <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M6 9l6 6 6-6"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+              {{ partnerName() }}'s PC <span class="count">{{ filter.visible().length }}</span>
+            </button>
+          </h2>
           <button
             type="button"
-            class="collapse-toggle"
-            [attr.aria-expanded]="!collapsed()"
-            aria-controls="partner-pc-content"
-            [title]="collapsed() ? 'Expand the PC' : 'Collapse the PC'"
-            (click)="toggle()"
+            class="sync"
+            [title]="
+              'Make your team the Pokémon linked to the team of ' +
+              partnerName() +
+              ', in the same order. ' +
+              soulLink.partnerTeamLinks().length +
+              ' of their ' +
+              soulLink.partnerTeam().teamKeys.length +
+              ' have a living linked Pokémon in your save.'
+            "
+            [disabled]="!soulLink.canSyncTeam()"
+            (click)="soulLink.syncTeam()"
           >
-            <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                d="M6 9l6 6 6-6"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2.5"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              />
-            </svg>
-            {{ partnerName() }}'s PC <span class="count">{{ filter.visible().length }}</span>
+            Synchronize team
+            <span class="linked"
+              >{{ soulLink.partnerTeamLinks().length }}/{{
+                soulLink.partnerTeam().teamKeys.length
+              }}</span
+            >
           </button>
-        </h2>
+        </div>
         @if (!collapsed()) {
           <app-pc-filters [filter]="filter" />
         }
