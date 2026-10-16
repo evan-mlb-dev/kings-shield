@@ -1,6 +1,7 @@
 import type { Combo, Picks, RandomRun, Target } from '../shared/elite-redux-personality';
 import type { RunOptions, TrainerGender } from '../shared/elite-redux-options';
 import { computeStats } from '../shared/battle-stats';
+import { BOX_COUNT, BOX_MON_SIZE, boxSlotOffsets, SLOTS_PER_BOX } from './box-layout';
 import type { PokemonLookup } from './pokemon.models';
 import type { ParsedPokemon, ParsedSave, Stats } from './save-file-parser';
 import { SaveFileWriter } from './save-file-writer';
@@ -17,15 +18,6 @@ import {
 
 const PARTY_LIST_OFFSET = 0x38;
 const PARTY_MON_SIZE = 100;
-const BOX_MON_SIZE = 58;
-const SLOTS_PER_BOX = 30;
-const PC_FIRST_SECTION = 5;
-const PC_SECTION_DATA_SIZE = 0xf80;
-const PC_MAIN_HEADER = 4;
-const PC_EXTRA_SECTION = 0;
-const PC_EXTRA_OFFSET = 0xb0;
-const PC_MAIN_SLOTS = 562;
-const PC_EXTRA_SLOTS = 63;
 const PARTY_COUNT_OFFSET = 0x34;
 
 /** Player's trainer ID then secret ID (u16 each), in the trainer section */
@@ -598,27 +590,14 @@ export class SaveEditor {
     return Uint8Array.from(range(size), (i) => bytes.getU8(i));
   }
 
-  /** Byte offsets of every empty PC slot, main boxes first */
+  /** Byte offsets of every empty PC slot, from the first box to the last */
   private emptyBoxSlots(): number[][] {
     const slots: number[][] = [];
-    const empty = (offsets: number[]) =>
-      offsets.slice(0, 8).every((o) => this.writer.view.getUint8(o) === 0);
-    for (let k = 0; k < PC_MAIN_SLOTS; k++) {
-      const offsets = this.byteOffsets({
-        location: 'box',
-        region: 'main',
-        box: Math.floor(k / SLOTS_PER_BOX) + 1,
-        slot: (k % SLOTS_PER_BOX) + 1,
-      } as ParsedPokemon);
-      if (empty(offsets)) slots.push(offsets);
-    }
-    for (let k = 0; k < PC_EXTRA_SLOTS; k++) {
-      const offsets = this.byteOffsets({
-        location: 'box',
-        region: 'extra',
-        slot: k + 1,
-      } as ParsedPokemon);
-      if (empty(offsets)) slots.push(offsets);
+    for (let box = 1; box <= BOX_COUNT; box++) {
+      for (let slot = 1; slot <= SLOTS_PER_BOX; slot++) {
+        const offsets = this.byteOffsets({ location: 'box', box, slot } as ParsedPokemon);
+        if (offsets.slice(0, 8).every((o) => this.writer.bytes[o] === 0)) slots.push(offsets);
+      }
     }
     return slots;
   }
@@ -680,20 +659,7 @@ export class SaveEditor {
         this.writer.sectionOffset(1) + PARTY_LIST_OFFSET + (mon.slot - 1) * PARTY_MON_SIZE;
       return range(PARTY_MON_SIZE).map((i) => start + i);
     }
-    if (mon.region === 'extra') {
-      const start =
-        this.writer.sectionOffset(PC_EXTRA_SECTION) +
-        PC_EXTRA_OFFSET +
-        (mon.slot - 1) * BOX_MON_SIZE;
-      return range(BOX_MON_SIZE).map((i) => start + i);
-    }
-    const index = ((mon.box ?? 1) - 1) * SLOTS_PER_BOX + (mon.slot - 1);
-    const start = PC_MAIN_HEADER + index * BOX_MON_SIZE;
-    return range(BOX_MON_SIZE).map((i) => {
-      const position = start + i;
-      const section = PC_FIRST_SECTION + Math.floor(position / PC_SECTION_DATA_SIZE);
-      return this.writer.sectionOffset(section) + (position % PC_SECTION_DATA_SIZE);
-    });
+    return boxSlotOffsets((id) => this.writer.sectionOffset(id), mon.box ?? 1, mon.slot);
   }
 }
 

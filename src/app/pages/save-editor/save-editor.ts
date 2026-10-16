@@ -532,11 +532,7 @@ export class SaveEditorPage {
     const { team, pc: pcMons } = this.session.editable();
     // Where it is in the save now
     const savedAt = (p: ParsedPokemon) =>
-      p.location === 'party'
-        ? `Team, slot ${p.slot}`
-        : p.region === 'extra'
-          ? `Extra boxes, slot ${p.slot}`
-          : `Box ${p.box}, slot ${p.slot}`;
+      p.location === 'party' ? `Team, slot ${p.slot}` : `Box ${p.box}, slot ${p.slot}`;
     const toEntry = (parsed: ParsedPokemon, place: string, position: string): Entry => ({
       key: pokemonKey(parsed),
       parsed,

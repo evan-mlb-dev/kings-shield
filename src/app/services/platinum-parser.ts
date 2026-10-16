@@ -110,7 +110,7 @@ export function parsePlatinum(view: DataView, blocks: ReadonlyMap<number, number
     const mon = readMon(bytes.subarray(at, at + BOX_MON_SIZE));
     if (!mon) continue;
     const box = Math.floor(k / SLOTS_PER_BOX) + 1;
-    pc.push({ ...mon, region: 'main', box, slot: (k % SLOTS_PER_BOX) + 1 });
+    pc.push({ ...mon, box, slot: (k % SLOTS_PER_BOX) + 1 });
   }
 
   const pocket = ({ at, slots }: { at: number; slots: number }) => {

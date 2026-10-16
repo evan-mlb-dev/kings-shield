@@ -14,6 +14,7 @@ import {
   SaveEditor,
   sameGenderByte,
 } from './save-editor';
+import { BOX_COUNT, boxSlotOffsets } from './box-layout';
 import { ParsedPokemon, ParsedSave, SaveFileParser } from './save-file-parser';
 import { SaveFileWriter } from './save-file-writer';
 
@@ -123,24 +124,43 @@ describe.skipIf(!hasSave)('SaveEditor (real save)', () => {
   });
 
   it('edits a PC Pokémon whose bytes straddle two sections', () => {
-    // Box 3 slot 9 (index 68) starts 0xF6C bytes into the PC: it crosses into section 6
+    // Box 3 slot 11 (index 70) starts 0xFE0 bytes into the PC: it crosses into section 6
     const source = save.pc[0];
-    const straddling: ParsedPokemon = { ...source, region: 'main', box: 3, slot: 9 };
+    const straddling: ParsedPokemon = { ...source, box: 3, slot: 11 };
     const writer = editor.writer;
     // Copy the source's 58 bytes to that slot, byte by byte, the way the PC is laid out
-    const at = (position: number) =>
-      writer.sectionOffset(5 + Math.floor(position / 0xf80)) + (position % 0xf80);
-    const from = 4 + ((source.box! - 1) * 30 + source.slot - 1) * 58;
-    const to = 4 + 68 * 58;
-    expect(Math.floor(to / 0xf80)).not.toBe(Math.floor((to + 57) / 0xf80));
-    for (let i = 0; i < 58; i++) writer.bytes[at(to + i)] = writer.bytes[at(from + i)];
+    const offsets = (p: ParsedPokemon) =>
+      boxSlotOffsets((id) => writer.sectionOffset(id), p.box!, p.slot);
+    const from = offsets(source);
+    const to = offsets(straddling);
+    expect(to[57]).not.toBe(to[0] + 57);
+    to.forEach((offset, i) => (writer.bytes[offset] = writer.bytes[from[i]]));
 
     editor.setMoves(straddling, [33]);
     const copies = reparse().pc.filter(same(source));
-    const copy = copies.find((p) => p.box === 3 && p.slot === 9)!;
+    const copy = copies.find((p) => p.box === 3 && p.slot === 11)!;
     expect(copy).toBeTruthy();
     expect(copy.nickname).toBe(source.nickname);
     expect(copy.moves).toEqual([33]);
+  });
+
+  it('reads and writes the 750 slots of the PC, each in its own place', () => {
+    const { writer } = editor;
+    const slots = Array.from({ length: BOX_COUNT * 30 }, (_, i) =>
+      boxSlotOffsets((id) => writer.sectionOffset(id), Math.floor(i / 30) + 1, (i % 30) + 1),
+    );
+    expect(new Set(slots.flat()).size).toBe(750 * 58);
+    const from = boxSlotOffsets((id) => writer.sectionOffset(id), save.pc[0].box!, save.pc[0].slot);
+    const model = from.map((offset) => writer.bytes[offset]);
+    // Everywhere, each with its own personality
+    slots.forEach((offsets, i) => {
+      model.forEach((byte, j) => (writer.bytes[offsets[j]] = byte));
+      writer.bytes[offsets[0]] = i & 0xff;
+      writer.bytes[offsets[1]] = i >> 8;
+    });
+    const { pc, team } = reparse();
+    expect(pc.map((p) => p.personality & 0xffff)).toEqual(slots.map((_, i) => i));
+    expect(team).toEqual(save.team);
   });
 
   it('refuses to edit a Pokémon that is not where expected', () => {
@@ -222,9 +242,8 @@ describe.skipIf(!hasSave)('SaveEditor (real save)', () => {
       c >= 'a' ? 0xd5 + c.charCodeAt(0) - 97 : 0xbb + c.charCodeAt(0) - 65,
     );
     const writer = editor.writer;
-    const at = (i: number) => writer.sectionOffset(5 + Math.floor(i / 0xf80)) + (i % 0xf80);
-    const base = 4 + ((mon.box! - 1) * 30 + mon.slot - 1) * 58 + 8;
-    for (let i = 0; i < 10; i++) writer.bytes[at(base + i)] = encode[i] ?? 0xff;
+    const at = boxSlotOffsets((id) => writer.sectionOffset(id), mon.box!, mon.slot);
+    for (let i = 0; i < 10; i++) writer.bytes[at[8 + i]] = encode[i] ?? 0xff;
 
     editor.setSpecies(named, target);
     const reparsed = reparse().pc.find(same(mon))!;

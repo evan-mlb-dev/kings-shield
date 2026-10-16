@@ -1,3 +1,4 @@
+import { BOX_COUNT, boxSlotOffsets, SECTION_DATA, SLOTS_PER_BOX } from './box-layout';
 import type { RunOptions } from '../shared/elite-redux-options';
 import { type PlayerCharacter, readCharacter } from './radical-red-player';
 import { Injectable } from '@angular/core';
@@ -84,7 +85,7 @@ export interface RandomizerOptions {
 // RR save = FireRed layout, except:
 // - party mons are not encrypted / shuffled (checksum 0)
 // - PC mons are 58 bytes, moves packed on 10 bits
-// - PC split between sections 5-13 and a chunk of section 0
+// - the 25 boxes of the PC are in four places: see box-layout.ts
 @Injectable({
   providedIn: 'root',
 })
@@ -94,25 +95,11 @@ export class SaveFileParser {
   /** One save block = 14 sections of 4 KB = 0xE000 */
   private readonly BLOCK_SIZE = this.SECTIONS_PER_BLOCK * this.SECTION_SIZE;
   private readonly FOOTER_OFFSET = 0xff4;
-  /** Usable data bytes per section */
-  private readonly SECTION_DATA_SIZE = 0xf80;
 
   // Party (section 1)
   private readonly PARTY_COUNT_OFFSET = 0x34;
   private readonly PARTY_LIST_OFFSET = 0x38;
   private readonly PARTY_MON_SIZE = 100;
-
-  // PC (Radical Red compressed format)
-  private readonly BOX_MON_SIZE = 58;
-  private readonly SLOTS_PER_BOX = 30;
-  private readonly PC_MAIN_FIRST_SECTION = 5;
-  private readonly PC_MAIN_LAST_SECTION = 13;
-  /** Main PC Pokémon start 4 bytes after the beginning of section 5 */
-  private readonly PC_MAIN_HEADER = 4;
-  private readonly PC_MAIN_SLOTS = 562;
-  private readonly PC_EXTRA_SECTION = 0;
-  private readonly PC_EXTRA_OFFSET = 0xb0;
-  private readonly PC_EXTRA_SLOTS = 63;
 
   // bag has its own sector: key items +0x1F0, balls +0x31C, TMs +0x3E4, berries +0x5E4
   private readonly BAG_SECTOR = 0x1e000;
@@ -120,7 +107,6 @@ export class SaveFileParser {
   private readonly TM_CASE_SLOTS = 128;
   private readonly ITEMS_POCKET_SECTION = 13;
   private readonly ITEMS_POCKET_OFFSET = 0xad8;
-  private readonly SECTION_DATA_END = 0xff0;
   private readonly BERRIES_OFFSET = 0x5e4;
   private readonly BERRIES_SLOTS = 64;
 
@@ -128,9 +114,9 @@ export class SaveFileParser {
   private readonly RESTRICTED_SECTION = 4;
   private readonly RESTRICTED_OFFSET = 0xdc3;
 
-  private readonly BOX_NAMES_OFFSET_IN_PC = 0x7f61;
+  private readonly BOX_NAMES_SECTION = 13;
+  private readonly BOX_NAMES_OFFSET = 0x361;
   private readonly BOX_NAME_SIZE = 9;
-  private readonly BOX_COUNT = 25;
 
   private readonly SUBSTRUCTURE_ORDERS: number[][] = [
     [0, 1, 2, 3],
@@ -202,21 +188,13 @@ export class SaveFileParser {
     const game = GAME_SIGNATURES.get(view.getUint32(trainerOff + this.FOOTER_OFFSET + 4, true))!;
 
     const team = this.extractTeam(view, bytes, sections.get(1)!);
-    const pcBuffer = this.buildPcBuffer(bytes, sections);
-    const pc = [
-      ...this.extractBoxes(pcBuffer, this.PC_MAIN_HEADER, this.PC_MAIN_SLOTS, 'main'),
-      ...this.extractBoxes(
-        bytes,
-        sections.get(this.PC_EXTRA_SECTION)! + this.PC_EXTRA_OFFSET,
-        this.PC_EXTRA_SLOTS,
-        'extra',
-      ),
-    ];
+    const pc = this.extractBoxes(bytes, sections);
 
     const boxNames: string[] = [];
-    for (let i = 0; i < this.BOX_COUNT; i++) {
-      const o = this.BOX_NAMES_OFFSET_IN_PC + i * this.BOX_NAME_SIZE;
-      boxNames.push(this.decodeText(pcBuffer.subarray(o, o + this.BOX_NAME_SIZE)));
+    for (let i = 0; i < BOX_COUNT; i++) {
+      const o =
+        sections.get(this.BOX_NAMES_SECTION)! + this.BOX_NAMES_OFFSET + i * this.BOX_NAME_SIZE;
+      boxNames.push(this.decodeText(bytes.subarray(o, o + this.BOX_NAME_SIZE)));
     }
 
     const randomizer = this.randomizerOf(game, bytes, sections, trainerOtId);
@@ -313,7 +291,7 @@ export class SaveFileParser {
   private readItemsPocket(view: DataView, sectionOffset: number | undefined): number[] {
     if (sectionOffset === undefined) return [];
     const start = sectionOffset + this.ITEMS_POCKET_OFFSET;
-    return this.readPocket(view, start, (this.SECTION_DATA_END - this.ITEMS_POCKET_OFFSET) / 4);
+    return this.readPocket(view, start, (SECTION_DATA - this.ITEMS_POCKET_OFFSET) / 4);
   }
 
   private readPocket(view: DataView, start: number, slots: number): number[] {
@@ -355,19 +333,6 @@ export class SaveFileParser {
     }
 
     return best ? best.sections : null;
-  }
-
-  private buildPcBuffer(bytes: Uint8Array, sections: Map<number, number>): Uint8Array {
-    const count = this.PC_MAIN_LAST_SECTION - this.PC_MAIN_FIRST_SECTION + 1;
-    const buffer = new Uint8Array(count * this.SECTION_DATA_SIZE);
-    for (let i = 0; i < count; i++) {
-      const offset = sections.get(this.PC_MAIN_FIRST_SECTION + i)!;
-      buffer.set(
-        bytes.subarray(offset, offset + this.SECTION_DATA_SIZE),
-        i * this.SECTION_DATA_SIZE,
-      );
-    }
-    return buffer;
   }
 
   private extractTeam(view: DataView, bytes: Uint8Array, sectionOffset: number): ParsedPokemon[] {
@@ -485,30 +450,15 @@ export class SaveFileParser {
     return { view: plain, base: (type) => type * 12 };
   }
 
-  private extractBoxes(
-    buffer: Uint8Array,
-    start: number,
-    slots: number,
-    region: 'main' | 'extra',
-  ): ParsedPokemon[] {
-    const view = new DataView(buffer.buffer, buffer.byteOffset, buffer.byteLength);
+  private extractBoxes(bytes: Uint8Array, sections: Map<number, number>): ParsedPokemon[] {
     const out: ParsedPokemon[] = [];
-
-    for (let k = 0; k < slots; k++) {
-      const offset = start + k * this.BOX_MON_SIZE;
-      if (offset + this.BOX_MON_SIZE > buffer.length) break;
-
-      const mon = this.parseBoxPokemon(view, buffer, offset);
-      if (!mon) continue;
-
-      mon.region = region;
-      if (region === 'main') {
-        mon.box = Math.floor(k / this.SLOTS_PER_BOX) + 1;
-        mon.slot = (k % this.SLOTS_PER_BOX) + 1;
-      } else {
-        mon.slot = k + 1;
+    for (let box = 1; box <= BOX_COUNT; box++) {
+      for (let slot = 1; slot <= SLOTS_PER_BOX; slot++) {
+        const offsets = boxSlotOffsets((id) => sections.get(id)!, box, slot);
+        const data = Uint8Array.from(offsets, (offset) => bytes[offset]);
+        const mon = this.parseBoxPokemon(new DataView(data.buffer), data, 0);
+        if (mon) out.push({ ...mon, box, slot });
       }
-      out.push(mon);
     }
     return out;
   }

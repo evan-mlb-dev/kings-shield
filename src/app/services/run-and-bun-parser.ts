@@ -181,7 +181,6 @@ export function parseRunAndBun(
     if (!mon) continue;
     pc.push({
       ...mon,
-      region: 'main',
       box: Math.floor(k / SLOTS_PER_BOX) + 1,
       slot: (k % SLOTS_PER_BOX) + 1,
     });

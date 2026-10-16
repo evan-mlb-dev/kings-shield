@@ -289,7 +289,7 @@ export function parseEliteRedux(
     const mon = readMon(PC_MONS + k * BOX_MON_SIZE);
     if (!mon) continue;
     const box = Math.floor(k / SLOTS_PER_BOX) + 1;
-    pc.push({ ...mon, region: 'main', box, slot: (k % SLOTS_PER_BOX) + 1 });
+    pc.push({ ...mon, box, slot: (k % SLOTS_PER_BOX) + 1 });
   }
 
   const boxNames = Array.from({ length: BOX_COUNT }, (_, i) => {

@@ -13,7 +13,6 @@ export interface Stats {
 
 export interface ParsedPokemon {
   location: 'party' | 'box';
-  region?: 'main' | 'extra';
   box?: number;
   slot: number;
   personality: number;
