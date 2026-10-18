@@ -12,6 +12,8 @@ export interface Stats {
 }
 
 export interface ParsedPokemon {
+  /** Set by markTwins when another one of the save has the same personality and trainer */
+  twin?: number;
   location: 'party' | 'box';
   box?: number;
   slot: number;

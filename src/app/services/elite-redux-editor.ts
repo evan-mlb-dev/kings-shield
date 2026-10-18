@@ -479,8 +479,8 @@ export class EliteReduxEditor extends SaveEditor {
     if (team.length < 1 || team.length > 6) {
       throw new SaveEditError('The team needs 1 to 6 Pokémon.');
     }
-    const key = (p: ParsedPokemon) => `${p.personality}:${p.trainerId}:${p.secretId}`;
-    const joining = new Set(team.map(key));
+    // By slot: another one may have the same personality
+    const staying = new Set(team.map((p) => (p.location === 'party' ? p.slot : 0)));
     const partyBytes = team.map((mon) =>
       mon.location === 'party'
         ? this.read(this.locate(mon), PARTY_MON_SIZE)
@@ -488,7 +488,7 @@ export class EliteReduxEditor extends SaveEditor {
     );
     // The PC format is the start of the party one
     const leaving = save.team
-      .filter((p) => !joining.has(key(p)))
+      .filter((p) => !staying.has(p.slot))
       .map((mon) => this.read(this.locate(mon), BOX_MON_SIZE));
 
     const free: number[][] = [];

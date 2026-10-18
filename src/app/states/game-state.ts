@@ -7,7 +7,46 @@ const CACHE_VERSION = 2;
 export const MAX_TEAM_SIZE = 6;
 
 export function pokemonKey(p: ParsedPokemon): string {
-  return `${p.personality}-${p.trainerId}-${p.secretId}`;
+  return `${p.personality}-${p.trainerId}-${p.secretId}${p.twin ? `~${p.twin}` : ''}`;
+}
+
+const contentOf = (p: ParsedPokemon) =>
+  [p.personality, p.trainerId, p.secretId, p.speciesId, p.experience, p.nickname]
+    .concat(Object.values(p.ivs))
+    .join();
+const placeOf = (p: ParsedPokemon) => [p.location, p.box, p.slot].join();
+/** What an evolution or a new place in the PC leaves as it is */
+const originOf = (p: ParsedPokemon) => [p.metLocation, ...Object.values(p.ivs)].join();
+
+/**
+ * The games, cheats and the Save Editor can give two Pokémon the same personality: without a number
+ * to tell them apart, one hides the other. Those of the same save before an edit keep theirs.
+ */
+export function markTwins(save: ParsedSave, before?: ParsedSave | null): void {
+  let mons = [...save.team, ...save.pc];
+  const left = new Set(before ? [...before.team, ...before.pc] : []);
+  const ordered: ParsedPokemon[] = [];
+  const same = (p: ParsedPokemon) => `${placeOf(p)} ${contentOf(p)}`;
+  // Untouched, then moved, then edited where it is
+  for (const by of before ? [same, contentOf, placeOf] : []) {
+    const known = new Map<string, ParsedPokemon[]>();
+    for (const p of left) known.set(by(p), [...(known.get(by(p)) ?? []), p]);
+    mons = mons.filter((mon) => {
+      const old = known.get(by(mon))?.shift();
+      if (!old) return true;
+      left.delete(old);
+      mon.twin = old.twin;
+      ordered.push(mon);
+      return false;
+    });
+  }
+  ordered.push(...mons.sort((a, b) => originOf(a).localeCompare(originOf(b))));
+  const taken = new Set<string>();
+  for (const mon of ordered) {
+    while (taken.has(pokemonKey(mon))) mon.twin = (mon.twin ?? 0) + 1;
+    if (!mon.twin) delete mon.twin;
+    taken.add(pokemonKey(mon));
+  }
 }
 
 @Injectable({
@@ -17,6 +56,10 @@ export class GameStateService {
   readonly saveName = signal<string | null>(null);
   /** Full parser output, as read from the save file */
   readonly pkmnData = signal<ParsedSave | null>(null);
+
+  private readonly _loads = signal(0);
+  /** Saves loaded so far: unlike an edit, a new one may be further in the game */
+  readonly loads = this._loads.asReadonly();
 
   private readonly _team = signal<ParsedPokemon[]>([]);
   readonly team = this._team.asReadonly();
@@ -71,6 +114,8 @@ export class GameStateService {
   }
 
   setPkmnData(data: ParsedSave): void {
+    markTwins(data);
+    this._loads.update((count) => count + 1);
     this.pkmnData.set(data);
     this._team.set(data.team.slice(0, MAX_TEAM_SIZE));
   }
@@ -269,6 +314,7 @@ export class GameStateService {
       }
 
       const data: ParsedSave = cached.data;
+      markTwins(data);
       const byKey = new Map([...data.team, ...data.pc].map((p) => [pokemonKey(p), p]));
       const team = (cached.teamKeys as string[])
         .map((k) => byKey.get(k))

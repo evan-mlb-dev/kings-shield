@@ -30,7 +30,7 @@ import { ballName, BALLS } from '../shared/balls';
 import { describeSpread, type Training, trainingOf } from '../shared/training';
 import type { PlayerLook } from '../shared/player-looks';
 import { writeCharacter } from '../services/radical-red-player';
-import { GameStateService, MAX_TEAM_SIZE, pokemonKey } from './game-state';
+import { GameStateService, MAX_TEAM_SIZE, markTwins, pokemonKey } from './game-state';
 import { MoveRemindersState } from './move-reminders';
 import { SaveBytesState } from './save-bytes';
 import { SoulLinkService } from './soul-link';
@@ -492,7 +492,9 @@ export class SaveEditorSession {
         editor.setMoves(current, edit.moves);
         fields.moves = edit.moves.map((id) => this.db.moves.get(id)?.name ?? `#${id}`);
       }
-      const newKey = pokemonKey(current);
+      // The edit may have given it the personality of another one
+      const { twin } = this.byPlace().get(place(current)) ?? {};
+      const newKey = pokemonKey({ ...current, twin });
       if (Object.keys(fields).length === 0) {
         this.setLocks(oldKey, locks);
         return;
@@ -1158,6 +1160,7 @@ export class SaveEditorSession {
   /** Read with the version of the game in use, whatever the save tells */
   private parse(bytes: Uint8Array): ParsedSave | null {
     const save = this.parser.parseSaveFile(bytes.slice().buffer);
+    if (save) markTwins(save, untracked(this.save) ?? untracked(this.gameState.pkmnData));
     const { edition: known, editionGuessed } = untracked(this.gameState.pkmnData) ?? {};
     if (save?.game === 'renegade-platinum') return { ...save, edition: known, editionGuessed };
     const edition = untracked(this.db.edition);

@@ -516,12 +516,12 @@ export class SaveEditor {
     if (team.length < 1 || team.length > 6) {
       throw new SaveEditError('The team needs 1 to 6 Pokémon.');
     }
-    const key = (p: ParsedPokemon) => `${p.personality}:${p.trainerId}:${p.secretId}`;
-    const joining = new Set(team.map(key));
+    // By slot: another one may have the same personality
+    const staying = new Set(team.map((p) => (p.location === 'party' ? p.slot : 0)));
     const partyBytes = team.map((mon) =>
       mon.location === 'party' ? this.read(this.locate(mon), PARTY_MON_SIZE) : this.toParty(mon),
     );
-    const leaving = save.team.filter((p) => !joining.has(key(p)));
+    const leaving = save.team.filter((p) => !staying.has(p.slot));
     const leavingBytes = leaving.map((mon) => this.toBox(mon));
 
     // Slots freed by the newcomers, then the empty ones
