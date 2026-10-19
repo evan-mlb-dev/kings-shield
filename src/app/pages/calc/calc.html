@@ -13,326 +13,396 @@
       [style.--fit]="fit().zoom"
       [style.--height.px]="fit().height"
     >
-      <div class="main">
-        <app-calc-readiness
-          (opened)="scrollTo(duel)"
-          (recruiting)="shown.set('pc'); scrollTo(mine)"
-        />
-
-        <section class="card opponent" #opponent>
-          <div class="opponent-head">
-            <button
-              type="button"
-              class="step"
-              aria-label="Previous trainer"
-              [disabled]="state.previousIndex() < 0"
-              (click)="state.step(-1)"
-            >
-              ‹
-            </button>
-            <button
-              type="button"
-              class="who"
-              aria-controls="calc-trainers"
-              [attr.aria-expanded]="listOpen()"
-              title="Choose a trainer"
-              (click)="listOpen.set(!listOpen())"
-            >
-              <strong class="trainer-title"
-                ><app-trainer-icon [trainer]="trainer" />{{ trainer.name }}
-                @if (state.mainTypes()[state.trainerIndex()]; as type) {
-                  <app-type-icon [name]="type" variant="square" />
-                }
-                <span class="caret">▾</span></strong
+      <div
+        class="main"
+        cdkDropListGroup
+        [class.flipped]="layout().flipped"
+        [class.single]="single()"
+        [class.lifted]="lifted()"
+      >
+        @for (column of columns(); track column.id) {
+          <div
+            class="column {{ column.id }}"
+            cdkDropList
+            cdkDropListOrientation="mixed"
+            [cdkDropListData]="column.id"
+            [cdkDropListDisabled]="column.id === 'top'"
+            [cdkDropListEnterPredicate]="mayEnter"
+            (cdkDropListDropped)="drop($event)"
+          >
+            @for (id of column.ids; track id) {
+              <div
+                class="section {{ id }}-section"
+                cdkDrag
+                [cdkDragDisabled]="!movable.on()"
+                [cdkDragData]="id"
+                [attr.data-section]="id"
+                (cdkDragStarted)="lifted.set(true)"
+                (cdkDragEnded)="lifted.set(false)"
               >
-              <span class="where">
-                @if (trainer.place) {
-                  {{ trainer.place }} ·
+                @if (movable.on() && column.id !== 'top') {
+                  <button
+                    type="button"
+                    class="grip"
+                    cdkDragHandle
+                    [attr.aria-label]="'Move ' + sections[id] + ' with the arrow keys'"
+                    title="Drag to move this section. Double-click: everything back in its place"
+                    (keydown)="nudge($event, id, column)"
+                    (dblclick)="setLayout(null)"
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path
+                        d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"
+                      />
+                    </svg>
+                  </button>
                 }
-                @if (state.modes().length > 1) {
-                  {{ state.mode().label }} ·
+                <div class="moving" *cdkDragPreview>{{ sections[id] }}</div>
+                <div class="landing" *cdkDragPlaceholder>{{ sections[id] }}</div>
+                @switch (id) {
+                  @case ('ready') {
+                    <ng-container [ngTemplateOutlet]="ready" />
+                  }
+                  @case ('foes') {
+                    <ng-container [ngTemplateOutlet]="foes" />
+                  }
+                  @case ('duel') {
+                    <ng-container [ngTemplateOutlet]="duel" />
+                  }
+                  @case ('mine') {
+                    <ng-container [ngTemplateOutlet]="mine" />
+                  }
+                  @case ('field') {
+                    <app-calc-field />
+                  }
                 }
-                Level cap {{ state.cap() }}
-                @if (trainer.from) {
-                  · <span title="No team of its own in this difficulty">Ace team</span>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </div>
+
+    <ng-template #ready>
+      <app-calc-readiness
+        [folded]="folded()"
+        [large]="large()"
+        (foldedChange)="fold($event)"
+        (largeChange)="enlarge($event)"
+        (opened)="scrollTo('duel')"
+        (recruiting)="shown.set('pc'); scrollTo('mine')"
+      />
+    </ng-template>
+    <ng-template #foes>
+      <section class="card opponent" #opponent>
+        <div class="opponent-head">
+          <button
+            type="button"
+            class="step"
+            aria-label="Previous trainer"
+            [disabled]="state.previousIndex() < 0"
+            (click)="state.step(-1)"
+          >
+            ‹
+          </button>
+          <button
+            type="button"
+            class="who"
+            aria-controls="calc-trainers"
+            [attr.aria-expanded]="listOpen()"
+            title="Choose a trainer"
+            (click)="listOpen.set(!listOpen())"
+          >
+            <strong class="trainer-title"
+              ><app-trainer-icon [trainer]="trainer" />{{ trainer.name }}
+              @if (state.mainTypes()[state.trainerIndex()]; as type) {
+                <app-type-icon [name]="type" variant="square" />
+              }
+              <span class="caret">▾</span></strong
+            >
+            <span class="where">
+              @if (trainer.place) {
+                {{ trainer.place }} ·
+              }
+              @if (state.modes().length > 1) {
+                {{ state.mode().label }} ·
+              }
+              Level cap {{ state.cap() }}
+              @if (trainer.from) {
+                · <span title="No team of its own in this difficulty">Ace team</span>
+              }
+              @if (trainer.double) {
+                · <strong>Double battle</strong>
+              }
+              @if (state.isBeaten(trainer)) {
+                · <span class="done">Beaten</span>
+              }
+            </span>
+          </button>
+          <button
+            type="button"
+            class="step"
+            aria-label="Next trainer"
+            [disabled]="state.nextIndex() < 0"
+            (click)="state.step(1)"
+          >
+            ›
+          </button>
+        </div>
+        @if (listOpen()) {
+          <aside id="calc-trainers" class="card trainers">
+            @if (state.modes().length > 1) {
+              <div class="filters modes" role="group" aria-label="Difficulty">
+                @for (mode of state.modes(); track mode.id) {
+                  <button
+                    type="button"
+                    [class.on]="mode.id === state.mode().id"
+                    [attr.aria-pressed]="mode.id === state.mode().id"
+                    (click)="state.setMode(mode.id)"
+                  >
+                    {{ mode.label }}
+                  </button>
                 }
-                @if (trainer.double) {
-                  · <strong>Double battle</strong>
+              </div>
+            }
+            <input
+              #search
+              class="text-input"
+              type="search"
+              placeholder="Trainer, place or Pokémon"
+              aria-label="Search a trainer"
+              [value]="trainerSearch()"
+              (input)="trainerSearch.set($any($event.target).value)"
+            />
+            @if (state.hasRandom()) {
+              <label class="check-label">
+                <input
+                  type="checkbox"
+                  [checked]="state.showRandom()"
+                  (change)="state.setShowRandom($any($event.target).checked)"
+                />
+                Show basic trainers
+              </label>
+            }
+            <div class="trainer-list" #list>
+              @for (group of groups(); track group.split) {
+                <h3 class="split">
+                  <span>{{ group.boss }}</span>
+                  <span class="cap">Cap {{ group.cap }}</span>
+                </h3>
+                @for (row of group.rows; track row.index) {
+                  @if (row.random && !group.rows[$index - 1]?.random) {
+                    <h4 class="random-title">Basic trainers</h4>
+                  }
+                  <button
+                    type="button"
+                    class="trainer"
+                    [class.active]="row.index === state.trainerIndex()"
+                    [class.boss]="row.trainer.boss"
+                    [class.beaten]="row.beaten"
+                    (click)="pickTrainer(row.index)"
+                  >
+                    <app-trainer-icon [trainer]="row.trainer" />
+                    <span class="trainer-name">{{ row.trainer.name }}</span>
+                    <span class="trainer-place">{{ row.trainer.place }}</span>
+                    @if (state.mainTypes()[row.index]; as type) {
+                      <app-type-icon [name]="type" variant="square" />
+                    }
+                    @if (row.beaten) {
+                      <span class="check" title="Beaten in your save">✓</span>
+                    }
+                  </button>
                 }
-                @if (state.isBeaten(trainer)) {
-                  · <span class="done">Beaten</span>
+              } @empty {
+                <p class="empty">
+                  No {{ state.hasRandom() && !state.showRandom() ? 'boss' : 'trainer' }} found.
+                </p>
+              }
+            </div>
+          </aside>
+        }
+        <div class="tiles foes">
+          @for (mon of state.foes(); track mon.key) {
+            <button
+              type="button"
+              class="tile"
+              [class.active]="$index === state.foeIndex()"
+              (click)="state.foeIndex.set($index)"
+            >
+              <app-pokemon-sprite [speciesId]="state.build(mon).speciesId" [name]="mon.name" />
+              @if (itemOf(mon); as item) {
+                <app-item-icon class="held" [id]="item" />
+              }
+              <span class="tile-name">{{ mon.name }}</span>
+              <span class="level">Lv {{ state.build(mon).level }}</span>
+              <span class="chips">
+                @if (state.againstFoes()[$index]; as verdict) {
+                  <span class="chip out" title="Your best move">
+                    <span>{{ verdict.out.percent[0] }}–{{ verdict.out.percent[1] }}%</span>
+                  </span>
+                  <span class="chip in" title="Its best move">
+                    <span>{{ verdict.in.percent[0] }}–{{ verdict.in.percent[1] }}%</span>
+                  </span>
                 }
               </span>
             </button>
-            <button
-              type="button"
-              class="step"
-              aria-label="Next trainer"
-              [disabled]="state.nextIndex() < 0"
-              (click)="state.step(1)"
-            >
-              ›
-            </button>
-          </div>
-          @if (listOpen()) {
-            <aside id="calc-trainers" class="card trainers">
-              @if (state.modes().length > 1) {
-                <div class="filters modes" role="group" aria-label="Difficulty">
-                  @for (mode of state.modes(); track mode.id) {
-                    <button
-                      type="button"
-                      [class.on]="mode.id === state.mode().id"
-                      [attr.aria-pressed]="mode.id === state.mode().id"
-                      (click)="state.setMode(mode.id)"
-                    >
-                      {{ mode.label }}
-                    </button>
-                  }
-                </div>
-              }
-              <input
-                #search
-                class="text-input"
-                type="search"
-                placeholder="Trainer, place or Pokémon"
-                aria-label="Search a trainer"
-                [value]="trainerSearch()"
-                (input)="trainerSearch.set($any($event.target).value)"
-              />
-              @if (state.hasRandom()) {
-                <label class="check-label">
-                  <input
-                    type="checkbox"
-                    [checked]="state.showRandom()"
-                    (change)="state.setShowRandom($any($event.target).checked)"
-                  />
-                  Show basic trainers
-                </label>
-              }
-              <div class="trainer-list" #list>
-                @for (group of groups(); track group.split) {
-                  <h3 class="split">
-                    <span>{{ group.boss }}</span>
-                    <span class="cap">Cap {{ group.cap }}</span>
-                  </h3>
-                  @for (row of group.rows; track row.index) {
-                    @if (row.random && !group.rows[$index - 1]?.random) {
-                      <h4 class="random-title">Basic trainers</h4>
-                    }
-                    <button
-                      type="button"
-                      class="trainer"
-                      [class.active]="row.index === state.trainerIndex()"
-                      [class.boss]="row.trainer.boss"
-                      [class.beaten]="row.beaten"
-                      (click)="pickTrainer(row.index)"
-                    >
-                      <app-trainer-icon [trainer]="row.trainer" />
-                      <span class="trainer-name">{{ row.trainer.name }}</span>
-                      <span class="trainer-place">{{ row.trainer.place }}</span>
-                      @if (state.mainTypes()[row.index]; as type) {
-                        <app-type-icon [name]="type" variant="square" />
-                      }
-                      @if (row.beaten) {
-                        <span class="check" title="Beaten in your save">✓</span>
-                      }
-                    </button>
-                  }
-                } @empty {
-                  <p class="empty">
-                    No {{ state.hasRandom() && !state.showRandom() ? 'boss' : 'trainer' }} found.
-                  </p>
-                }
-              </div>
-            </aside>
           }
-          <div class="tiles foes">
-            @for (mon of state.foes(); track mon.key) {
+        </div>
+      </section>
+    </ng-template>
+    <ng-template #duel>
+      <section class="versus">
+        @if (state.mine(); as mine) {
+          <app-calc-fighter side="mine" [mon]="mine" />
+        } @else {
+          <div class="card empty-side">
+            <p>
+              Load a save of {{ gameName() }} to bring your team and your boxes, or add a Pokémon.
+            </p>
+          </div>
+        }
+        @if (state.foe(); as foe) {
+          <app-calc-fighter side="foe" [mon]="foe" />
+        }
+      </section>
+    </ng-template>
+    <ng-template #mine>
+      <section class="card mine">
+        <div class="roster-head">
+          <h2 class="accent-title">Picks vs {{ state.foe()?.name }}</h2>
+          <span
+            class="help"
+            title="Gold: it falls before it can strike and could not knock you out first, or it falls three times sooner than you. Green: you win. Red: you lose. Violet: you fall before you can strike, or three times sooner. At the worst rolls, both using their best move."
+            >?</span
+          >
+          <div class="filters" role="group" aria-label="Pokémon shown">
+            @for (option of filters; track option.id) {
+              <button
+                type="button"
+                [class.on]="shown() === option.id"
+                [attr.aria-pressed]="shown() === option.id"
+                (click)="shown.set(option.id)"
+              >
+                {{ option.label }}
+              </button>
+            }
+            <span>{{ state.squad().length }}/6</span>
+          </div>
+          <input
+            class="text-input"
+            type="search"
+            placeholder="Search your Pokémon"
+            aria-label="Search your Pokémon"
+            [value]="rosterSearch()"
+            (input)="rosterSearch.set($any($event.target).value)"
+          />
+          <label class="check-label">
+            <input type="checkbox" [checked]="bestFirst()" (change)="bestFirst.set(!bestFirst())" />
+            Best first
+          </label>
+          <label class="check-label" title="As Endless Candies would put them">
+            <input
+              type="checkbox"
+              [checked]="state.atCap()"
+              (change)="state.atCap.set(!state.atCap())"
+            />
+            All at level {{ state.cap() }}
+          </label>
+          <input
+            #species
+            class="text-input"
+            list="calc-species"
+            placeholder="Add a Pokémon"
+            aria-label="Add a Pokémon"
+            (change)="add(species)"
+          />
+        </div>
+        <div class="tiles roster">
+          @for (row of roster(); track row.mon.key) {
+            @let inTeam = state.squadKeys().includes(row.mon.key);
+            <div class="slot">
               <button
                 type="button"
                 class="tile"
-                [class.active]="$index === state.foeIndex()"
-                (click)="state.foeIndex.set($index)"
+                [class.active]="row.mon.key === state.mine()?.key"
+                [class]="row.verdict ? tone(row.verdict) : ''"
+                (click)="state.pickMine(row.mon.key)"
               >
-                <app-pokemon-sprite [speciesId]="state.build(mon).speciesId" [name]="mon.name" />
-                @if (itemOf(mon); as item) {
-                  <app-item-icon class="held" [id]="item" />
+                <app-pokemon-sprite
+                  [speciesId]="state.build(row.mon).speciesId"
+                  [name]="row.mon.name"
+                  [shiny]="row.mon.shiny"
+                />
+                @if (itemOf(row.mon); as item) {
+                  <app-item-icon class="carried" [id]="item" [name]="itemName(item)" />
                 }
-                <span class="tile-name">{{ mon.name }}</span>
-                <span class="level">Lv {{ state.build(mon).level }}</span>
-                <span class="chips">
-                  @if (state.againstFoes()[$index]; as verdict) {
-                    <span class="chip out" title="Your best move">
-                      <span>{{ verdict.out.percent[0] }}–{{ verdict.out.percent[1] }}%</span>
+                <span class="tile-name">{{ row.mon.name }}</span>
+                @if (row.verdict; as verdict) {
+                  <span class="level">
+                    Lv {{ state.build(row.mon).level }} ·
+                    {{ verdict.first > 0 ? 'Faster' : verdict.first < 0 ? 'Slower' : 'Tie' }}
+                  </span>
+                  <span class="chips">
+                    <span
+                      class="chip out"
+                      [class.sure]="verdict.out.damage[0] >= verdict.out.hp"
+                      [title]="
+                        verdict.out.damage[0] >= verdict.out.hp
+                          ? 'Its best move always knocks the opponent out in one hit'
+                          : 'Its best move on the opponent'
+                      "
+                    >
+                      <span>{{ whole(verdict).out }}</span>
+                      @if (verdict.out.saved; as saved) {
+                        <span class="ko-risk" aria-label="Can survive" [title]="saved">!</span>
+                      }
                     </span>
-                    <span class="chip in" title="Its best move">
-                      <span>{{ verdict.in.percent[0] }}–{{ verdict.in.percent[1] }}%</span>
+                    <span class="chip in" title="The opponent's best move on it">
+                      <span>{{ whole(verdict).in }}</span>
                     </span>
-                  }
-                </span>
+                  </span>
+                }
               </button>
-            }
-          </div>
-        </section>
 
-        <section class="versus" #duel>
-          @if (state.mine(); as mine) {
-            <app-calc-fighter side="mine" [mon]="mine" />
-          } @else {
-            <div class="card empty-side">
-              <p>
-                Load a save of {{ gameName() }} to bring your team and your boxes, or add a Pokémon.
-              </p>
+              <button
+                type="button"
+                class="join"
+                [class.in]="inTeam"
+                [disabled]="!inTeam && teamFull()"
+                [attr.aria-pressed]="inTeam"
+                [attr.aria-label]="
+                  (inTeam ? 'Take out of the team: ' : 'Add to the team: ') + row.mon.name
+                "
+                [title]="
+                  inTeam
+                    ? 'Take out of the team'
+                    : teamFull()
+                      ? 'Your team has six Pokémon'
+                      : 'Add to the team'
+                "
+                (click)="inTeam ? state.dismiss(row.mon.key) : state.enlist(row.mon.key)"
+              >
+                {{ inTeam ? '✓' : '+' }} <span>Team</span>
+              </button>
             </div>
+          } @empty {
+            <p class="empty">
+              {{
+                shown() === 'team'
+                  ? 'Your team is empty: add Pokémon with "+ Team".'
+                  : 'No Pokémon here.'
+              }}
+            </p>
           }
-          @if (state.foe(); as foe) {
-            <app-calc-fighter side="foe" [mon]="foe" />
-          }
-        </section>
-
-        <section class="card mine" #mine>
-          <div class="roster-head">
-            <h2 class="accent-title">Picks vs {{ state.foe()?.name }}</h2>
-            <span
-              class="help"
-              title="Gold: it falls before it can strike and could not knock you out first, or it falls three times sooner than you. Green: you win. Red: you lose. Violet: you fall before you can strike, or three times sooner. At the worst rolls, both using their best move."
-              >?</span
-            >
-            <div class="filters" role="group" aria-label="Pokémon shown">
-              @for (option of filters; track option.id) {
-                <button
-                  type="button"
-                  [class.on]="shown() === option.id"
-                  [attr.aria-pressed]="shown() === option.id"
-                  (click)="shown.set(option.id)"
-                >
-                  {{ option.label }}
-                </button>
-              }
-              <span>{{ state.squad().length }}/6</span>
-            </div>
-            <input
-              class="text-input"
-              type="search"
-              placeholder="Search your Pokémon"
-              aria-label="Search your Pokémon"
-              [value]="rosterSearch()"
-              (input)="rosterSearch.set($any($event.target).value)"
-            />
-            <label class="check-label">
-              <input
-                type="checkbox"
-                [checked]="bestFirst()"
-                (change)="bestFirst.set(!bestFirst())"
-              />
-              Best first
-            </label>
-            <label class="check-label" title="As Endless Candies would put them">
-              <input
-                type="checkbox"
-                [checked]="state.atCap()"
-                (change)="state.atCap.set(!state.atCap())"
-              />
-              All at level {{ state.cap() }}
-            </label>
-            <input
-              #species
-              class="text-input"
-              list="calc-species"
-              placeholder="Add a Pokémon"
-              aria-label="Add a Pokémon"
-              (change)="add(species)"
-            />
-          </div>
-          <div class="tiles roster">
-            @for (row of roster(); track row.mon.key) {
-              @let inTeam = state.squadKeys().includes(row.mon.key);
-              <div class="slot">
-                <button
-                  type="button"
-                  class="tile"
-                  [class.active]="row.mon.key === state.mine()?.key"
-                  [class]="row.verdict ? tone(row.verdict) : ''"
-                  (click)="state.pickMine(row.mon.key)"
-                >
-                  <app-pokemon-sprite
-                    [speciesId]="state.build(row.mon).speciesId"
-                    [name]="row.mon.name"
-                    [shiny]="row.mon.shiny"
-                  />
-                  @if (itemOf(row.mon); as item) {
-                    <app-item-icon class="carried" [id]="item" [name]="itemName(item)" />
-                  }
-                  <span class="tile-name">{{ row.mon.name }}</span>
-                  @if (row.verdict; as verdict) {
-                    <span class="level">
-                      Lv {{ state.build(row.mon).level }} ·
-                      {{ verdict.first > 0 ? 'Faster' : verdict.first < 0 ? 'Slower' : 'Tie' }}
-                    </span>
-                    <span class="chips">
-                      <span
-                        class="chip out"
-                        [class.sure]="verdict.out.damage[0] >= verdict.out.hp"
-                        [title]="
-                          verdict.out.damage[0] >= verdict.out.hp
-                            ? 'Its best move always knocks the opponent out in one hit'
-                            : 'Its best move on the opponent'
-                        "
-                      >
-                        <span>{{ whole(verdict).out }}</span>
-                        @if (verdict.out.saved; as saved) {
-                          <span class="ko-risk" aria-label="Can survive" [title]="saved">!</span>
-                        }
-                      </span>
-                      <span class="chip in" title="The opponent's best move on it">
-                        <span>{{ whole(verdict).in }}</span>
-                      </span>
-                    </span>
-                  }
-                </button>
-
-                <button
-                  type="button"
-                  class="join"
-                  [class.in]="inTeam"
-                  [disabled]="!inTeam && teamFull()"
-                  [attr.aria-pressed]="inTeam"
-                  [attr.aria-label]="
-                    (inTeam ? 'Take out of the team: ' : 'Add to the team: ') + row.mon.name
-                  "
-                  [title]="
-                    inTeam
-                      ? 'Take out of the team'
-                      : teamFull()
-                        ? 'Your team has six Pokémon'
-                        : 'Add to the team'
-                  "
-                  (click)="inTeam ? state.dismiss(row.mon.key) : state.enlist(row.mon.key)"
-                >
-                  {{ inTeam ? '✓' : '+' }} <span>Team</span>
-                </button>
-              </div>
-            } @empty {
-              <p class="empty">
-                {{
-                  shown() === 'team'
-                    ? 'Your team is empty: add Pokémon with "+ Team".'
-                    : 'No Pokémon here.'
-                }}
-              </p>
-            }
-          </div>
-          <p class="legend">
-            <span class="key great"></span> Wins at once or with ease
-            <span class="key win"></span> Wins <span class="key lose"></span> Loses
-            <span class="key awful"></span> Falls at once or without a chance. At the worst rolls,
-            both using their best move.
-          </p>
-        </section>
-
-        <app-calc-field />
-      </div>
-    </div>
+        </div>
+        <p class="legend">
+          <span class="key great"></span> Wins at once or with ease
+          <span class="key win"></span> Wins <span class="key lose"></span> Loses
+          <span class="key awful"></span> Falls at once or without a chance. At the worst rolls,
+          both using their best move.
+        </p>
+      </section>
+    </ng-template>
 
     <datalist id="calc-species">
       @for (entry of speciesNames(); track entry[1]) {

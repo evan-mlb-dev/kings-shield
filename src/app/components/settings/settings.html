@@ -41,6 +41,20 @@
         </button>
       }
     </div>
+    <h3 class="accent-title">Calc</h3>
+    <label class="option">
+      <input
+        type="checkbox"
+        role="switch"
+        [checked]="movable.on()"
+        (change)="movable.set($any($event.target).checked)"
+      />
+      <span class="track" aria-hidden="true"></span>
+      <span>
+        Move the sections
+        <small>A handle in the corner of each one, to drag it. Double-click it to reset.</small>
+      </span>
+    </label>
     <button type="button" class="primary-button" (click)="open.set(false)">Close</button>
   </div>
 }

@@ -5,7 +5,7 @@ import {
   CdkDropList,
   CdkDropListGroup,
 } from '@angular/cdk/drag-drop';
-import { Component, computed, inject, linkedSignal, output, signal } from '@angular/core';
+import { Component, computed, inject, linkedSignal, model, output, signal } from '@angular/core';
 import { PokemonSprite } from '../../shared/icons/pokemon-sprite';
 import { TypeIcon } from '../../shared/icons/type-icon';
 import {
@@ -20,8 +20,6 @@ import {
   wholePercents,
 } from '../../states/calc';
 
-const FOLDED_KEY = 'king_shield_calc_readiness_folded';
-const LARGE_KEY = 'king_shield_calc_readiness_large';
 const VIEW_KEY = 'king_shield_calc_readiness_view';
 
 const VIEWS = [
@@ -53,18 +51,10 @@ export class CalcReadiness {
   /** An empty place was clicked: a Pokémon is to be chosen */
   readonly recruiting = output();
 
-  /** Only its title and who has no answer; kept for the next visits */
-  protected readonly folded = signal(stored(FOLDED_KEY));
-  protected fold(folded: boolean): void {
-    this.folded.set(folded);
-    store(FOLDED_KEY, folded);
-  }
+  /** Only its title and who has no answer */
+  readonly folded = model(false);
   /** Wide screens: over the whole page, one table under the other */
-  protected readonly large = signal(stored(LARGE_KEY));
-  protected enlarge(large: boolean): void {
-    this.large.set(large);
-    store(LARGE_KEY, large);
-  }
+  readonly large = model(false);
 
   /** What the cells of the grid say */
   protected readonly views = VIEWS;
@@ -219,7 +209,6 @@ function read(key: string): string | null {
     return null;
   }
 }
-const stored = (key: string) => read(key) === '1';
 const storedView = () => VIEWS.find(({ id }) => id === read(VIEW_KEY))?.id ?? 'damage';
 
 function write(key: string, value: string): void {
@@ -229,4 +218,3 @@ function write(key: string, value: string): void {
     // Storage unavailable: only lasts for this visit
   }
 }
-const store = (key: string, on: boolean) => write(key, on ? '1' : '0');

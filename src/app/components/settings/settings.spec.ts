@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { TestBed } from '@angular/core/testing';
+import { MovableSections } from '../../states/movable-sections';
 import { THEMES } from '../../states/theme';
 import { Settings } from './settings';
 
@@ -56,6 +57,19 @@ describe('Settings', () => {
       'rayquaza',
     ]);
     expect(page.querySelectorAll('.theme')).toHaveLength(THEMES.length);
+  });
+
+  it('turns the handles of the calc on, and remembers it', async () => {
+    localStorage.removeItem('king_shield_calc_movable');
+    const { fixture, page } = await start();
+    expect(TestBed.inject(MovableSections).on()).toBe(false);
+    page.querySelector<HTMLButtonElement>('.badge')!.click();
+    await fixture.whenStable();
+    page.querySelector<HTMLInputElement>('[role="switch"]')!.click();
+    expect(TestBed.inject(MovableSections).on()).toBe(true);
+    await start();
+    expect(TestBed.inject(MovableSections).on()).toBe(true);
+    localStorage.removeItem('king_shield_calc_movable');
   });
 
   it('has colours for every theme', () => {

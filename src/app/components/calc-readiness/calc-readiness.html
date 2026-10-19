@@ -9,7 +9,7 @@
         class="fold"
         aria-controls="calc-readiness"
         [attr.aria-expanded]="!folded()"
-        (click)="fold(!folded())"
+        (click)="folded.set(!folded())"
       >
         Battle Readiness <span class="caret" aria-hidden="true">▾</span>
       </button>
@@ -39,7 +39,7 @@
         class="action resize"
         title="Give each table the whole width of the page"
         [attr.aria-pressed]="large()"
-        (click)="enlarge(!large())"
+        (click)="large.set(!large())"
       >
         <span class="sign" aria-hidden="true">{{ large() ? '−' : '+' }}</span>
         {{ large() ? 'Reduce' : 'Maximize' }}
@@ -51,7 +51,7 @@
       aria-controls="calc-readiness"
       [attr.aria-expanded]="!folded()"
       [title]="folded() ? 'Show the two tables again' : 'Keep only the title'"
-      (click)="fold(!folded())"
+      (click)="folded.set(!folded())"
     >
       <span class="sign" aria-hidden="true">{{ folded() ? '+' : '−' }}</span>
       {{ folded() ? 'Open' : 'Minimize' }}

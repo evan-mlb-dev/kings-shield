@@ -39,10 +39,107 @@
 }
 
 .main {
+  --gap: 14px;
+
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
+  gap: var(--gap);
   min-width: 0;
+}
+
+// ---------- The sections, that can be moved ----------
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  min-width: 0;
+}
+
+.section {
+  position: relative;
+  min-width: 0;
+}
+
+// Over the top left corner of its section: takes no room
+.grip {
+  position: absolute;
+  top: -9px;
+  left: -8px;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  color: white;
+  touch-action: none;
+  cursor: grab;
+  background: color-mix(in srgb, var(--primary-color) 45%, var(--bg-dark));
+  border: 1px solid color-mix(in srgb, var(--primary-color) 80%, white);
+  border-radius: 7px;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 50%);
+  opacity: 0.75;
+  transition:
+    opacity 0.15s,
+    transform 0.15s;
+
+  // Easier to catch with a finger
+  @media (pointer: coarse) {
+    &::before {
+      position: absolute;
+      inset: -8px;
+      content: '';
+    }
+  }
+
+  svg {
+    width: 12px;
+    height: 12px;
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  &:hover,
+  &:focus-visible {
+    background: var(--primary-color);
+    opacity: 1;
+    transform: scale(1.15);
+  }
+
+  &:active {
+    cursor: grabbing;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+  }
+}
+
+.moving,
+.landing {
+  display: grid;
+  place-items: center;
+  font-size: 0.85rem;
+  border-radius: 12px;
+}
+
+.moving {
+  padding: 10px 22px;
+  color: white;
+  cursor: grabbing;
+  background: var(--bg-dark);
+  border: 1px solid var(--primary-color);
+  box-shadow: 0 14px 34px rgb(0 0 0 / 70%);
+}
+
+.landing {
+  min-height: 90px;
+  color: var(--accent);
+  background: rgb(var(--primary-rgb) / 14%);
+  border: 2px dashed var(--primary-color);
 }
 
 // ---------- Trainers ----------
@@ -544,70 +641,67 @@
 
   .layout {
     display: grid;
-    height: var(--height);
+    min-height: var(--height);
     padding: 8px;
     zoom: var(--fit);
   }
 
   .main {
-    grid-template:
-      'ready foes' auto
-      'ready mine' auto
-      'duel mine' minmax(0, 1fr)
-      'duel field' auto / minmax(0, 1.65fr) minmax(560px, 1fr);
-    gap: 8px;
-    min-height: 0;
+    --gap: 8px;
+
+    grid-template-columns: minmax(0, 1.65fr) minmax(560px, 1fr);
+
+    &.flipped {
+      grid-template-columns: minmax(560px, 1fr) minmax(0, 1.65fr);
+    }
+
+    &.single {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 
-  // Folded to its title: the field goes under the duel, the roster takes its place
+  // Folded to its title: the duel has more room
   .main:has(app-calc-readiness.folded) {
     --move-height: 50px;
-
-    grid-template:
-      'ready foes' 36px
-      'duel foes' auto
-      'duel mine' minmax(0, 1fr)
-      'field mine' auto / minmax(0, 1.65fr) minmax(560px, 1fr);
   }
 
-  // The room left goes to the roster, the only section with more to show
   .tall .main,
   .tall .main:has(app-calc-readiness.folded) {
     --move-height: 32px;
-
-    grid-template:
-      'ready' auto
-      'foes' auto
-      'duel' auto
-      'mine' minmax(173px, 1fr)
-      'field' auto / minmax(0, 1fr);
   }
 
-  // Battle Readiness over the whole width, the rest under it: the page scrolls
-  .layout:has(app-calc-readiness.large) {
-    height: auto;
+  .ready-section:has(app-calc-readiness.folded) {
+    height: 36px;
+  }
 
-    .main {
-      grid-template:
-        'ready ready' auto
-        'duel foes' auto
-        'duel mine' minmax(0, 1fr)
-        'field mine' auto / minmax(0, 1.65fr) minmax(560px, 1fr);
-    }
+  .column.top {
+    grid-column: 1 / -1;
+  }
 
-    // As high as what is next to it, however many Pokémon there are
-    .mine {
-      contain: size;
-    }
+  // The room left goes to the duel and to the roster, the only sections that can use it
+  .duel-section {
+    flex: 1 0 auto;
+  }
 
-    &.tall .main {
-      grid-template:
-        'ready' auto
-        'foes' auto
-        'duel' auto
-        'mine' 320px
-        'field' auto / minmax(0, 1fr);
-    }
+  .mine-section {
+    flex: 1 1 200px;
+    min-height: 200px;
+  }
+
+  // Next to the duel or above it, the roster takes what is left
+  .single .duel-section,
+  .wide:has(.mine-section) .duel-section {
+    flex-grow: 0;
+  }
+
+  .single .mine-section {
+    flex-basis: 168px;
+    min-height: 168px;
+  }
+
+  // Under Battle Readiness maximized: a page that scrolls
+  .main:has(app-calc-readiness.large:not(.folded)).single .mine-section {
+    min-height: 320px;
   }
 
   .card {
@@ -616,30 +710,15 @@
   }
 
   .mine {
+    position: absolute;
+    inset: 0;
     display: flex;
     flex-direction: column;
-    grid-area: mine;
-    min-height: 0;
-  }
-
-  .opponent {
-    grid-area: foes;
   }
 
   .versus {
-    grid-area: duel;
     gap: 8px;
-    min-height: 0;
-  }
-
-  app-calc-field {
-    grid-area: field;
-    min-height: 0;
-  }
-
-  app-calc-readiness {
-    grid-area: ready;
-    min-height: 0;
+    height: 100%;
   }
 
   .trainers {

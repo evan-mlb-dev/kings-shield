@@ -12,9 +12,10 @@ describe('CalcReadiness', () => {
     await TestBed.inject(PokemonDb).useGame('radical-red');
   });
 
-  it('folds down to its title, and stays so on the next visit', async () => {
-    const open = async () => {
+  it('folds down to its title, as the page tells it to', async () => {
+    const open = async (state: 'folded' | 'large' | '' = '') => {
       const fixture = TestBed.createComponent(CalcReadiness);
+      if (state) fixture.componentRef.setInput(state, true);
       await fixture.whenStable();
       return { fixture, page: fixture.nativeElement as HTMLElement };
     };
@@ -30,7 +31,7 @@ describe('CalcReadiness', () => {
     expect(button.getAttribute('aria-expanded')).toBe('false');
     expect(page.classList).toContain('folded');
 
-    const next = await open();
+    const next = await open('folded');
     expect(next.page.querySelector('.grid')).toBeNull();
     next.page.querySelector<HTMLButtonElement>('.fold')!.click();
     await next.fixture.whenStable();
@@ -55,7 +56,7 @@ describe('CalcReadiness', () => {
     const pressed = (await open()).page.querySelector('.unit [aria-pressed="true"]');
     expect(pressed!.textContent!.trim()).toBe('HP');
 
-    // Enlarged, unless it is folded; kept too
+    // Enlarged, unless it is folded
     const { classList } = next.page;
     next.page.querySelector<HTMLButtonElement>('.resize')!.click();
     await next.fixture.whenStable();
@@ -64,6 +65,7 @@ describe('CalcReadiness', () => {
     await next.fixture.whenStable();
     expect(classList).not.toContain('large');
     next.page.querySelector<HTMLButtonElement>('.fold')!.click();
-    expect((await open()).page.classList).toContain('large');
+    await next.fixture.whenStable();
+    expect(classList).toContain('large');
   });
 });

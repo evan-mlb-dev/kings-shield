@@ -1,4 +1,14 @@
 import {
+  CdkDrag,
+  CdkDragDrop,
+  CdkDragHandle,
+  CdkDragPlaceholder,
+  CdkDragPreview,
+  CdkDropList,
+  CdkDropListGroup,
+} from '@angular/cdk/drag-drop';
+import { NgTemplateOutlet } from '@angular/common';
+import {
   afterNextRender,
   afterRenderEffect,
   Component,
@@ -6,6 +16,7 @@ import {
   DestroyRef,
   ElementRef,
   inject,
+  Injector,
   signal,
   viewChild,
 } from '@angular/core';
@@ -26,7 +37,32 @@ import {
   type Verdict,
   wholePercents,
 } from '../../states/calc';
+import { MovableSections } from '../../states/movable-sections';
 import { GAME_NAMES } from '../../services/save-file-parser';
+import {
+  canEnter,
+  type ColumnId,
+  DEFAULT_LAYOUT,
+  moveSection,
+  parseLayout,
+  type SectionId,
+  SECTIONS,
+  shownLayout,
+  storeLayout,
+} from './calc-layout';
+
+const FOLDED_KEY = 'king_shield_calc_readiness_folded';
+const LARGE_KEY = 'king_shield_calc_readiness_large';
+const LAYOUT_KEY = 'king_shield_calc_layout';
+
+/** Where two columns fit: the same as in calc.scss */
+const DESKTOP = '(width >= 1200px), ((width >= 900px) and (height >= 1000px))';
+
+/** Battle Readiness alone over the whole width, when maximized */
+interface Column {
+  id: ColumnId | 'top';
+  ids: readonly SectionId[];
+}
 
 /** What everything needs to be seen at once, in px */
 const WIDE = { width: 1480, height: 704 };
@@ -35,7 +71,22 @@ const TALL = { width: 1000, height: 1180 };
 
 @Component({
   selector: 'app-calc-page',
-  imports: [CalcField, CalcFighter, CalcReadiness, ItemIcon, PokemonSprite, TrainerIcon, TypeIcon],
+  imports: [
+    CdkDrag,
+    CdkDragHandle,
+    CdkDragPlaceholder,
+    CdkDragPreview,
+    CdkDropList,
+    CdkDropListGroup,
+    NgTemplateOutlet,
+    CalcField,
+    CalcFighter,
+    CalcReadiness,
+    ItemIcon,
+    PokemonSprite,
+    TrainerIcon,
+    TypeIcon,
+  ],
   templateUrl: './calc.html',
   styleUrl: './calc.scss',
   host: {
@@ -91,6 +142,7 @@ export class CalcPage {
   protected readonly fit = signal({ zoom: 1, height: WIDE.height, tall: false });
 
   private measure(): void {
+    this.desktop.set(matchMedia(DESKTOP).matches);
     const ui =
       Number(getComputedStyle(document.documentElement).getPropertyValue('--ui-zoom')) || 1;
     const header = document.querySelector('app-header')?.getBoundingClientRect().height ?? 0;
@@ -102,6 +154,99 @@ export class CalcPage {
     // Under that the text is too small: the page scrolls
     const clamped = Math.max(0.7, Math.min(1.3, zoomOf(design)));
     this.fit.set({ zoom: clamped, height: Math.max(design.height, height / clamped), tall });
+  }
+
+  // ---------- Where the sections are ----------
+  private readonly injector = inject(Injector);
+  private readonly page = inject<ElementRef<HTMLElement>>(ElementRef);
+  protected readonly movable = inject(MovableSections);
+  protected readonly sections = SECTIONS;
+  protected readonly folded = signal(read(FOLDED_KEY) === '1');
+  protected readonly large = signal(read(LARGE_KEY) === '1');
+  private readonly chosen = signal(parseLayout(read(LAYOUT_KEY)));
+  protected readonly layout = computed(() => shownLayout(this.chosen(), this.folded()));
+  /** A section is being dragged */
+  protected readonly lifted = signal(false);
+  private readonly desktop = signal(matchMedia(DESKTOP).matches);
+  protected readonly single = computed(() => !this.desktop() || this.fit().tall);
+  private readonly onTop = computed(() => !this.single() && this.large() && !this.folded());
+
+  protected readonly columns = computed<Column[]>(() => {
+    const { wide, side, stack, flipped } = this.layout();
+    if (this.single()) return [{ id: 'stack', ids: stack }];
+    const both: Column[] = [
+      { id: 'wide', ids: this.onTop() ? wide.filter((id) => id !== 'ready') : wide },
+      { id: 'side', ids: side },
+    ];
+    if (flipped) both.reverse();
+    return this.onTop() ? [{ id: 'top', ids: ['ready'] }, ...both] : both;
+  });
+
+  protected fold(folded: boolean): void {
+    this.folded.set(folded);
+    write(FOLDED_KEY, folded ? '1' : '0');
+    this.refocus('ready', '.minimize');
+  }
+
+  protected enlarge(large: boolean): void {
+    this.large.set(large);
+    write(LARGE_KEY, large ? '1' : '0');
+    this.refocus('ready', '.resize');
+  }
+
+  /** null: as they are at first */
+  protected setLayout(layout: typeof DEFAULT_LAYOUT | null): void {
+    this.chosen.set(layout ?? DEFAULT_LAYOUT);
+    write(LAYOUT_KEY, storeLayout(this.chosen()));
+  }
+
+  private place(id: SectionId, column: ColumnId, index: number): void {
+    // Battle Readiness is out of its column while it is maximized
+    const hidden = column === 'wide' && this.onTop() ? this.layout().wide.indexOf('ready') : -1;
+    const at = hidden >= 0 && index >= hidden ? index + 1 : index;
+    this.setLayout(moveSection(this.layout(), id, column, at));
+  }
+
+  protected readonly mayEnter = (
+    { data }: CdkDrag<SectionId>,
+    { data: column }: CdkDropList<Column['id']>,
+  ) => column !== 'top' && canEnter(this.layout(), data, column);
+
+  protected drop({
+    item,
+    container,
+    currentIndex,
+  }: CdkDragDrop<Column['id'], Column['id'], SectionId>): void {
+    if (container.data !== 'top') this.place(item.data, container.data, currentIndex);
+  }
+
+  /** The arrow keys, for those who do not drag */
+  protected nudge(event: KeyboardEvent, id: SectionId, { id: column, ids }: Column): void {
+    const by = { ArrowUp: -1, ArrowDown: 1 }[event.key];
+    const aside = event.key === 'ArrowLeft' || event.key === 'ArrowRight';
+    if (column === 'top' || (!by && !aside)) return;
+    event.preventDefault();
+    const index = ids.indexOf(id);
+    if (by) {
+      if (index + by in ids) this.place(id, column, index + by);
+    } else {
+      const other = this.columns().find((c) => c.id !== 'top' && c.id !== column);
+      const toRight = this.columns().at(-1) === other;
+      if (!other || toRight !== (event.key === 'ArrowRight')) return;
+      this.place(id, other.id as ColumnId, Math.min(index, other.ids.length));
+    }
+    this.refocus(id, '.grip');
+  }
+
+  /** A section that changes column is drawn again: the focus follows it */
+  private refocus(id: SectionId, button: string): void {
+    afterNextRender(
+      () =>
+        this.page.nativeElement
+          .querySelector<HTMLElement>(`[data-section="${id}"] ${button}`)
+          ?.focus({ preventScroll: true }),
+      { injector: this.injector },
+    );
   }
 
   private readonly list = viewChild<ElementRef<HTMLElement>>('list');
@@ -134,8 +279,10 @@ export class CalcPage {
     });
   }
 
-  protected scrollTo(duel: HTMLElement): void {
-    duel.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  protected scrollTo(id: SectionId): void {
+    this.page.nativeElement
+      .querySelector(`[data-section="${id}"]`)
+      ?.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }
 
   // ---------- Roster ----------
@@ -197,5 +344,21 @@ export class CalcPage {
 
   protected itemName(id: number): string {
     return this.db.items.get(id)?.name ?? '';
+  }
+}
+
+function read(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function write(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Storage unavailable: only for this visit
   }
 }
