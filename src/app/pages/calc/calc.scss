@@ -470,6 +470,12 @@
   right: 10px;
 }
 
+// The icon alone, without the height of a line
+.held,
+.carried {
+  display: flex;
+}
+
 // On the corner of the sprite
 .carried {
   --item-size: 22px;

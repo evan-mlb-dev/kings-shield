@@ -20,6 +20,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { AbilityTip } from '../../components/ability-tip/ability-tip';
 import { CalcField } from '../../components/calc-field/calc-field';
 import { CalcFighter } from '../../components/calc-fighter/calc-fighter';
 import { CalcReadiness } from '../../components/calc-readiness/calc-readiness';
@@ -38,6 +39,7 @@ import {
   wholePercents,
 } from '../../states/calc';
 import { MovableSections } from '../../states/movable-sections';
+import type { Item } from '../../services/pokemon.models';
 import { GAME_NAMES } from '../../services/save-file-parser';
 import {
   canEnter,
@@ -79,6 +81,7 @@ const TALL = { width: 1000, height: 1180 };
     CdkDropList,
     CdkDropListGroup,
     NgTemplateOutlet,
+    AbilityTip,
     CalcField,
     CalcFighter,
     CalcReadiness,
@@ -324,7 +327,6 @@ export class CalcPage {
       }),
     );
   });
-  protected readonly itemNames = computed(() => [...this.db.items.values()].map((i) => i.name));
   protected readonly moveNames = computed(() => [...this.db.moves.values()].map((m) => m.name));
 
   protected add(field: HTMLInputElement): void {
@@ -338,12 +340,8 @@ export class CalcPage {
   protected readonly tone = toneOf;
   protected readonly whole = wholePercents;
 
-  protected itemOf(mon: Entrant): number {
-    return this.state.build(mon).item;
-  }
-
-  protected itemName(id: number): string {
-    return this.db.items.get(id)?.name ?? '';
+  protected itemOf(mon: Entrant): Item | undefined {
+    return this.db.items.get(this.state.build(mon).item);
   }
 }
 

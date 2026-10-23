@@ -2,8 +2,11 @@ import { type ConnectedPosition, OverlayModule } from '@angular/cdk/overlay';
 import { Component, computed, ElementRef, inject, input, output, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { PokemonDb } from '../../models/pokemon/pokemon-db';
+import type { Item } from '../../services/pokemon.models';
 import type { BestItem } from '../../shared/best-items';
 import { ItemIcon } from '../../shared/icons/item-icon';
+import { AbilityTip } from '../ability-tip/ability-tip';
+import { TipCard } from '../tip-card/tip-card';
 
 const POPULAR_ITEMS = [
   'Leftovers',
@@ -62,6 +65,8 @@ const POPULAR_ITEMS = [
   'Ability Shield',
 ];
 
+let nextId = 0;
+
 /** Lowercase, no accents ("Poké Doll" -> "poke doll") */
 const normalize = (text: string) =>
   text
@@ -73,7 +78,8 @@ const normalize = (text: string) =>
 interface ItemOption {
   id: number;
   name: string;
-  description: string;
+  /** What the game knows of it: none for "None" */
+  item: Item | null;
   /** Best items: why it suits the Pokémon */
   why?: string;
   /** Cannot be given: not in the bag */
@@ -82,11 +88,12 @@ interface ItemOption {
 
 @Component({
   selector: 'app-item-picker',
-  imports: [ItemIcon, NgTemplateOutlet, OverlayModule],
+  imports: [AbilityTip, ItemIcon, NgTemplateOutlet, OverlayModule, TipCard],
   templateUrl: './item-picker.html',
   styleUrl: './item-picker.scss',
   host: {
     '(document:mousedown)': 'onDocumentClick($event)',
+    '[class.compact]': 'compact()',
   },
 })
 export class ItemPicker {
@@ -101,12 +108,28 @@ export class ItemPicker {
   readonly held = input(0);
   readonly value = input.required<number>();
   readonly disabled = input(false);
+  /** Without its label, as large as the room it is given */
+  readonly compact = input(false);
   readonly valueChange = output<number>();
 
+  protected readonly labelId = `item-label-${nextId++}`;
   protected readonly open = signal(false);
   /** Option under the keyboard cursor while open */
   protected readonly activeId = signal<number | null>(null);
   protected readonly query = signal('');
+  /** The row the tooltip stands by: that of the active option */
+  protected readonly tipOrigin = signal<HTMLElement | null>(null);
+  protected readonly tip = computed(() => {
+    const id = this.activeId();
+    const option = id && this.groups().flatMap((g) => g.options.filter((o) => o.id === id))[0];
+    return option && option.item ? { ...option, item: option.item } : null;
+  });
+
+  protected point(option: ItemOption, row: EventTarget | null): void {
+    this.activeId.set(option.id);
+    // On a phone it would hide the list
+    this.tipOrigin.set(innerWidth < 700 ? null : (row as HTMLElement));
+  }
 
   /** Beside the option, or under it when there is no room */
   protected readonly tooltipPositions: ConnectedPosition[] = [
@@ -121,7 +144,7 @@ export class ItemPicker {
     return {
       id,
       name: id ? (item?.name ?? `#${id}`) : 'None',
-      description: item?.description ?? '',
+      item: item ?? null,
     };
   }
 
@@ -248,13 +271,17 @@ export class ItemPicker {
     if (!this.open()) return;
     const hadFocus = this.host.nativeElement.contains(document.activeElement);
     this.open.set(false);
+    this.tipOrigin.set(null);
     this.query.set('');
     if (hadFocus) this.host.nativeElement.querySelector<HTMLButtonElement>('.trigger')?.focus();
   }
 
   private scrollTo(id: number): void {
-    this.host.nativeElement
-      .querySelector(`[data-item="${id}"]`)
-      ?.scrollIntoView({ block: 'nearest' });
+    // Once the rows of the search are there
+    setTimeout(() => {
+      const row = this.host.nativeElement.querySelector<HTMLElement>(`[data-item="${id}"]`);
+      row?.scrollIntoView({ block: 'nearest' });
+      this.tipOrigin.set(row);
+    });
   }
 }

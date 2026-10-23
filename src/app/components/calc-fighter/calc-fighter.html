@@ -75,22 +75,14 @@
             [value]="build().nature"
             (valueChange)="set({ nature: $event })"
           />
-          <span class="item">
-            @if (who.item; as item) {
-              <app-item-icon [id]="item.id" [name]="item.name" />
-            }
-            <input
-              #item
-              class="quick"
-              list="calc-items"
-              placeholder="No item"
-              aria-label="Held item"
-              [title]="who.item?.name ?? 'No item'"
-              [value]="who.item?.name ?? ''"
-              (focus)="item.select()"
-              (change)="setItem(item)"
-            />
-          </span>
+          <app-item-picker
+            [compact]="true"
+            [items]="held().items"
+            [berries]="held().berries"
+            [held]="build().item"
+            [value]="build().item"
+            (valueChange)="set({ item: $event })"
+          />
         </p>
         @if (redux()) {
           <p class="innates">
@@ -291,8 +283,9 @@
           type="button"
           [class.on]="who.status === status.id"
           [style.--status]="status.color"
-          [title]="status.label"
-          [attr.aria-label]="status.label"
+          [app-ability-tip]="status"
+          [on]="who.status === status.id"
+          [attr.aria-label]="status.name"
           [attr.aria-pressed]="who.status === status.id"
           (click)="toggleStatus(status.id)"
         >
@@ -304,7 +297,7 @@
       <span class="status-name">
         @for (status of statuses(); track status.id) {
           @if (who.status === status.id) {
-            {{ status.label }}
+            {{ status.name }}
           }
         }
       </span>

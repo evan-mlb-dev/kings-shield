@@ -22,11 +22,13 @@ import {
   zMove,
 } from '../../shared/damage-calc';
 import { ER_COUNTS_FAINTED } from '../../shared/elite-redux-calc';
-import { ItemIcon } from '../../shared/icons/item-icon';
 import { PokemonSprite } from '../../shared/icons/pokemon-sprite';
 import { TypeIcon } from '../../shared/icons/type-icon';
+import { statusesOf } from '../../shared/statuses';
 import { typeColor } from '../../shared/type-colors';
 import { AbilityTip } from '../ability-tip/ability-tip';
+import type { Item } from '../../services/pokemon.models';
+import { ItemPicker } from '../item-picker/item-picker';
 import { NaturePicker } from '../nature-picker/nature-picker';
 import { CalcState, type Entrant, NO_BOOSTS, type SideId } from '../../states/calc';
 
@@ -38,65 +40,10 @@ const STATS = [
   { id: 'spe', label: 'Spe' },
 ] as const;
 
-/** Icons drawn on 24 × 24; those without a line are filled */
-const STATUSES: readonly {
-  id: Exclude<StatusId, ''>;
-  label: string;
-  color: string;
-  path: string;
-  line?: boolean;
-}[] = [
-  {
-    id: 'brn',
-    label: 'Burned',
-    color: '#f0803c',
-    path: 'M13 2c1 4 6 6 6 12a7 7 0 0 1-14 0c0-3 2-5 3-7 0 2 1 3 2 3 2-2 2-5 3-8z',
-  },
-  {
-    id: 'par',
-    label: 'Paralyzed',
-    color: '#f2ce3e',
-    path: 'M13 2 4 14h6l-1 8 10-13h-7z',
-  },
-  {
-    id: 'psn',
-    label: 'Poisoned',
-    color: '#c06be0',
-    path: 'M12 2c3 5 7 8 7 13a7 7 0 0 1-14 0c0-5 4-8 7-13z',
-  },
-  {
-    id: 'tox',
-    label: 'Badly poisoned',
-    color: '#a24bd0',
-    path:
-      'M12 2a9 9 0 0 0-6 15.6V22h3v-3h1.5v3h3v-3H15v3h3v-4.4A9 9 0 0 0 12 2z' +
-      'M8.5 9a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM15.5 9a2 2 0 1 1 0 4 2 2 0 0 1 0-4z',
-  },
-  {
-    id: 'slp',
-    label: 'Asleep',
-    color: '#a9b0c4',
-    path: 'M3 4h10v2.5L7 14h6v3H3v-2.5L9 7H3zM15 12h6v2l-3.3 4H21v2.5h-6v-2l3.3-4H15z',
-  },
-  {
-    id: 'frz',
-    label: 'Frozen',
-    color: '#7fd4ee',
-    path: 'M12 2v20M3.3 7l17.4 10M20.7 7 3.3 17M9 3.5l3 3 3-3M9 20.5l3-3 3 3',
-    line: true,
-  },
-  {
-    id: 'bld',
-    label: 'Bleeding',
-    color: '#e5484d',
-    path: 'M8 2c2.500 4 5 6.500 5 10a5 5 0 0 1-10 0c0-3.500 2.500-6 5-10zM17 11c1.500 2.600 3.500 4 3.500 6.500a3.500 3.500 0 0 1-7 0c0-2.500 2-3.900 3.500-6.500z',
-  },
-];
-
 /** One side of the calc: its moves with their damage, and everything that can be changed on it */
 @Component({
   selector: 'app-calc-fighter',
-  imports: [AbilityTip, ItemIcon, NaturePicker, PokemonSprite, RouterLink, TypeIcon],
+  imports: [AbilityTip, ItemPicker, NaturePicker, PokemonSprite, RouterLink, TypeIcon],
   templateUrl: './calc-fighter.html',
   styleUrl: './calc-fighter.scss',
   host: {
@@ -120,12 +67,7 @@ export class CalcFighter {
     { id: 'evs', label: 'EV', max: 252 },
   ] as const;
   protected readonly redux = computed(() => this.state.game() === 'elite-redux');
-  protected readonly statuses = computed(() => {
-    const name = this.state.rules().frostbite ? 'Frostbite' : 'Frozen';
-    return STATUSES.filter(({ id }) => id !== 'bld' || this.redux()).map((status) =>
-      status.id === 'frz' ? { ...status, label: name } : status,
-    );
-  });
+  protected readonly statuses = computed(() => statusesOf(this.state.game()));
   /** How the calc starts the text of a KO that cannot fail: shown in green instead */
   protected readonly sure = 'guaranteed ';
   /** "79.5% chance to 3HKO" → "79.5% 3HKO"; the whole text is in its tooltip */
@@ -337,13 +279,19 @@ export class CalcFighter {
     this.set({ [kind]: { ...this.build()[kind], [stat]: value } });
   }
 
-  /** By its name; an empty field takes the item off, an unknown name changes nothing */
-  protected setItem(field: HTMLInputElement): void {
-    const name = field.value.trim().toLowerCase();
-    const item = [...this.db.items.values()].find((i) => i.name.toLowerCase() === name);
-    if (item || !name) this.set({ item: item?.id ?? 0 });
-    field.value = this.fighter()?.item?.name ?? '';
-  }
+  /** Every item of the game that can be held */
+  protected readonly held = computed(() => {
+    this.db.game();
+    const all = [...this.db.items.values()];
+    // Two games say it; the others have the berries by their name
+    const pockets = all.some((item) => item.pocket);
+    const berry = (item: Item) => (pockets ? item.pocket === 'berry' : / Berry$/.test(item.name));
+    const ids = (items: Item[]) => items.map((item) => item.id);
+    return {
+      items: ids(all.filter((item) => (pockets ? item.pocket === 'hold' : !berry(item)))),
+      berries: ids(all.filter(berry)),
+    };
+  });
 
   protected moveName(slot: number): string {
     return this.db.moves.get(this.build().moves[slot] ?? 0)?.name ?? '';

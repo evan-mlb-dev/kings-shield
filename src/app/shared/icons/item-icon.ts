@@ -5,7 +5,13 @@ const FALLBACK = 'images/items/unknown.svg';
 
 @Component({
   selector: 'app-item-icon',
-  template: `<img [src]="src()" [alt]="name()" [title]="name()" (error)="onError()" />`,
+  template: `<img
+    loading="lazy"
+    [src]="src()"
+    [alt]="name()"
+    [attr.title]="titled() ? name() : null"
+    (error)="onError()"
+  />`,
   styles: `
     :host {
       display: inline-flex;
@@ -24,6 +30,8 @@ export class ItemIcon {
   /** Radical Red internal item ID */
   readonly id = input.required<number>();
   readonly name = input('');
+  /** Not under a tooltip, which says more */
+  readonly titled = input(true);
   private readonly db = inject(PokemonDb);
 
   /** Icons are stored under Radical Red's item IDs, those of the other games in extra/ */

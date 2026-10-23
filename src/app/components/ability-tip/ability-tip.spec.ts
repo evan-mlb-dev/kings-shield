@@ -1,6 +1,6 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { Ability } from '../../services/pokemon.models';
+import { Ability, Item } from '../../services/pokemon.models';
 import { AbilityTip } from './ability-tip';
 
 @Component({
@@ -15,7 +15,26 @@ class Host {
   readonly blocked = signal(false);
 }
 
+@Component({
+  imports: [AbilityTip],
+  template: `<span [app-ability-tip]="item" state="Held item">Leftovers</span>`,
+})
+class ItemHost {
+  readonly item = new Item(1, 'Leftovers', 'Restores HP each turn.');
+}
+
 describe('AbilityTip', () => {
+  it('tells what an item does', async () => {
+    const fixture = TestBed.createComponent(ItemHost);
+    await fixture.whenStable();
+    fixture.nativeElement.querySelector('span').dispatchEvent(new Event('focusin'));
+    await fixture.whenStable();
+    const text = document.querySelector('[role=tooltip]')!.textContent;
+    expect(text).toContain('Restores HP each turn.');
+    expect(text).toContain('Held item');
+    fixture.destroy();
+  });
+
   it('tells what the ability does, and whether it counts right now', async () => {
     const fixture = TestBed.createComponent(Host);
     await fixture.whenStable();

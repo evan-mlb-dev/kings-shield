@@ -104,42 +104,9 @@ header {
   }
 }
 
-.item {
-  --item-size: 24px;
-
-  display: inline-flex;
-  flex: 1 1 88px;
-  gap: 4px;
-  align-items: center;
-  min-width: 0;
+app-item-picker {
+  flex: 1 1 112px;
   max-width: 190px;
-}
-
-// Changed right there, in the header
-.quick {
-  width: 100%;
-  min-width: 0;
-  height: 22px;
-  padding: 0 5px;
-  overflow: hidden;
-  font-family: 'Exo 2', sans-serif;
-  font-size: inherit;
-  color: inherit;
-  text-overflow: ellipsis;
-  background: rgb(0 0 0 / 35%);
-  border: 1px solid rgb(255 255 255 / 18%);
-  border-radius: 6px;
-
-  &:hover,
-  &:focus {
-    border-color: var(--primary-color);
-    outline: none;
-  }
-
-  // The arrow of the list takes the room of the name
-  &::-webkit-calendar-picker-indicator {
-    display: none !important;
-  }
 }
 
 .mega {
@@ -897,6 +864,7 @@ footer {
     flex-basis: 100%;
     flex-wrap: nowrap;
     gap: 8px;
+    min-width: 0;
     height: 22px;
     font-size: 0.72rem;
     white-space: nowrap;

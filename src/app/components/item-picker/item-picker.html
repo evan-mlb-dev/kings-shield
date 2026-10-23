@@ -1,15 +1,16 @@
-<span class="label" id="item-label">Item</span>
+<span class="label" [class.hidden]="compact()" [id]="labelId">Item</span>
 <div class="picker">
   <button
     type="button"
     class="trigger"
     aria-haspopup="listbox"
-    aria-labelledby="item-label"
+    [id]="labelId + '-value'"
+    [attr.aria-labelledby]="labelId + ' ' + labelId + '-value'"
+    [app-ability-tip]="open() ? null : selected().item"
+    state="Held item"
     [attr.aria-expanded]="open()"
     [disabled]="disabled()"
-    [title]="
-      disabled() ? 'The bag could not be read' : selected().description || 'Items of your bag'
-    "
+    [title]="disabled() ? 'The bag could not be read' : ''"
     (click)="toggle()"
     (keydown)="onKeydown($event)"
   >
@@ -31,7 +32,7 @@
         (input)="search($any($event.target).value)"
         (keydown)="onKeydown($event)"
       />
-      <ul class="list" role="listbox" aria-labelledby="item-label">
+      <ul class="list" role="listbox" [attr.aria-labelledby]="labelId">
         @for (group of groups(); track group.label) {
           @if (group.label) {
             <li class="group" role="presentation">{{ group.label }}</li>
@@ -39,8 +40,6 @@
           @for (option of group.options; track option.id) {
             <li
               class="option"
-              cdkOverlayOrigin
-              #origin="cdkOverlayOrigin"
               role="option"
               [attr.data-item]="option.id"
               [attr.aria-selected]="option.id === value()"
@@ -48,24 +47,10 @@
               [class.missing]="option.missing"
               [attr.aria-disabled]="option.missing || null"
               [class.active]="option.id === activeId()"
-              (mouseenter)="activeId.set(option.id)"
+              (mouseenter)="point(option, $event.currentTarget)"
               (mousedown)="$event.preventDefault(); pick(option)"
             >
               <ng-container *ngTemplateOutlet="optionContent; context: { $implicit: option }" />
-              <ng-template
-                cdkConnectedOverlay
-                [cdkConnectedOverlayOrigin]="origin"
-                [cdkConnectedOverlayOpen]="option.id === activeId() && !!option.description"
-                [cdkConnectedOverlayPositions]="tooltipPositions"
-              >
-                <div class="tooltip" role="tooltip">
-                  <b>{{ option.name }}</b>
-                  <p>{{ option.description }}</p>
-                  @if (option.why) {
-                    <p class="why">{{ option.why }}</p>
-                  }
-                </div>
-              </ng-template>
             </li>
           }
         } @empty {
@@ -73,6 +58,22 @@
         }
       </ul>
     </div>
+    @if (tipOrigin(); as origin) {
+      <ng-template
+        cdkConnectedOverlay
+        [cdkConnectedOverlayOrigin]="origin"
+        [cdkConnectedOverlayOpen]="!!tip()"
+        [cdkConnectedOverlayPositions]="tooltipPositions"
+      >
+        @if (tip(); as tip) {
+          <app-tip-card
+            [about]="tip.item"
+            [label]="tip.missing ? 'Not in the bag' : tip.id === value() ? 'Held item' : ''"
+            [hint]="tip.why"
+          />
+        }
+      </ng-template>
+    }
   }
 </div>
 

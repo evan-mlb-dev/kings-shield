@@ -231,7 +231,9 @@
             >
               <app-pokemon-sprite [speciesId]="state.build(mon).speciesId" [name]="mon.name" />
               @if (itemOf(mon); as item) {
-                <app-item-icon class="held" [id]="item" />
+                <span class="held" [app-ability-tip]="item" state="Held item">
+                  <app-item-icon [id]="item.id" [name]="item.name" [titled]="false" />
+                </span>
               }
               <span class="tile-name">{{ mon.name }}</span>
               <span class="level">Lv {{ state.build(mon).level }}</span>
@@ -334,7 +336,9 @@
                   [shiny]="row.mon.shiny"
                 />
                 @if (itemOf(row.mon); as item) {
-                  <app-item-icon class="carried" [id]="item" [name]="itemName(item)" />
+                  <span class="carried" [app-ability-tip]="item" state="Held item">
+                    <app-item-icon [id]="item.id" [name]="item.name" [titled]="false" />
+                  </span>
                 }
                 <span class="tile-name">{{ row.mon.name }}</span>
                 @if (row.verdict; as verdict) {
@@ -407,11 +411,6 @@
     <datalist id="calc-species">
       @for (entry of speciesNames(); track entry[1]) {
         <option [value]="entry[0]"></option>
-      }
-    </datalist>
-    <datalist id="calc-items">
-      @for (name of itemNames(); track $index) {
-        <option [value]="name"></option>
       }
     </datalist>
     <datalist id="calc-moves">
