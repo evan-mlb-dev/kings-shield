@@ -77,6 +77,8 @@ export interface Trainer {
   split: number;
   /** Their defeat raises the level cap */
   boss?: boolean;
+  /** Radical Red: on the list of the main battles */
+  main?: boolean;
   double?: boolean;
   woman?: boolean;
   /** The rival's other number: Brendan or May, the same team */
@@ -89,21 +91,12 @@ export interface Trainer {
   party: TrainerMon[];
 }
 
-/** Radical Red: those who guard something or stand out, even without a full team */
-const MINI_BOSSES = /^(Super Nerd Miguel|Ann & Brooks|Gang Boss|Team Rocket Grunt \d)/;
-
 /**
  * Radical Red: a boss or a mini boss, not one of the trainers along the way. The game has no such
- * mark: Leaders, rivals and the like, the trainers of the Gyms, and any full team of six.
+ * mark: those of the list of main battles, rivals and the like, and any full team of six.
  */
-export function isMajor({ name, place, boss, party }: Trainer): boolean {
-  return (
-    !!boss ||
-    party.length === SQUAD_SIZE ||
-    place.endsWith(' Gym') ||
-    MINI_BOSSES.test(name) ||
-    trainerClass(name).special
-  );
+export function isMajor({ name, main, party }: Trainer): boolean {
+  return !!main || party.length === SQUAD_SIZE || trainerClass(name).special;
 }
 
 interface TrainerData {

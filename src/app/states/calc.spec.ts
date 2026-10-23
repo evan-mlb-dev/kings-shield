@@ -417,11 +417,21 @@ describe('Radical Red trainers', () => {
     localStorage.clear();
     await TestBed.inject(PokemonDb).useGame('radical-red');
     const state = TestBed.inject(CalcState);
-    await vi.waitFor(() => expect(state.trainers().length).toBe(543));
+    await vi.waitFor(() => expect(state.trainers().length).toBe(530));
     const names = (random: boolean) =>
       state.trainers().flatMap((t) => (state.isRandom(t) === random ? [t.name] : []));
     for (const name of ['Leader Brock', 'Brendan', 'Super Nerd Miguel', 'Champion Rival (Team 1)'])
       expect(names(false)).toContain(name);
+    // The trainers of the Nugget Bridge, up to the Grunt at its end
+    const bridge = state.trainers().filter((t) => t.place === 'Nugget Bridge');
+    expect(bridge.at(-1)!.name).toBe('Team Rocket Grunt');
+    expect(bridge.some((t) => state.isRandom(t))).toBe(false);
+    // In the order of the game, each part with those who end it
+    const splits = state.trainers().map((t) => t.split);
+    expect(splits).toEqual([...splits].sort((a, b) => a - b));
+    const first = (place: string) => state.trainers().findIndex((t) => t.place === place);
+    const road = ['Viridian Forest', 'Pewter City', 'Route 3', 'Mt. Moon', 'Nugget Bridge'];
+    expect(road.map(first)).toEqual(road.map(first).sort((a, b) => a - b));
     for (const name of ['Bug Catcher Rick', 'Team Rocket Grunt', 'Hiker Marcos'])
       expect(names(true)).toContain(name);
 

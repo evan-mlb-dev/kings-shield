@@ -50,6 +50,45 @@ const CAP_BOSSES = [
   ['Postgame', []],
 ];
 
+/**
+ * The places in the order they are crossed, under the first part of the game (as in CAP_BOSSES)
+ * that leads to them. The trainers off the list of main battles are sorted by it.
+ */
+const ZONES = [
+  [0, 'Pallet Town', 'Route 22', 'Viridian Forest', 'Pewter City'],
+  [1, 'Route 3', 'Mt. Moon', 'Route 4'],
+  [2, 'Nugget Bridge', 'Route 24', 'Route 25', 'Cerulean City'],
+  [3, 'Dig House', 'Route 6', 'S.S. Anne', 'Route 11', 'Vermilion City Gym', 'Vermilion City'],
+  [4, 'Route 9', 'Rock Tunnel', 'Route 10', 'Lavender Town', 'Route 12', 'Route 8'],
+  [4, 'Celadon City Gym', 'Celadon City'],
+  [5, 'Game Corner', 'Rocket Hideout'],
+  [6, 'Pokémon Tower', 'Silph Co.'],
+  [8, 'Celadon Hotel', 'Saffron City'],
+  [9, 'Route 13', 'Route 14', 'Route 15', 'Route 16', 'Route 17', 'Route 18', 'Safari Zone'],
+  [9, 'Fuchsia City Gym', 'Fuchsia City'],
+  [10, 'Power Plant', 'Route 19', 'Route 20', 'Seafoam Islands', 'Route 21', 'Pokémon Mansion'],
+  [10, 'Cinnabar Island Lab'],
+  [11, 'Cinnabar Island Gym', 'Cinnabar Island'],
+  [12, 'Cerulean Cave'],
+  [14, 'Viridian City'],
+  [15, 'Pokémon Mansion 4F'],
+  [16, 'Route 23', 'Victory Road', 'Indigo Plateau'],
+  [17, "Oak's Lab", 'Seafoam Islands Secret Room', 'One Island', 'Treasure Beach', 'Kindle Road'],
+  [17, 'Mt. Ember', 'Two Island', 'Joyful Game Corner', 'Cape Brink', 'Three Island'],
+  [17, 'Bond Bridge', 'Berry Forest', 'Icefall Cave', 'Rocket Warehouse', 'Five Isle Meadow'],
+  [17, 'Memorial Pillar', 'Resort Gorgeous', 'Lost Cave', 'Water Labyrinth', 'Water Path'],
+  [17, 'Green Path', 'Pattern Bush', 'Outcast Island', 'Ruin Valley', 'Trainer Tower'],
+  [17, 'Canyon Entrance', 'Sevault Canyon', 'Tanoby Ruins'],
+].flatMap(([split, ...names]) => names.map((name) => ({ split, name })));
+const zoneOf = (place) => {
+  const index = ZONES.findIndex(({ name }) => name === place);
+  if (index < 0) throw new Error(`No place in the order of the game: ${place}`);
+  return index;
+};
+/** Every story battle is on the list: these teams of Fire Red are never fought, but the first */
+const LEFTOVER = /^(Rival|Elite Four|Leader|Boss) /;
+const FIRST_RIVAL = [326, 327, 328];
+
 // ---------- The teams made for a mode ----------
 function teamMon(at) {
   const packed = u32(at + 4);
@@ -120,7 +159,7 @@ for (const [mode, k] of [
   const listed = new Set(order.flatMap(([, ids]) => ids));
   let split = 0;
   let passed = -1;
-  const main = order.flatMap(([name, ids, place], i) => {
+  const main = order.flatMap(([name, ids, place]) => {
     const boss = splitOf(ids);
     // The next cap starts after the last of those who hold it
     if (boss < 0 && passed >= 0) split = Math.max(split, passed + 1);
@@ -139,11 +178,11 @@ for (const [mode, k] of [
         name,
         place,
         split,
+        main: true,
         ...(boss >= 0 ? { boss: true } : {}),
         ...(trainerAt(rom, ids[0])?.female ? { woman: true } : {}),
         ...(ids.length > 1 || found[0].double ? { double: true } : {}),
         party,
-        rank: 1000 + i,
       },
     ];
   });
@@ -156,15 +195,23 @@ for (const [mode, k] of [
     if (team.party.every((mon) => mon.species === 23 && mon.level === 5)) continue;
     const fixed = team.party.map((mon) => mon.level).filter((level) => level <= 100);
     const top = Math.max(...fixed, 0);
-    if (top <= 1) continue;
+    if (top <= 1) {
+      if (team.party.length) console.log('no level:', id, trainer.className, trainer.name);
+      continue;
+    }
+    const name = `${trainer.className} ${trainer.name}`;
+    // Those under 89 are empty in Fire Red: the hack made them
+    if (LEFTOVER.test(name) && id >= 89 && !FIRST_RIVAL.includes(id)) continue;
+    const place = places.get(id);
+    // Some stand where the player only comes back later, stronger
     const split = Math.max(
-      0,
+      ZONES[zoneOf(place)].split,
       caps.findIndex((cap) => cap >= top),
     );
     others.push({
       ids: [id],
-      name: `${trainer.className} ${trainer.name}`,
-      place: places.get(id),
+      name,
+      place,
       split,
       ...(trainer.female ? { woman: true } : {}),
       ...(team.double ? { double: true } : {}),
@@ -172,9 +219,35 @@ for (const [mode, k] of [
       rank: top,
     });
   }
-  const trainers = [...main, ...others]
-    .sort((a, b) => a.split - b.split || a.rank - b.rank || a.ids[0] - b.ids[0])
-    .map(({ rank, ...trainer }) => trainer);
+  // The main battles keep their order; the others come before the last battle of their place, or
+  // after the places before it, and never after the one that raises the level cap
+  others.sort(
+    (a, b) =>
+      a.split - b.split ||
+      zoneOf(a.place) - zoneOf(b.place) ||
+      a.rank - b.rank ||
+      a.ids[0] - b.ids[0],
+  );
+  const after = (part, zone) => {
+    const last = part.findLastIndex((trainer) => !trainer.boss && zoneOf(trainer.place) < zone);
+    return part[last + 1];
+  };
+  const before = new Map([...main, null].map((trainer) => [trainer, []]));
+  for (const { rank, ...other } of others) {
+    const part = main.filter((trainer) => trainer.split === other.split);
+    const here = part.filter((trainer) => trainer.place === other.place);
+    const next =
+      here.find((trainer) => trainer.boss) ??
+      here.at(-1) ??
+      after(part, zoneOf(other.place)) ??
+      main.find((trainer) => trainer.split > other.split) ??
+      null;
+    before.get(next).push(other);
+  }
+  const trainers = [...before].flatMap(([trainer, list]) => [
+    ...list,
+    ...(trainer ? [trainer] : []),
+  ]);
   await writeFile(
     new URL(`./radical-red/trainers-${mode}.json`, import.meta.url),
     JSON.stringify({ splits: caps.map((cap, i) => ({ cap, boss: CAP_BOSSES[i][0] })), trainers }) +
