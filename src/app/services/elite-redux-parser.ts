@@ -1,4 +1,5 @@
 import { ELITE_REDUX_CAPS } from '../shared/level-caps';
+import { starterChoice } from '../shared/rivals';
 import { SEASONS } from '../shared/elite-redux-options';
 import mapScripts from '../data/elite-redux/map-scripts.json';
 import { type EliteReduxEdition, withEdition } from '../shared/elite-redux-edition';
@@ -50,6 +51,10 @@ export const FLAG_AUTOMATIC_SEASON = 3108;
 /** Script variables, 16 bits each */
 export const VARS = FLAGS + 768;
 const VAR_SAVE_VERSION = 0x6a;
+const VAR_STARTER = 0x23;
+/** One flag per trainer, set once beaten */
+const TRAINER_FLAGS = 0x500;
+const LAST_TRAINER = 931;
 /** Draws the wild Pokémon of a randomized run */
 const VAR_RANDOMIZED_SEED = 0x68;
 const FLAG_NUZLOCKE = 3101;
@@ -303,6 +308,7 @@ export function parseEliteRedux(
   }
 
   const edition = eliteReduxEdition(data, view, [...team, ...pc]);
+  const gender = data[GENDER] === 1 ? 'Girl' : 'Boy';
   const save: ParsedSave = {
     game: 'elite-redux',
     team,
@@ -318,9 +324,14 @@ export function parseEliteRedux(
     saveVersion: eliteReduxSaveVersion(data),
     levelCap: levelCap(data, flags & 0x7),
     levelCaps: ELITE_REDUX_CAPS[flags & 0x7],
+    starter: starterChoice(view.getUint16(VARS + 2 * VAR_STARTER, true), team),
+    gender,
+    beatenTrainers: Array.from({ length: LAST_TRAINER }, (_, i) => i + 1).filter((id) =>
+      hasFlag(data, TRAINER_FLAGS + id),
+    ),
     evsDisabled: (view.getUint16(EVS_OPTION, true) & EVS_ON) === 0,
     run: {
-      gender: data[GENDER] === 1 ? 'Girl' : 'Boy',
+      gender,
       season: hasFlag(data, FLAG_AUTOMATIC_SEASON)
         ? 'Automatic'
         : SEASONS[(data[SEASON] >>> 3) & 0x3],

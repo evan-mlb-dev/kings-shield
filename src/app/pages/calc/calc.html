@@ -174,16 +174,28 @@
               [value]="trainerSearch()"
               (input)="trainerSearch.set($any($event.target).value)"
             />
-            @if (state.hasRandom()) {
-              <label class="check-label">
-                <input
-                  type="checkbox"
-                  [checked]="state.showRandom()"
-                  (change)="state.setShowRandom($any($event.target).checked)"
-                />
-                Show basic trainers
-              </label>
-            }
+            <div class="shown">
+              @if (state.hasRandom()) {
+                <label class="check-label">
+                  <input
+                    type="checkbox"
+                    [checked]="state.showRandom()"
+                    (change)="state.setShowRandom($any($event.target).checked)"
+                  />
+                  Show basic trainers
+                </label>
+              }
+              @if (state.tellsBeaten()) {
+                <label class="check-label">
+                  <input
+                    type="checkbox"
+                    [checked]="state.showBeaten()"
+                    (change)="state.setShowBeaten($any($event.target).checked)"
+                  />
+                  Show beaten trainers
+                </label>
+              }
+            </div>
             <div class="trainer-list" #list>
               @for (group of groups(); track group.split) {
                 <h3 class="split">

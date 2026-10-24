@@ -574,6 +574,16 @@
   }
 }
 
+.shown {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+
+  &:empty {
+    display: none;
+  }
+}
+
 .legend {
   margin-top: 10px;
   line-height: 1.7;

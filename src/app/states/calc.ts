@@ -10,8 +10,9 @@ import {
 } from '@angular/core';
 import { PokemonDb } from '../models/pokemon/pokemon-db';
 import { type Move, Pokemon } from '../services/pokemon.models';
-import type { GameId, ParsedPokemon, Stats } from '../services/save-file-parser';
+import type { GameId, ParsedPokemon, ParsedSave, Stats } from '../services/save-file-parser';
 import { rulesOf } from '../shared/calc-rules';
+import { isOtherRival, unboundStarter } from '../shared/rivals';
 import {
   ER_GRAVITY,
   ER_STARTS_ON,
@@ -99,6 +100,12 @@ export function isMajor({ name, main, party }: Trainer): boolean {
   return !!main || party.length === SQUAD_SIZE || trainerClass(name).special;
 }
 
+/** One of several teams, drawn at the start of the battle: beaten once, beaten for all */
+const fightOf = ({ ids, name, place, split }: Trainer) =>
+  DRAWN.test(name) ? `${name.replace(DRAWN, '')} ${place} ${split}` : ids.join();
+const DRAWN = / \((Team \d+|Rain|Snow)\)$/;
+const CHAMPION = [438, 439, 440];
+
 interface TrainerData {
   splits: { cap: number; boss: string }[];
   trainers: Trainer[];
@@ -174,14 +181,15 @@ const COMPLETE_MODES: readonly Mode[] = [
 ];
 
 const RANDOM_KEY = 'king_shield_calc_random_trainers';
-function storedRandom(): boolean {
+function storedFlag(key: string): boolean {
   try {
-    return localStorage.getItem(RANDOM_KEY) === 'true';
+    return localStorage.getItem(key) === 'true';
   } catch {
     return false;
   }
 }
 
+const BEATEN_KEY = 'king_shield_calc_beaten_trainers';
 const MODE_KEY = 'king_shield_calc_mode_';
 function storedMode(game: GameId): string | null {
   try {
@@ -450,8 +458,26 @@ export class CalcState {
     return save?.game === this.game() ? save : null;
   });
   // Compared by content: saving a move must not change the trainer shown nor the six
-  private readonly beaten = computed(() => this.save()?.beatenTrainers ?? [], { equal: sameList });
+  private readonly beaten = computed(() => this.told('beatenTrainers') ?? [], { equal: sameList });
   private readonly beatenIds = computed(() => new Set(this.beaten()));
+  /** Whether the save tells which trainers are beaten */
+  readonly tellsBeaten = computed(() => !!this.told('beatenTrainers'));
+  private readonly starter = computed(() =>
+    this.game() === 'unbound' && this.save()
+      ? unboundStarter(
+          this.beaten(),
+          [...this.gameState.team(), ...this.gameState.pc()].map((mon) => mon.speciesId),
+        )
+      : this.told('starter'),
+  );
+  private readonly gender = computed(() => this.told('gender'));
+
+  /** The site may have kept the Pokémon of the save before it read this: the file itself has it */
+  private told<K extends 'beatenTrainers' | 'starter' | 'gender'>(key: K): ParsedSave[K] {
+    const [save, file] = [this.save(), this.session.save()];
+    return save?.[key] ?? (file?.game === save?.game ? file?.[key] : undefined);
+  }
+
   private readonly saveTeam = computed(
     () =>
       (this.save() ? this.gameState.team() : [])
@@ -477,25 +503,51 @@ export class CalcState {
 
   /** Radical Red has hundreds of trainers along the way: apart from the bosses, on demand */
   readonly hasRandom = computed(() => this.game() === 'radical-red');
-  readonly showRandom = signal(storedRandom());
+  readonly showRandom = signal(storedFlag(RANDOM_KEY));
   isRandom(trainer: Trainer): boolean {
     return this.hasRandom() && !isMajor(trainer);
   }
 
   setShowRandom(show: boolean): void {
     this.showRandom.set(show);
+    this.keep(RANDOM_KEY, show);
+  }
+
+  readonly showBeaten = signal(storedFlag(BEATEN_KEY));
+  setShowBeaten(show: boolean): void {
+    this.showBeaten.set(show);
+    this.keep(BEATEN_KEY, show);
+  }
+
+  private keep(key: string, show: boolean): void {
     try {
-      localStorage.setItem(RANDOM_KEY, String(show));
+      localStorage.setItem(key, String(show));
     } catch {
       // Storage unavailable: only for this visit
     }
+  }
+
+  /** The Champion of Radical Red: by the starter the first time, at random once beaten */
+  private readonly freeRival = computed(
+    () => this.game() === 'radical-red' && CHAMPION.some((id) => this.beatenIds().has(id)),
+  );
+
+  /** Not the rival of another starter; the beaten and the basic ones on demand */
+  isListed(trainer: Trainer): boolean {
+    const who = { starter: this.starter(), gender: this.gender() };
+    return (
+      (this.showRandom() || !this.isRandom(trainer)) &&
+      (this.showBeaten() || !this.isBeaten(trainer)) &&
+      (!isOtherRival(this.game(), trainer, who) ||
+        (this.freeRival() && CHAMPION.includes(trainer.ids[0])))
+    );
   }
 
   /** The next trainer of the list from a position, itself included; -1 without any */
   private listedFrom(index: number, by: 1 | -1 = 1): number {
     const trainers = this.trainers();
     for (let i = index; i in trainers; i += by) {
-      if (this.showRandom() || !this.isRandom(trainers[i])) return i;
+      if (this.isListed(trainers[i])) return i;
     }
     return -1;
   }
@@ -858,9 +910,14 @@ export class CalcState {
     this.edit(mon.key, { moves, options });
   }
 
-  isBeaten(trainer: Trainer): boolean {
+  private readonly beatenFights = computed(() => {
     const beaten = this.beatenIds();
-    return trainer.ids.every((id) => beaten.has(id)) || beaten.has(trainer.twin ?? 0);
+    const fallen = ({ ids, twin }: Trainer) =>
+      ids.every((id) => beaten.has(id)) || beaten.has(twin ?? 0);
+    return new Set(this.trainers().filter(fallen).map(fightOf));
+  });
+  isBeaten(trainer: Trainer): boolean {
+    return this.beatenFights().has(fightOf(trainer));
   }
 
   pickMine(key: string): void {

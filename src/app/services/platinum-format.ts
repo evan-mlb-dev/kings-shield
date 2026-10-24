@@ -21,11 +21,14 @@ const BLOCKS = [
 // General block
 export const TRAINER_NAME = 0x68;
 export const TRAINER_ID = 0x78;
+export const GENDER = 0x80;
 export const PARTY_COUNT = 0x9c;
 export const PARTY = 0xa0;
 export const ITEMS_POCKET = { at: 0x630, slots: 165 };
 export const TM_POCKET = { at: 0x98c, slots: 100 };
 export const BERRIES_POCKET = { at: 0xbec, slots: 64 };
+/** The variable of the starter: its number in the Pokédex */
+export const STARTER = 0xe0c;
 
 // Storage block
 export const PC_MONS = 4;

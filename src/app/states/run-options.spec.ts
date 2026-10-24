@@ -30,7 +30,7 @@ describe('Elite Redux, options of the run', () => {
     localStorage.clear();
   });
 
-  const without = () => ({ ...session.save()!, run: null, evsDisabled: null });
+  const without = () => ({ ...session.save()!, run: null, gender: null, evsDisabled: null });
 
   it('changes the gender and the season, and nothing else', () => {
     const before = without();

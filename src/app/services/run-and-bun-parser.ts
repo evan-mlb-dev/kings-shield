@@ -1,3 +1,4 @@
+import { starterChoice } from '../shared/rivals';
 import type { ParsedPokemon, ParsedSave, Stats } from './save-file-parser';
 
 // Run & Bun (pokeemerald-expansion) keeps the Emerald layout: party in section 1, PC of 14 boxes
@@ -21,6 +22,8 @@ const ITEM_KEY = 0xa4;
 /** In the flags of the game (saveblock 1, from section 2 on): one per trainer, set once beaten */
 const FLAGS = 0x1614;
 const TRAINER_FLAGS = 0x500;
+/** The variable of the starter, after the flags */
+const STARTER = FLAGS + 0x12c + 2 * 0x23;
 
 /**
  * Level caps of Run & Bun ("Changements de mécaniques" of its documentation): a Pokémon stops
@@ -225,6 +228,7 @@ export function parseRunAndBun(
     bagItems: owned,
     levelCap: CAPS[last + 1][0],
     levelCaps: RUN_AND_BUN_CAPS,
+    starter: starterChoice(block1[STARTER] | (block1[STARTER + 1] << 8), team),
     beatenTrainers: Array.from({ length: TRAINERS }, (_, i) => i + 1).filter(beaten),
   };
 }

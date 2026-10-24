@@ -7,6 +7,7 @@ import {
   BOX_NAMES,
   decodeMon,
   decodePlatinumText,
+  GENDER,
   GENERAL,
   ITEMS_POCKET,
   MAX_SPECIES,
@@ -17,6 +18,7 @@ import {
   PC_MONS,
   SLOTS_PER_BOX,
   speciesWithForm,
+  STARTER,
   STORAGE,
   TM_POCKET,
   TRAINER_ID,
@@ -122,8 +124,11 @@ export function parsePlatinum(view: DataView, blocks: ReadonlyMap<number, number
     return ids;
   };
 
+  const starter = [387, 390, 393].indexOf(view.getUint16(general + STARTER, true));
   return {
     game: 'renegade-platinum',
+    ...(starter >= 0 && { starter }),
+    gender: bytes[general + GENDER] === 1 ? 'Girl' : 'Boy',
     team,
     pc,
     trainerName: decodePlatinumText(view, general + TRAINER_NAME, 16),

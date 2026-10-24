@@ -1,5 +1,5 @@
 import { BOX_COUNT, boxSlotOffsets, SECTION_DATA, SLOTS_PER_BOX } from './box-layout';
-import type { RunOptions } from '../shared/elite-redux-options';
+import type { RunOptions, TrainerGender } from '../shared/elite-redux-options';
 import { type PlayerCharacter, readCharacter } from './radical-red-player';
 import { Injectable } from '@angular/core';
 import type { ParsedPokemon, Stats } from '../models/pokemon/pokemon';
@@ -8,6 +8,7 @@ import { isRunAndBun, parseRunAndBun } from './run-and-bun-parser';
 import { platinumBlocks, SAVE_SIZE as PLATINUM_SAVE_SIZE } from './platinum-format';
 import { parsePlatinum } from './platinum-parser';
 import { ACCENTS, TEXT_SYMBOLS } from './gen3-text';
+import { starterChoice } from '../shared/rivals';
 import type { GameEdition } from '../shared/game-edition';
 import type { AbilityRandomizer } from '../shared/ability-randomizer';
 import type { RadicalRedTable, WildRandomizer } from '../shared/random-species';
@@ -48,8 +49,12 @@ export interface ParsedSave {
   levelCap?: number;
   /** Elite Redux: every cap of that option; unset when the run has none */
   levelCaps?: number[];
-  /** Run & Bun: numbers of the trainers already beaten */
+  /** Numbers of the trainers already beaten; unset when the save does not tell */
   beatenTrainers?: number[];
+  /** Which of the three starters the player chose, as shared/rivals.ts orders them */
+  starter?: number;
+  /** Elite Redux and Renegade Platinum: that of the player */
+  gender?: TrainerGender;
   /** Elite Redux: number of the version that last wrote the save (see elite-redux-version) */
   saveVersion?: number;
   /** Version of the game whose data goes with the save; unset when the save does not tell */
@@ -81,6 +86,12 @@ export interface RandomizerOptions {
   innates?: boolean;
   types?: boolean;
 }
+
+/** One flag per trainer, set once beaten; those after the last one are other flags */
+const TRAINER_FLAGS = 0x500;
+const LAST_TRAINER = 0x2ff;
+/** The variable of the starter, in section 2 */
+const STARTER = 0x72;
 
 // RR save = FireRed layout, except:
 // - party mons are not encrypted / shuffled (checksum 0)
@@ -221,7 +232,11 @@ export class SaveFileParser {
       bagItems: this.readItemsPocket(view, sections.get(this.ITEMS_POCKET_SECTION)),
       bagBerries: this.readPocket(view, this.BAG_SECTOR + this.BERRIES_OFFSET, this.BERRIES_SLOTS),
       randomizer,
+      beatenTrainers: Array.from({ length: LAST_TRAINER }, (_, i) => i + 1).filter((id) =>
+        this.hasFlag(bytes, sections, TRAINER_FLAGS + id),
+      ),
       ...(game === 'radical-red' && {
+        starter: starterChoice(view.getUint16(sections.get(2)! + STARTER, true), team),
         character: readCharacter(view, (id) => sections.get(id)!),
       }),
     };

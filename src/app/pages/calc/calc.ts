@@ -113,7 +113,7 @@ export class CalcPage {
       const team = trainer.party.map((mon) => this.db.species.get(mon.species)?.name ?? '');
       const text = [trainer.name, trainer.place, ...team].join(' ').toLowerCase();
       const random = this.state.isRandom(trainer);
-      return words.every((word) => text.includes(word)) && (this.state.showRandom() || !random)
+      return words.every((word) => text.includes(word)) && this.state.isListed(trainer)
         ? [{ index, trainer, random, beaten: this.state.isBeaten(trainer) }]
         : [];
     });
