@@ -681,6 +681,19 @@ export function hpOf(mon: Fighter): { max: number; left: number } {
   return { max: calc.maxHP(), left: calc.originalCurHP };
 }
 
+/**
+ * The hits to reckon with: the fewest for the player, the most for the opponent; undefined when
+ * they are not up to the dice
+ */
+export function surestHits(move: Move, mon: Fighter, most = false): number | undefined {
+  const hits = hitChoices(move, mon);
+  if (!hits.length || abilityName(mon) === 'Skill Link') return undefined;
+  if (most) return hits.at(-1);
+  // Elite Redux already counts the dice
+  const dice = mon.game !== 'elite-redux' && mon.item?.name === 'Loaded Dice' && hits.includes(5);
+  return dice ? 4 : hits[0];
+}
+
 /** How many times a move can hit, when it is up to the dice */
 export function hitChoices(move: Move, mon: Fighter): readonly number[] {
   if (mon.game === 'elite-redux') return erHitChoices(move, mon);

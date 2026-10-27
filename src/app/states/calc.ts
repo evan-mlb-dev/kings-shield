@@ -36,6 +36,7 @@ import {
   type MoveResult,
   scares,
   type SideState,
+  surestHits,
   type StatusId,
   type TerrainId,
   type WeatherId,
@@ -329,6 +330,16 @@ export function outcomeOf(verdict: Verdict): { wins: boolean; left: number } | n
   const left = share(out, out.damage[0] * (first > 0 ? dies : dies - 1));
   return { wins, left: Math.max(1, Math.ceil(left)) };
 }
+
+/**
+ * The moves that hit 2 to 5 times: at the fewest for the player, at the most for the opponent,
+ * unless the player says how many
+ */
+const surely = (mon: Fighter, side: SideId, options: readonly MoveOptions[] = []): MoveOptions[] =>
+  mon.moves.map((move, i) => ({
+    ...options[i],
+    hits: options[i]?.hits ?? surestHits(move, mon, side === 'foe'),
+  }));
 
 export type SideId = 'mine' | 'foe';
 
@@ -861,7 +872,7 @@ export class CalcState {
       this.fieldOf(fighters['mine'], fighters['foe']),
       this.sides()[from],
       this.sides()[to],
-      moves ? [] : this.editOf(user.key).options,
+      surely(fighters[from], from, moves ? [] : this.editOf(user.key).options),
       false,
     );
   }
@@ -1258,8 +1269,8 @@ export class CalcState {
     field: FieldState,
     sides: Readonly<Record<SideId, SideState>>,
   ): Verdict {
-    const out = attack(mine, foe, field, sides.mine, sides.foe, [], false);
-    const back = attack(foe, mine, field, sides.foe, sides.mine, [], false);
+    const out = attack(mine, foe, field, sides.mine, sides.foe, surely(mine, 'mine'), false);
+    const back = attack(foe, mine, field, sides.foe, sides.mine, surely(foe, 'foe'), false);
     const best = ({ results }: Attack, target: Fighter) =>
       results.reduce<Blow>(
         (top, { damage, percent, saved }) =>

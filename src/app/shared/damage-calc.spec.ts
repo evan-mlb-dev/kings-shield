@@ -1,7 +1,14 @@
 import { TestBed } from '@angular/core/testing';
 import { PokemonDb } from '../models/pokemon/pokemon-db';
 import type { GameId } from '../services/save-file-parser';
-import { attack, type Fighter, type FieldState, intimidated, type SideState } from './damage-calc';
+import {
+  attack,
+  type Fighter,
+  type FieldState,
+  intimidated,
+  type SideState,
+  surestHits,
+} from './damage-calc';
 
 const FULL = { hp: 31, atk: 31, def: 31, spa: 31, spd: 31, spe: 31 };
 const NONE = { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 };
@@ -90,6 +97,17 @@ describe.each<GameId>(['radical-red', 'unbound', 'renegade-platinum', 'run-and-b
       const target = mon('Raticate', { item: 'Focus Sash' });
       const rocks = { ...SIDE, stealthRock: true };
       expect(attack(user, target, FIELD, SIDE, rocks).results[0].saved).toBe('');
+    });
+
+    it('counts on two hits at the least, four with Loaded Dice', () => {
+      const move = named(db.moves, 'Rock Blast');
+      expect(surestHits(move, mon('Machamp'))).toBe(2);
+      // The opponent is taken at its luckiest
+      expect(surestHits(move, mon('Machamp'), true)).toBe(5);
+      expect(surestHits(named(db.moves, 'Rock Slide'), mon('Machamp'))).toBeUndefined();
+      expect(surestHits(move, mon('Machamp', { ability: 'Skill Link' }))).toBeUndefined();
+      if (![...db.items.values()].some((item) => item.name === 'Loaded Dice')) return;
+      expect(surestHits(move, mon('Machamp', { item: 'Loaded Dice' }))).toBe(4);
     });
 
     it('says nothing of the moves whose damage it cannot tell', () => {
