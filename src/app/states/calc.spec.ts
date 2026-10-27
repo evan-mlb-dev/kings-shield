@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { TestBed } from '@angular/core/testing';
 import { PokemonDb } from '../models/pokemon/pokemon-db';
 import { SaveFileParser } from '../services/save-file-parser';
-import { CalcState, hitsToKo, outcomeOf, toneOf, wholePercents } from './calc';
+import { CalcState, hitsToKo, outcomeOf, scoreOf, toneOf, wholePercents } from './calc';
 import { GameStateService } from './game-state';
 import { SaveBytesState } from './save-bytes';
 import { SaveEditorSession } from './save-editor-session';
@@ -302,6 +302,22 @@ describe('Run & Bun damage calc', () => {
     // A speed tie is not a win
     expect(tone(50, 50, 0)).toBe('lose');
     expect(tone(100, 100, 0)).toBe('lose');
+  });
+
+  it('puts first those that knock out in one hit before the foe can strike', () => {
+    const score = (out: number, back: number, first: number, saved?: string) =>
+      scoreOf({
+        out: { damage: [out, out], percent: [out, out], hp: 100, saved },
+        in: { damage: [back, back], percent: [back, back], hp: 100 },
+        first,
+      });
+    const fast = score(100, 100, 1);
+    // A wall, or a slower one that nothing threatens
+    expect(fast).toBeGreaterThan(score(50, 1, 1));
+    expect(fast).toBeGreaterThan(score(100, 1, -1));
+    expect(score(100, 30, 1)).toBeGreaterThan(fast);
+    // Not when a Focus Sash lets it strike back
+    expect(score(100, 100, 1, 'Focus Sash')).toBeLessThan(score(100, 1, -1));
   });
 
   it('puts the whole roster at the level cap, and forgets the changes', () => {

@@ -270,11 +270,15 @@ const duel = ({ out, in: back }: Verdict) => ({
   dies: turns(back.damage[1], back.hp),
 });
 
-/** Higher is better: who falls first, at the worst rolls; the speed settles the draws */
+/**
+ * Higher is better: who falls first, at the worst rolls; the speed settles the draws. Above all
+ * others: the faster ones that knock out in one hit, the foe never strikes back.
+ */
 export function scoreOf(verdict: Verdict): number {
   const { kills, dies } = duel(verdict);
   const { out, in: back, first } = verdict;
-  return dies - kills + first / 2 + (out.percent[0] - back.percent[1]) / 10000;
+  const untouched = kills === 1 && first > 0 && !out.saved ? 20 : 0;
+  return untouched + dies - kills + first / 2 + (out.percent[0] - back.percent[1]) / 10000;
 }
 
 export type Tone = 'great' | 'win' | 'lose' | 'awful';
