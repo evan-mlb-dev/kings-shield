@@ -113,6 +113,40 @@ app-move-row.known {
     0 0 10px rgb(var(--primary-rgb) / 45%);
 }
 
+/* The moves of the levels just gained, between two green lines */
+.fresh-title {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 0.66rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #5fd073;
+
+  &::after {
+    flex: 1;
+    height: 2px;
+    content: '';
+    background: #5fd073;
+    border-radius: 1px;
+  }
+}
+
+.fresh-end {
+  flex-shrink: 0;
+  height: 2px;
+  margin: 3px 0;
+  background: #5fd073;
+  border-radius: 1px;
+}
+
+app-move-row.fresh {
+  margin-left: 6px;
+  outline: 3px solid transparent;
+  box-shadow: -6px 0 0 -2px #5fd073;
+}
+
 /* Always there, so that the other columns line up with or without the check */
 .known-slot {
   display: flex;

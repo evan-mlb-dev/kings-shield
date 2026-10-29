@@ -48,6 +48,7 @@ describe.skipIf(!hasSave)('SaveEditorSession (real save)', () => {
         name: mon.nickname,
         species: TestBed.inject(PokemonDb).species.get(mon.speciesId)!.name,
         level: 60,
+        levelBefore: mon.level,
       },
     ]);
 
@@ -111,8 +112,26 @@ describe.skipIf(!hasSave)('SaveEditorSession (real save)', () => {
       expect(levelOf(p)).toBe(cap);
       expect(p.experience).toBe(experienceForLevel(db.species.get(p.speciesId)!.growthRate!, cap));
     }
+    // Each one remembers where it started from, even raised twice
+    const first = before.team.find((p) => levelOf(p) !== cap)!;
+    const raised1 = after.team.find((p) => pokemonKey(p) === pokemonKey(first))!;
+    session.apply(raised1, { level: cap + 1 });
+    const change = session.changes().find((c) => c.key === pokemonKey(first))!;
+    expect(change.levelBefore).toBe(levelOf(first));
+    session.apply(
+      session.save()!.team.find((p) => pokemonKey(p) === change.key)!,
+      { level: cap },
+    );
     // Applying it again changes nothing
     expect(session.applyLevelCap(cap)).toEqual({ raised: 0, lowered: 0, skipped: 0 });
+
+    // Still known once saved, for the moves the new levels brought; not with another file
+    session.saveToSite();
+    TestBed.tick();
+    expect(session.changes()).toEqual([]);
+    expect(session.levelsBefore().get(change.key)).toBe(levelOf(first));
+    gameState.setPkmnData(before);
+    expect(session.levelsBefore().size).toBe(0);
   });
 
   it('leaves the fainted Pokémon out of the editor and of the level cap', () => {

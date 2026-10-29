@@ -84,6 +84,11 @@
       (cdkDropListDropped)="dropOnLearnables($event)"
     >
       @for (learnable of shown(); track learnable.move.id) {
+        @if (freshCount() && $index === 0) {
+          <li class="fresh-title">New moves</li>
+        } @else if (freshCount() && $index === freshCount()) {
+          <li class="fresh-end" aria-hidden="true"></li>
+        }
         <app-move-row
           [move]="learnable.move"
           [mon]="mon()"
@@ -92,6 +97,7 @@
           [cdkDragDisabled]="!learnable.available"
           [class.unavailable]="!learnable.available"
           [class.known]="slots().includes(learnable.move.id)"
+          [class.fresh]="$index < freshCount()"
           [hint]="
             slots().includes(learnable.move.id)
               ? 'Known: double-click to forget it'

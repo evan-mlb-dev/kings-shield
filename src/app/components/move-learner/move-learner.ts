@@ -34,6 +34,8 @@ export class MoveLearner {
   readonly dismissed = output<number>();
   readonly allowed = input.required<ReadonlySet<number>>();
   readonly level = input.required<number>();
+  /** Those the new level brings (move IDs): on top while nothing is filtered */
+  readonly fresh = input<ReadonlySet<number>>(new Set());
   /** Who learns them */
   readonly mon = input<Pokemon | null>(null);
   /** Move under the pointer (null: none) */
@@ -63,12 +65,22 @@ export class MoveLearner {
     );
   });
 
+  protected readonly freshCount = computed(() => {
+    const filtered = this.typeFilter() || this.categoryFilter() || this.search();
+    return filtered ? 0 : this.visible().filter((l) => this.fresh().has(l.move.id)).length;
+  });
+  private readonly ordered = computed(() => {
+    if (!this.freshCount()) return this.visible();
+    const isNew = (l: LearnableMove) => Number(this.fresh().has(l.move.id));
+    return [...this.visible()].sort((a, b) => isNew(b) - isNew(a));
+  });
+
   /** A thousand rows at once would be slow: the rest on demand, longer than any learnset */
   private readonly limit = linkedSignal({
     source: () => [this.typeFilter(), this.categoryFilter(), this.search(), this.unrestricted()],
     computation: () => PAGE,
   });
-  protected readonly shown = computed(() => this.visible().slice(0, this.limit()));
+  protected readonly shown = computed(() => this.ordered().slice(0, this.limit()));
 
   protected showMore(): void {
     this.limit.update((limit) => limit + PAGE);

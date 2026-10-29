@@ -390,6 +390,7 @@
                     [reminders]="reminderSlots()"
                     (dismissed)="dismissReminder($event)"
                     [level]="level()"
+                    [fresh]="newMoves()"
                     [unrestricted]="unrestricted()"
                     [tmsKnown]="!!session.ownedTms()"
                     [typeFilter]="moveTypeFilter()"

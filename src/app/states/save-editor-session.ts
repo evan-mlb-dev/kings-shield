@@ -1,4 +1,12 @@
-import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
+import {
+  computed,
+  effect,
+  inject,
+  Injectable,
+  linkedSignal,
+  signal,
+  untracked,
+} from '@angular/core';
 import { PokemonDb } from '../models/pokemon/pokemon-db';
 import { Analytics } from '../services/analytics';
 import { Pokemon } from '../services/pokemon.models';
@@ -99,6 +107,8 @@ export interface PendingChange {
   renamedFrom?: string;
   /** Only the changed fields are set */
   level?: number;
+  /** Its level before the first change */
+  levelBefore?: number;
   nature?: string;
   shiny?: boolean;
   /** Elite Redux */
@@ -127,6 +137,7 @@ type ChangedFields = Pick<
   | 'evolvedFrom'
   | 'renamedFrom'
   | 'level'
+  | 'levelBefore'
   | 'nature'
   | 'shiny'
   | 'shinyTier'
@@ -312,6 +323,13 @@ export class SaveEditorSession {
   );
   readonly hasChanges = computed(() => this.hasEdits() || this.partyChanged());
 
+  /** Levels before the last change, by Pokémon: kept once saved, until another file is loaded */
+  private readonly _levelsBefore = linkedSignal<number, ReadonlyMap<string, number>>({
+    source: () => this.gameState.loads(),
+    computation: () => new Map(),
+  });
+  readonly levelsBefore = this._levelsBefore.asReadonly();
+
   constructor() {
     effect(() => {
       this.saveBytes.bytes();
@@ -485,6 +503,7 @@ export class SaveEditorSession {
         }
       }
       if (edit.level !== undefined) {
+        fields.levelBefore = this.levelOf(current);
         editor.setLevel(current, edit.level);
         fields.level = edit.level;
       }
@@ -811,6 +830,12 @@ export class SaveEditorSession {
   /** Added from another page: the editor opens on it */
   readonly lastAdded = signal<string | null>(null);
 
+  /** The boxes only keep the experience */
+  private levelOf(mon: ParsedPokemon): number | undefined {
+    const growth = this.growthRate(mon);
+    return mon.level ?? (growth ? levelFromExperience(growth, mon.experience) : undefined);
+  }
+
   levelCapAction(mon: ParsedPokemon, cap: number): 'raise' | 'lower' | 'unknown' | null {
     const growth = this.growthRate(mon);
     if (!growth) return 'unknown';
@@ -819,7 +844,10 @@ export class SaveEditorSession {
     return mon.experience > experienceForLevel(growth, cap) ? 'lower' : null;
   }
 
-  applyLevelCap(cap: number): { raised: number; lowered: number; skipped: number } {
+  applyLevelCap(
+    cap: number,
+    raiseOnly = false,
+  ): { raised: number; lowered: number; skipped: number } {
     const editor = this.editor;
     const { team, pc } = this.editable();
     if (!editor || !this.save()) throw new SaveEditError('No save to edit.');
@@ -831,10 +859,11 @@ export class SaveEditorSession {
       for (const mon of [...team, ...pc]) {
         const action = this.levelCapAction(mon, level);
         if (action === 'unknown') count.skipped++;
-        if (action !== 'raise' && action !== 'lower') continue;
+        if (action !== 'raise' && (action !== 'lower' || raiseOnly)) continue;
+        const levelBefore = this.levelOf(mon);
         editor.setLevel(mon, level);
         const key = pokemonKey(mon);
-        this.recordChange(key, key, mon, { level });
+        this.recordChange(key, key, mon, { level, levelBefore });
         count[action === 'raise' ? 'raised' : 'lowered']++;
       }
     } catch (error) {
@@ -1198,11 +1227,17 @@ export class SaveEditorSession {
     fields: ChangedFields,
   ): void {
     const species = this.db.species.get(mon.speciesId)?.name ?? `#${mon.speciesId}`;
+    const pending = this._changes().find((c) => c.key === oldKey)?.levelBefore;
+    const before = pending ?? fields.levelBefore ?? this.levelsBefore().get(oldKey);
+    if (before !== undefined) {
+      this._levelsBefore.update((levels) => new Map(levels).set(newKey, before));
+    }
     this._changes.update((changes) => {
       const previous = changes.find((c) => c.key === oldKey);
       // Evolving or renaming twice: keep the first species and name
       const evolvedFrom = previous?.evolvedFrom ?? fields.evolvedFrom;
       const renamedFrom = previous?.renamedFrom ?? fields.renamedFrom;
+      const levelBefore = previous?.levelBefore ?? fields.levelBefore;
       return [
         ...changes.filter((c) => c.key !== oldKey),
         {
@@ -1210,6 +1245,7 @@ export class SaveEditorSession {
           ...fields,
           evolvedFrom,
           renamedFrom,
+          levelBefore,
           key: newKey,
           name: mon.nickname || species,
           species,
