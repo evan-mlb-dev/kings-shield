@@ -1482,22 +1482,31 @@ export class SaveEditorPage {
     () => new Set([...this.db.moves.values()].map((m) => m.type.name)).size,
   );
 
+  /** Known, or that can be learnt now: a filter with none of them is not offered */
+  private readonly usableMoves = computed(() => [
+    ...this.learnables()
+      .filter((l) => l.available)
+      .map((l) => l.move),
+    ...this.moveSlots().flatMap((id) => this.db.moves.get(id) ?? []),
+  ]);
+
+  /** With the one selected, to be turned off */
   protected readonly learnableTypes = computed(() => {
     const stab = this.stabTypes();
     const rank = (name: string) => (stab.includes(name) ? stab.indexOf(name) : stab.length);
     return [
       ...new Set(
-        this.learnables().map((l) => (this.moveUser()?.moveType(l.move) ?? l.move.type).name),
-      ),
-    ].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+        this.usableMoves().map((move) => (this.moveUser()?.moveType(move) ?? move.type).name),
+      ).add(this.moveTypeFilter() ?? ''),
+    ]
+      .filter(Boolean)
+      .sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
   });
 
-  /** The categories and effects with at least one move in the list */
+  /** The categories and effects with at least one of these moves */
   protected readonly learnableKinds = computed(() => {
-    const [mon, learnables] = [this.moveUser(), this.learnables()];
-    return new Set(
-      MOVE_KINDS.filter((kind) => learnables.some(({ move }) => isOfKindFor(mon, move, kind))),
-    );
+    const [mon, moves] = [this.moveUser(), this.usableMoves()];
+    return new Set(MOVE_KINDS.filter((kind) => moves.some((move) => isOfKindFor(mon, move, kind))));
   });
 
   protected readonly learnables = computed<LearnableMove[]>(() => {
