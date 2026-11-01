@@ -571,23 +571,94 @@ app-move-learner {
   container: form-panel / inline-size;
 }
 
-/* In the row of the tabs, which keeps its size, or above the moves when there is no room */
+/* The tabs keep their size and their place, in a box of their own beside the filters */
+.tabs-row.split {
+  @container form-panel (width >= 894px) {
+    position: relative;
+    isolation: isolate;
+    background: none;
+    border-color: transparent;
+    box-shadow: none;
+
+    &::before {
+      position: absolute;
+      inset: -1px auto -1px -1px;
+      z-index: -1;
+      width: 360px;
+      content: '';
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      box-shadow: var(--card-shadow);
+    }
+  }
+}
+
+/*
+ * The filters and the moves are one section, in an L around the tabs: the filters go down over the
+ * top edge of the moves. Without room beside the tabs, they are above the moves
+ */
 .filters-part {
   position: absolute;
   top: 0;
-  right: 16px;
+  right: 0;
+  left: 370px;
+  z-index: 1;
   display: flex;
   align-items: center;
-  height: 84px;
+  height: 100px;
+  padding: 0 16px 4px 12px;
+  background: var(--card-top);
+  border: 1px solid var(--card-border);
+  border-bottom: 0;
+  border-radius: 16px 16px 0 0;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 8%);
+
+  /* The inner corner of the L, where the left edge stops */
+  &::after {
+    position: absolute;
+    bottom: 0;
+    left: -1px;
+    width: 1px;
+    height: 14px;
+    content: '';
+    background: var(--card-top);
+  }
+
+  &::before {
+    position: absolute;
+    bottom: 0;
+    left: -13px;
+    width: 13px;
+    height: 14px;
+    content: '';
+    background: radial-gradient(
+      circle at 0 0,
+      transparent 11.5px,
+      color-mix(in srgb, white 8%, var(--card-top)) 12px 13px,
+      var(--card-top) 13.5px
+    );
+  }
 
   @container form-panel (width < 894px) {
-    position: static;
+    position: relative;
+    left: 0;
     height: auto;
     padding: 10px 16px;
-    background: var(--card);
-    border: 1px solid var(--card-border);
-    border-radius: 16px;
-    box-shadow: var(--card-shadow);
+    margin-bottom: -16px;
+
+    &::before,
+    &::after {
+      content: none;
+    }
+  }
+}
+
+.moves-tab app-move-learner {
+  border-top-right-radius: 0;
+
+  @container form-panel (width < 894px) {
+    border-top-left-radius: 0;
   }
 }
 

@@ -327,7 +327,7 @@
           </div>
 
           <form class="form" (submit)="$event.preventDefault()">
-            <div class="tabs-row panel">
+            <div class="tabs-row panel" [class.split]="tab() === 'moves'">
               <div class="tabs-start">
                 <div class="tabs" role="tablist" aria-label="Edit">
                   <button
