@@ -619,7 +619,7 @@ export class CalcState {
   /** Elite Redux: the trainers are at the highest level of the player's team; the cap without one */
   private readonly foeLevel = computed(() => {
     if (!this.redux()) return null;
-    const level = (!this.atCap() && this.teamLevel()) || this.cap();
+    const level = this.teamLevel() || this.cap();
     return Math.min(100, level + (this.hell() && (this.trainer()?.split ?? 0) >= 3 ? 5 : 0));
   });
 
@@ -670,8 +670,6 @@ export class CalcState {
 
   // ---------- How ----------
   private readonly edits = signal<Readonly<Record<string, Edit>>>({});
-  /** The whole roster at the level cap of the trainer, as Endless Candies would put it */
-  readonly atCap = signal(false);
   /** undefined: the one the abilities bring */
   readonly weather = signal<WeatherId | null | undefined>(undefined);
   readonly terrain = signal<TerrainId | null | undefined>(undefined);
@@ -1052,6 +1050,41 @@ export class CalcState {
     return true;
   }
 
+  /** Someone is under the level cap of the trainer */
+  readonly belowCap = computed(() =>
+    this.roster().some((mon) => this.build(mon).level < this.cap()),
+  );
+
+  /**
+   * Everyone under the level cap of the trainer is raised to it, in the save of the site too.
+   * Returns false when it waits in the Save Editor, with the other changes made there.
+   */
+  levelUpAll(): boolean {
+    const { session } = this;
+    const cap = this.cap();
+    let saved = true;
+    if (this.roster().some((mon) => mon.place !== 'added' && mon.level < cap)) {
+      if (!session.save()) throw new Error(session.unavailable() ?? 'No save to edit.');
+      const others = session.hasChanges();
+      const { raised } = session.applyLevelCap(cap, true);
+      if (!raised) throw new Error('Their experience curve is unknown: level them in game.');
+      if (others) saved = false;
+      else session.saveToSite();
+    }
+    this.added.update((mons) =>
+      mons.map((mon) => (mon.level < cap ? { ...mon, level: cap } : mon)),
+    );
+    this.edits.update((edits) =>
+      Object.fromEntries(
+        Object.entries(edits).map(([key, { level, ...edit }]) => [
+          key,
+          level === undefined || level >= cap || key.startsWith('foe ') ? { ...edit, level } : edit,
+        ]),
+      ),
+    );
+    return saved;
+  }
+
   reset(key: string): void {
     if (key === this.mine()?.key) this.intimidate.update((on) => ({ ...on, mine: false }));
     if (key === this.foe()?.key) this.intimidate.update((on) => ({ ...on, foe: false }));
@@ -1118,12 +1151,11 @@ export class CalcState {
     const megaId = this.megaOf(mon.speciesId, item, edit.moves ?? mon.moves);
     const speciesId = (edit.mega !== false && megaId) || mon.speciesId;
     const mega = speciesId !== mon.speciesId;
-    const capped = mon.place !== 'foe' && this.atCap();
     return {
       speciesId,
       megaId,
       item,
-      level: edit.level ?? (capped ? this.cap() : mon.level),
+      level: edit.level ?? mon.level,
       nature: edit.nature ?? mon.nature,
       ability:
         edit.ability ??
@@ -1140,17 +1172,16 @@ export class CalcState {
     Entrant,
     { own: Fighter; by: Fighter; sky: string; is: Fighter }
   >();
-  private readonly unafraidOf = new WeakMap<Entrant, { edit: Edit; cap: number; is: Fighter }>();
+  private readonly unafraidOf = new WeakMap<Entrant, { edit: Edit; is: Fighter }>();
   private readonly verdictOf = new WeakMap<Fighter, WeakMap<Fighter, Settled>>();
 
   /** The same object as long as nothing changed on it, but for what the other one does to it */
   private unafraid(mon: Entrant): Fighter {
     const edit = this.edits()[mon.key] ?? NO_EDIT;
-    const cap = mon.place !== 'foe' && this.atCap() ? this.cap() : 0;
     const known = this.unafraidOf.get(mon);
-    if (known?.edit === edit && known.cap === cap) return known.is;
+    if (known?.edit === edit) return known.is;
     const is = this.newFighter(mon, edit);
-    this.unafraidOf.set(mon, { edit, cap, is });
+    this.unafraidOf.set(mon, { edit, is });
     return is;
   }
 

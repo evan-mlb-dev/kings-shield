@@ -584,6 +584,28 @@
   }
 }
 
+// Its room stays when everyone is at the level
+.level-up {
+  flex-shrink: 0;
+  min-width: 112px;
+  font-size: 0.65rem;
+  white-space: nowrap;
+
+  button {
+    padding: 3px 8px;
+    font: inherit;
+    color: var(--accent);
+    cursor: pointer;
+    background: rgb(var(--accent-rgb) / 10%);
+    border: 1px solid rgb(var(--accent-rgb) / 45%);
+    border-radius: 6px;
+
+    &:hover {
+      background: rgb(var(--accent-rgb) / 22%);
+    }
+  }
+}
+
 .legend {
   margin-top: 10px;
   line-height: 1.7;

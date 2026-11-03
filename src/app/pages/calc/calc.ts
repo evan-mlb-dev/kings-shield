@@ -16,6 +16,7 @@ import {
   DestroyRef,
   ElementRef,
   inject,
+  linkedSignal,
   Injector,
   signal,
   viewChild,
@@ -335,6 +336,23 @@ export class CalcPage {
     if (!found) return;
     this.state.add(found[1]);
     field.value = '';
+  }
+
+  /** Why the levels are not up yet, until another trainer is chosen */
+  protected readonly levelNote = linkedSignal<unknown, { text: string; why: string } | null>({
+    source: this.state.trainer,
+    computation: () => null,
+  });
+  protected levelUp(): void {
+    try {
+      if (this.state.levelUpAll()) return;
+      this.levelNote.set({
+        text: 'See Save Editor',
+        why: 'Added to your unsaved changes: save them in the Save Editor.',
+      });
+    } catch (error) {
+      this.levelNote.set({ text: 'Not possible', why: (error as Error).message });
+    }
   }
 
   protected readonly tone = toneOf;

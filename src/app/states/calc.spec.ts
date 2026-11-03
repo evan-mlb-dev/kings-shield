@@ -323,7 +323,11 @@ describe('Run & Bun damage calc', () => {
   it('puts the whole roster at the level cap, and forgets the changes', () => {
     const key = state.mine()!.key;
     state.reset(key);
-    state.atCap.set(true);
+    expect(state.belowCap()).toBe(false);
+    state.edit(key, { level: 10 });
+    expect(state.belowCap()).toBe(true);
+    expect(state.levelUpAll()).toBe(true);
+    expect(state.belowCap()).toBe(false);
     expect(state.build(state.mine()!)).toMatchObject({ level: 21 });
     // The last moves it learnt by then
     expect(state.build(state.mine()!).moves).toHaveLength(4);

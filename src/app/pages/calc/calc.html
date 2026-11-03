@@ -314,14 +314,21 @@
             <input type="checkbox" [checked]="bestFirst()" (change)="bestFirst.set(!bestFirst())" />
             Best first
           </label>
-          <label class="check-label" title="As Endless Candies would put them">
-            <input
-              type="checkbox"
-              [checked]="state.atCap()"
-              (change)="state.atCap.set(!state.atCap())"
-            />
-            All at level {{ state.cap() }}
-          </label>
+          <span class="level-up">
+            @if (levelNote(); as note) {
+              <span role="status" [title]="note.why">{{ note.text }}</span>
+            } @else if (state.belowCap()) {
+              <button
+                type="button"
+                title="Raises to level {{
+                  state.cap()
+                }} everyone below it, team and PC, in your save on the site"
+                (click)="levelUp()"
+              >
+                Level up all to {{ state.cap() }}
+              </button>
+            }
+          </span>
           <input
             #species
             class="text-input"
