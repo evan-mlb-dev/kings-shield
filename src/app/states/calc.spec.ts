@@ -385,6 +385,36 @@ describe.skipIf(!existsSync(SAVE))('Moves of the calc into the save', () => {
     expect([state.trainerIndex(), state.squadKeys()]).toEqual([trainer, squad]);
   });
 
+  it('keeps the trainer when the team goes to the PC, until another save is loaded', () => {
+    const start = state.trainerIndex();
+    for (let i = 0; i < 5; i++) state.step(1);
+    const shown = state.trainerIndex();
+    expect(shown).not.toBe(start);
+    const gameState = TestBed.inject(GameStateService);
+    gameState.clearTeam();
+    expect(gameState.team()).toEqual([]);
+    expect(state.trainerIndex()).toBe(shown);
+    gameState.setPkmnData(parse(TestBed.inject(SaveBytesState).bytes()!));
+    expect(state.trainerIndex()).toBe(start);
+  });
+
+  it('levels up those under the cap of the trainer, never down', () => {
+    const cap = state.cap();
+    const before = state.roster().map((mon) => mon.level);
+    expect(state.belowCap()).toBe(before.some((level) => level < cap));
+    session.apply(session.save()!.team[0], { level: 2 });
+    session.saveToSite();
+    TestBed.tick();
+    expect(state.belowCap()).toBe(true);
+    expect(state.levelUpAll()).toBe(true);
+    TestBed.tick();
+    expect(state.belowCap()).toBe(false);
+    const save = parse(TestBed.inject(SaveBytesState).bytes()!);
+    expect(save.team.map((mon) => mon.level)).toEqual(
+      before.slice(0, save.team.length).map((level, i) => (i ? Math.max(level, cap) : cap)),
+    );
+  });
+
   it('makes the six the team of the save, in their order', () => {
     const bytes = () => parse(TestBed.inject(SaveBytesState).bytes()!);
     const names = () => state.squad().map((mon) => mon.name);
@@ -467,5 +497,107 @@ describe('Radical Red trainers', () => {
     state.step(1);
     expect(state.trainerIndex()).toBe(brock + 1);
     state.setShowRandom(false);
+
+    // The other difficulty: the same one, and not the one shown when it was last changed
+    const shown = () => state.trainer()?.name;
+    const change = async (id: string) => {
+      state.setMode(id);
+      await vi.waitFor(() => expect(state.trainers().length).toBe(530));
+    };
+    state.trainerIndex.set(brock);
+    await change('hardcore');
+    expect(shown()).toBe('Leader Brock');
+    state.trainerIndex.set(state.trainers().findIndex((t) => t.name === 'Leader Misty'));
+    TestBed.inject(GameStateService).setTeam([]);
+    expect(shown()).toBe('Leader Misty');
+    await change('normal');
+    expect(shown()).toBe('Leader Misty');
   });
+});
+
+describe('Trainers left to beat', () => {
+  const load = (beatenTrainers: number[], starter?: number) =>
+    TestBed.inject(GameStateService).setPkmnData({
+      ...{ game: 'radical-red', team: [], pc: [], trainerName: '', trainerId: 1, secretId: 1 },
+      ...{ boxNames: [], beatenTrainers, starter },
+    });
+
+  it('lists the rival of the starter only, and the beaten ones on demand', async () => {
+    localStorage.clear();
+    await TestBed.inject(PokemonDb).useGame('radical-red');
+    const state = TestBed.inject(CalcState);
+    await vi.waitFor(() => expect(state.trainers().length).toBe(530));
+    const listed = (name: RegExp) =>
+      state.trainers().flatMap((t) => (name.test(t.name) && state.isListed(t) ? [t.ids[0]] : []));
+
+    // Without a save every version is there
+    expect(listed(/^Rival Terry/)).toEqual([326, 327, 328]);
+    expect(state.tellsBeaten()).toBe(false);
+
+    load([328], 0);
+    expect(listed(/^Rival|^Champion Rival/)).toEqual([331, 334, 434, 437, 440]);
+    expect(state.trainer()!.ids).toEqual([331]);
+    state.setShowBeaten(true);
+    expect(listed(/^Rival Terry/)).toEqual([328]);
+    state.setShowBeaten(false);
+
+    // One team drawn among several: beaten once, beaten for all
+    const pryce = /^Leader Pryce \(Team/;
+    expect(listed(pryce)).toHaveLength(3);
+    load([328, 59, 440], 0);
+    expect(listed(pryce)).toEqual([]);
+    // Once beaten, the Champion draws his team at random
+    state.setShowBeaten(true);
+    expect(listed(/^Champion Rival/)).toHaveLength(3);
+    state.setShowBeaten(false);
+  });
+});
+
+describe('Trainer shown while another list loads', () => {
+  it('does not need the level caps that are not there yet', async () => {
+    localStorage.clear();
+    await TestBed.inject(PokemonDb).useGame('radical-red');
+    const state = TestBed.inject(CalcState);
+    await vi.waitFor(() => expect(state.trainers().length).toBe(530));
+    state.trainerIndex();
+    state.setMode('hardcore');
+    TestBed.inject(GameStateService).setPkmnData({
+      ...{ game: 'radical-red', team: [], pc: [], trainerName: '', trainerId: 1, secretId: 1 },
+      boxNames: [],
+    });
+    expect(state.splits()).toEqual([]);
+    expect(state.trainerIndex()).toBeGreaterThanOrEqual(0);
+    await vi.waitFor(() => expect(state.trainers().length).toBe(530));
+    expect(state.trainer()).not.toBeNull();
+    state.setMode('normal');
+  });
+});
+
+describe('Protean in the matrix', () => {
+  it.each(['radical-red', 'unbound', 'run-and-bun', 'elite-redux'] as const)(
+    'always counts the type of the move as its own in %s',
+    async (game) => {
+      localStorage.clear();
+      const db = TestBed.inject(PokemonDb);
+      await db.useGame(game);
+      const state = TestBed.inject(CalcState);
+      await vi.waitFor(() => expect(state.trainers().length).toBeGreaterThan(0));
+      const id = (list: ReadonlyMap<number, { name: string }>, name: string) =>
+        [...list].find(([, one]) => one.name.split(' / ').includes(name))![0];
+      state.add(id(db.species, 'Greninja'));
+      const { key } = state.mine()!;
+      state.enlist(key);
+      const damage = (ability: string) => {
+        state.edit(key, { ability: id(db.abilities, ability), moves: [id(db.moves, 'Ice Beam')] });
+        return state.matrix()[0][0].out.damage[1];
+      };
+      // Not one of the abilities it always has in Elite Redux
+      const plain = damage('Run Away');
+      expect(plain).toBeGreaterThan(0);
+      const ratio = damage('Protean') / plain;
+      const innate = [...(db.species.get(state.mine()!.speciesId)!.innateIds ?? [])];
+      const always = innate.includes(id(db.abilities, 'Protean'));
+      expect(Math.round(ratio * 10) / 10).toBe(always ? 1 : 1.5);
+    },
+  );
 });

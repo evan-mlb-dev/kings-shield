@@ -409,6 +409,12 @@ const BATTLEFIELDS: readonly (Battlefield & { who: RegExp })[] = [
 export const SQUAD_SIZE = 6;
 const NO_EDIT: Edit = {};
 
+interface TrainerList {
+  game: GameId;
+  splits: TrainerData['splits'];
+  trainers: readonly Trainer[];
+}
+
 /** A verdict, and the field it was given on */
 interface Settled {
   sides: Readonly<Record<SideId, SideState>>;
@@ -507,7 +513,8 @@ export class CalcState {
 
   setMode(id: string): void {
     if (id === this.mode()?.id) return;
-    this.kept.set(this.trainer());
+    // Read now: it is found again in the other list
+    this.trainerIndex();
     this.chosenMode.set(id);
     try {
       localStorage.setItem(MODE_KEY + this.game(), id);
@@ -568,19 +575,36 @@ export class CalcState {
   }
 
   // ---------- Who fights ----------
-  /** Who was shown in the other difficulty */
-  private readonly kept = signal<Trainer | null>(null);
+  /** The last list loaded: there is none while another difficulty loads */
+  private readonly list = linkedSignal<readonly Trainer[], TrainerList | null>({
+    source: this.trainers,
+    computation: (trainers, previous) =>
+      trainers.length
+        ? { game: untracked(this.game), splits: untracked(this.splits), trainers }
+        : (previous?.value ?? null),
+  });
   /**
-   * The one after the last trainer beaten in the save. The saves that do not tell: the first one of
-   * the part of the game where the levels of the team are allowed
+   * The same trainer, in the other difficulty too, until another save is loaded. Then the one after
+   * the last trainer beaten in the save. The saves that do not tell: the first one of the part of
+   * the game where the levels of the team are allowed
    */
-  readonly trainerIndex = linkedSignal(() => {
-    const trainers = this.trainers();
-    const kept = untracked(this.kept);
-    const same = kept
-      ? trainers.findIndex((t) => t.name === kept.name && t.place === kept.place)
-      : -1;
-    if (same >= 0) return same;
+  readonly trainerIndex = linkedSignal<{ list: TrainerList | null; loads: number }, number>({
+    source: () => ({ list: this.list(), loads: this.gameState.loads() }),
+    computation: ({ list, loads }, previous) => {
+      const before = previous?.source;
+      const shown = before?.list?.trainers[previous!.value];
+      if (list && shown && before.loads === loads && before.list?.game === list.game) {
+        if (before.list === list) return previous!.value;
+        const { ids, name, place } = shown;
+        const same = list.trainers.findIndex((t) => t.name === name && t.ids[0] === ids[0]);
+        const near = list.trainers.findIndex((t) => t.name === name && t.place === place);
+        if (Math.max(same, near) >= 0) return same >= 0 ? same : near;
+      }
+      return untracked(() => (list ? this.startOf(list) : 0));
+    },
+  });
+  /** With the splits of the list: those of the next one may still be loading */
+  private startOf({ trainers, splits }: TrainerList): number {
     const last = trainers.reduce((at, t, i) => (this.isBeaten(t) ? i : at), -1);
     const level = this.teamLevel();
     const start =
@@ -588,12 +612,13 @@ export class CalcState {
         ? Math.min(last + 1, trainers.length - 1)
         : Math.max(
             0,
-            trainers.findIndex((t) => this.splits()[t.split].cap >= level),
+            trainers.findIndex((t) => splits[t.split].cap >= level),
           );
-    // Showing the others does not change who is on screen
-    const listed = untracked(() => this.listedFrom(start));
-    return listed < 0 ? start : listed;
-  });
+    const listed = this.listedFrom(start);
+    if (listed >= 0) return listed;
+    const before = this.listedFrom(start, -1);
+    return before < 0 ? start : before;
+  }
   readonly previousIndex = computed(() => this.listedFrom(this.trainerIndex() - 1, -1));
   readonly nextIndex = computed(() => this.listedFrom(this.trainerIndex() + 1));
   /** The type two thirds of a team have, for each trainer; the first type counts in a draw */
