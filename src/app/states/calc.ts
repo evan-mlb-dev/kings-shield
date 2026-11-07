@@ -423,6 +423,9 @@ interface Settled {
 }
 
 /** Copies share their numbers, not their place */
+/** The key the rest of the site knows it by; null for those that are not in the save */
+export const siteKey = (mon: Entrant): string | null =>
+  mon.place === 'team' || mon.place === 'box' ? mon.key.split(' ')[0] : null;
 const keyOf = (mon: ParsedPokemon) => `${pokemonKey(mon)} ${mon.box ?? 0}.${mon.slot}`;
 
 const sameList = <T>(a: readonly T[], b: readonly T[]) =>

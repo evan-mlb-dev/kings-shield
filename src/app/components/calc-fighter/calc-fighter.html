@@ -2,6 +2,7 @@
 @if (who) {
   <article
     class="card type-tint"
+    [attr.data-mon]="side() === 'mine' ? mon().key : null"
     [style.--type-1]="typeColor(who.species.types[0].name)"
     [style.--type-2]="typeColor((who.species.types[1] ?? who.species.types[0]).name)"
   >

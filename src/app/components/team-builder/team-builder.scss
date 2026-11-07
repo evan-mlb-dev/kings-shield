@@ -283,6 +283,10 @@
 }
 
 .pc-slot {
+  // The score is in the other corner
+  --priority-left: auto;
+  --priority-right: 2px;
+
   position: relative;
 }
 

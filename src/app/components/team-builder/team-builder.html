@@ -1,4 +1,5 @@
-<section class="team-builder" cdkDropListGroup>
+<section class="team-builder" cdkDropListGroup (contextmenu)="prioritize($event)">
+  <app-priority-menu />
   <div class="panel">
     <header class="panel-head">
       <h2>
@@ -54,6 +55,7 @@
               class="team-card"
               cdkDrag
               [cdkDragData]="slot"
+              [attr.data-mon]="slot.key"
               [cdkDragDisabled]="isLocked(slot) || drafting()"
               [class.locked]="isLocked(slot)"
               [class.sl-highlight]="soulLink.highlightedMine() === slot.key"
@@ -67,6 +69,7 @@
               (cdkDragEnded)="draggingTeamMember.set(false)"
             >
               <app-pokemon-card class="wide-on-phone" [pokemon]="slot.mon" />
+              <app-priority-badge [key]="slot.key" />
               @if (!isLocked(slot) && !drafting()) {
                 <button
                   type="button"
@@ -225,6 +228,7 @@
           @for (entry of visiblePc(); track entry.key) {
             <div
               class="pc-slot"
+              [attr.data-mon]="entry.key"
               cdkDrag
               [cdkDragData]="entry"
               [cdkDragDisabled]="drafting()"
@@ -240,6 +244,7 @@
             >
               <app-pokemon-card [pokemon]="entry.mon" variant="mini" />
               <app-pc-badges [filter]="filter" [entry]="entry" />
+              <app-priority-badge [key]="entry.key" />
               <div class="drag-placeholder" *cdkDragPlaceholder></div>
             </div>
           } @empty {
@@ -272,6 +277,7 @@
               @for (entry of visibleReserve(); track entry.key) {
                 <div
                   class="pc-slot"
+                  [attr.data-mon]="entry.key"
                   cdkDrag
                   [cdkDragData]="entry"
                   [cdkDragDisabled]="drafting()"
@@ -282,6 +288,7 @@
                 >
                   <app-pokemon-card [pokemon]="entry.mon" variant="mini" />
                   <app-pc-badges [filter]="filter" [entry]="entry" />
+                  <app-priority-badge [key]="entry.key" />
                   <div class="drag-placeholder" *cdkDragPlaceholder></div>
                 </div>
               } @empty {

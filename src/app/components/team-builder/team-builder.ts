@@ -27,6 +27,9 @@ import { PcBadges } from '../pc-filters/pc-badges';
 import { PcFilters } from '../pc-filters/pc-filters';
 import { PcSearch } from '../pc-filters/pc-search';
 import { PcScore } from '../pc-score/pc-score';
+import { PriorityBadge } from '../priority-menu/priority-badge';
+import { PriorityMenu } from '../priority-menu/priority-menu';
+import { PrioritiesState } from '../../states/priorities';
 import { PokemonCard } from '../pokemon-card/pokemon-card';
 
 interface Entry {
@@ -45,6 +48,8 @@ const RESERVE_LIST_ID = 'reserve-list';
 @Component({
   selector: 'app-team-builder',
   imports: [
+    PriorityBadge,
+    PriorityMenu,
     PokemonCard,
     PcFilters,
     PcSearch,
@@ -64,6 +69,8 @@ export class TeamBuilder {
   // states
   protected gameState = inject(GameStateService);
   private pcFilters = inject(PcFiltersState);
+  private priorities = inject(PrioritiesState);
+  private readonly priorityMenu = viewChild.required(PriorityMenu);
 
   protected readonly maxTeamSize = MAX_TEAM_SIZE;
 
@@ -190,7 +197,8 @@ export class TeamBuilder {
   );
   protected readonly visiblePc = computed(() => {
     const reserved = new Set(this.pcFilters.reserve());
-    return this.filter.visible().filter((e) => !reserved.has(e.key));
+    const list = this.filter.visible().filter((e) => !reserved.has(e.key));
+    return this.priorities.sort(list, (e) => e.key);
   });
 
   protected readonly visibleReserve = computed(() => {
@@ -201,6 +209,14 @@ export class TeamBuilder {
       ? [...list].sort((a, b) => rank.get(a.key)! - rank.get(b.key)!)
       : list;
   });
+
+  /** A right-click on a Pokémon of the team, the PC or the reserve */
+  protected prioritize(event: MouseEvent): void {
+    const target = (event.target as Element).closest('[data-mon]');
+    const key = target?.getAttribute('data-mon');
+    const entry = [...this.team(), ...this.allPc()].find((e) => e.key === key);
+    if (entry) this.priorityMenu().open(event, entry.key, entry.mon.nickname);
+  }
 
   protected readonly draggingTeamMember = signal(false);
 

@@ -34,12 +34,15 @@ import {
   CalcState,
   type Entrant,
   scoreOf,
+  siteKey,
   SQUAD_SIZE,
   toneOf,
   type Verdict,
   wholePercents,
 } from '../../states/calc';
 import { MovableSections } from '../../states/movable-sections';
+import { PriorityBadge } from '../../components/priority-menu/priority-badge';
+import { PriorityMenu } from '../../components/priority-menu/priority-menu';
 import { CheckIcon } from '../../shared/icons/check-icon';
 import type { Item } from '../../services/pokemon.models';
 import { GAME_NAMES } from '../../services/save-file-parser';
@@ -76,6 +79,8 @@ const TALL = { width: 1000, height: 1180 };
 @Component({
   selector: 'app-calc-page',
   imports: [
+    PriorityBadge,
+    PriorityMenu,
     CheckIcon,
     CdkDrag,
     CdkDragHandle,
@@ -313,10 +318,26 @@ export class CalcPage {
       .filter(({ mon }) =>
         `${mon.name} ${this.db.species.get(mon.speciesId)?.name}`.toLowerCase().includes(search),
       );
-    if (!this.bestFirst()) return rows;
-    const score = (verdict: Verdict | null) => (verdict ? scoreOf(verdict) : 0);
-    return rows.sort((a, b) => score(b.verdict) - score(a.verdict));
+    if (this.bestFirst()) {
+      const score = (verdict: Verdict | null) => (verdict ? scoreOf(verdict) : 0);
+      rows.sort((a, b) => score(b.verdict) - score(a.verdict));
+    }
+    return rows;
   });
+
+  // ---------- Priorities ----------
+  protected readonly siteKey = siteKey;
+  private readonly priorityMenu = viewChild.required(PriorityMenu);
+
+  /** A right-click on one of the player's Pokémon, wherever it is on the page */
+  protected prioritize(event: MouseEvent): void {
+    const target = event.target as Element;
+    if (target.closest('input, select')) return;
+    const key = target.closest('[data-mon]')?.getAttribute('data-mon');
+    const mon = this.state.roster().find((mon) => mon.key === key);
+    const site = mon && siteKey(mon);
+    if (site) this.priorityMenu().open(event, site, mon.name);
+  }
 
   /** Species that can be added by hand; the forms share the name of their species: numbered */
   protected readonly speciesNames = computed(() => {

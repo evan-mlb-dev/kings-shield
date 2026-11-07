@@ -145,6 +145,7 @@
               @if (mon) {
                 <th
                   scope="row"
+                  [attr.data-mon]="mon.key"
                   cdkDropList
                   cdkDropListSortingDisabled
                   cdkDropListHasAnchor

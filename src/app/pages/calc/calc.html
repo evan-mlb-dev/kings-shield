@@ -1,4 +1,5 @@
-<div class="calc-page">
+<div class="calc-page" (contextmenu)="prioritize($event)">
+  <app-priority-menu />
   <header class="page-head">
     <h1>Damage Calc</h1>
     <p class="subtitle">
@@ -343,7 +344,10 @@
         <div class="tiles roster">
           @for (row of roster(); track row.mon.key) {
             @let inTeam = state.squadKeys().includes(row.mon.key);
-            <div class="slot">
+            <div class="slot" [attr.data-mon]="row.mon.key">
+              @if (siteKey(row.mon); as key) {
+                <app-priority-badge [key]="key" />
+              }
               <button
                 type="button"
                 class="tile"

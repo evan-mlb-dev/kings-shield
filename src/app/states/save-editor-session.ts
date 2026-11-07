@@ -40,6 +40,7 @@ import type { PlayerLook } from '../shared/player-looks';
 import { writeCharacter } from '../services/radical-red-player';
 import { GameStateService, MAX_TEAM_SIZE, markTwins, pokemonKey } from './game-state';
 import { MoveRemindersState } from './move-reminders';
+import { PrioritiesState } from './priorities';
 import { SaveBytesState } from './save-bytes';
 import { SoulLinkService } from './soul-link';
 import { UnrestrictedState } from './unrestricted';
@@ -188,6 +189,7 @@ export class SaveEditorSession {
   private readonly soulLink = inject(SoulLinkService);
   private readonly analytics = inject(Analytics);
   private readonly reminders = inject(MoveRemindersState);
+  private readonly priorities = inject(PrioritiesState);
 
   private editor: SaveEditor | null = null;
   private original: Uint8Array | null = null;
@@ -1215,6 +1217,7 @@ export class SaveEditorSession {
     const original = [...this.renamed].find(([, current]) => current === oldKey)?.[0] ?? oldKey;
     this.renamed.set(original, newKey);
     this.reminders.rename(oldKey, newKey);
+    this.priorities.rename(oldKey, newKey);
     const locks = this.locks().get(oldKey);
     if (locks) this.setLocks(newKey, locks);
     this.setOtherAbility(newKey, this.otherAbilities().get(oldKey));
