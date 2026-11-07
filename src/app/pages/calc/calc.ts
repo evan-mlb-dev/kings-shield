@@ -40,6 +40,7 @@ import {
   wholePercents,
 } from '../../states/calc';
 import { MovableSections } from '../../states/movable-sections';
+import { CheckIcon } from '../../shared/icons/check-icon';
 import type { Item } from '../../services/pokemon.models';
 import { GAME_NAMES } from '../../services/save-file-parser';
 import {
@@ -75,6 +76,7 @@ const TALL = { width: 1000, height: 1180 };
 @Component({
   selector: 'app-calc-page',
   imports: [
+    CheckIcon,
     CdkDrag,
     CdkDragHandle,
     CdkDragPlaceholder,

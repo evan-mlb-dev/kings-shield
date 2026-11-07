@@ -271,10 +271,17 @@
 
 .check {
   position: absolute;
+  --check-size: 11px;
+
   top: 8px;
   right: 8px;
-  font-size: 0.7rem;
-  color: #7ddf8a;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  color: #0f2415;
+  background: linear-gradient(135deg, #a5f2ae, #46b85a);
+  clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px);
 }
 
 .opponent-head {
@@ -444,7 +451,8 @@
 
 .join.in {
   color: #1b1626;
-  background: var(--accent);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent), white 35%), var(--accent));
+  border-color: transparent;
 }
 
 .filters {
@@ -871,9 +879,13 @@
     right: 3px;
     width: 20px;
     height: 20px;
+    display: grid;
+    place-items: center;
     padding: 0;
     font-size: 0.8rem;
     line-height: 1;
+    border-radius: 0;
+    clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px);
 
     span {
       display: none;

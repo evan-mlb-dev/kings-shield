@@ -221,7 +221,9 @@
                       <app-type-icon [name]="type" variant="square" />
                     }
                     @if (row.beaten) {
-                      <span class="check" title="Beaten in your save">✓</span>
+                      <span class="check" role="img" aria-label="Beaten" title="Beaten in your save"
+                        ><app-check-icon
+                      /></span>
                     }
                   </button>
                 }
@@ -405,7 +407,12 @@
                 "
                 (click)="inTeam ? state.dismiss(row.mon.key) : state.enlist(row.mon.key)"
               >
-                {{ inTeam ? '✓' : '+' }} <span>Team</span>
+                @if (inTeam) {
+                  <app-check-icon />
+                } @else {
+                  +
+                }
+                <span>Team</span>
               </button>
             </div>
           } @empty {
