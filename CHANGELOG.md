@@ -4,12 +4,50 @@ All notable changes to King's Shield. Versions follow [Semantic Versioning](http
 **major** for breaking changes (old saves or runs no longer read), **minor** for new features,
 **patch** for fixes.
 
-## [Unreleased]
+## [1.15.0] - 2026-11-11
 
 ### Added
 
 - Soul Link: "Synchronize team", beside the name of your partner's PC, makes your team the Pokémon
   linked to theirs, in the same order.
+- Calc: the sections can be moved by the handle in their top left corner, by dragging or with the
+  arrow keys. A double-click on a handle puts everything back in its place. Turn it on in the
+  settings, behind the gear.
+- Calc: the held item is chosen in the same list as in the Save Editor, and a tooltip says what it
+  does, on the two fighters and on every Pokémon listed.
+- Save Editor: the moves brought by new levels are listed first, under "New moves", while no filter
+  is on.
+- Calc: only the version of a rival that goes with your starter is listed, read from your save.
+- Radical Red, Unbound and Elite Redux calc: the trainers already beaten are read from your save.
+- Calc: a tooltip says what each status does.
+- Calc and Team Building: a right-click on one of your Pokémon gives it a priority from 1 to 10. The
+  PC of Team Building starts with them, from 1 to 10.
+
+### Changed
+
+- Radical Red calc: the trainers follow the order of the places in the game. All the main battles
+  are listed, such as the trainers of the Nugget Bridge and the Grunt at its end; teams left over
+  from Fire Red are gone.
+- Calc: with the sections one under the other, the picks come before the two fighters.
+- Calc: the trainers already beaten leave the list, unless "Show beaten trainers" is checked.
+- Calc: the moves that hit 2 to 5 times count for two hits on your side (four with Loaded Dice, five
+  with Skill Link) and for five on the opponent's.
+- New look for the list of items and its tooltip.
+- Calc: "Level up all" raises everyone under the level cap of the trainer, in your save too. It
+  replaces the "All at level" checkbox, and is only there when someone is under it.
+- Picks: the Pokémon that knock out in one hit before the foe can strike come first.
+- Save Editor: a move filter is only offered when a move it shows is known or can be learnt now.
+
+### Fixed
+
+- Radical Red and Unbound: every Pokémon of the PC is read and can be edited, in the 25 boxes. Those
+  past the first 67 slots of the PC and in boxes 20 to 24 were missing.
+- Two Pokémon with the same internal identity no longer hide each other in the team, the PC and the
+  Save Editor. Swapping one for the other in the team no longer erases the first from the save.
+- Calc: the trainer stays the same when the team changes on another page.
+- Save Editor: the move filters and the moves are one section again.
+- Soul Link: the connection comes back within seconds when a player reloads the page.
+- Soul Link: the room is still there after closing the browser, until one of the players leaves it.
 
 ## [1.14.2] - 2026-10-12
 
