@@ -98,7 +98,9 @@
             <span class="status-dot waiting" aria-hidden="true"></span>
             <p>
               Reconnecting to room <b>{{ soulLink.roomCode() }}</b>…
-              <span class="hint">The other player may be reloading the page.</span>
+              <span class="hint"
+                >The other player may be away: this goes on until they are back.</span
+              >
             </p>
             <button type="button" class="ghost-button" (click)="soulLink.disconnect()">
               Leave the room

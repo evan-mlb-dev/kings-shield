@@ -59,6 +59,31 @@ describe('SoulLinkService', () => {
     soulLink.partnerSave.set({ trainerName: 'You', mons: [x, y, z] });
   });
 
+  it('goes back to the room of the last visit, with the draft that starts the run', () => {
+    const starter = { draft: { id: 'd', picks: [] }, side: 'host' };
+    const kept = { code: 'ABC234', host: true, at: Date.now(), starter };
+    const start = (enabled: boolean, room: object) => {
+      sessionStorage.clear();
+      localStorage.setItem('king_shield_soul_link', String(enabled));
+      localStorage.setItem('king_shield_soul_room', JSON.stringify(room));
+      TestBed.resetTestingModule();
+      return TestBed.inject(SoulLinkService);
+    };
+    expect(start(false, kept).roomCode()).toBeNull();
+    expect(start(true, { ...kept, at: 0 }).roomCode()).toBeNull();
+    const back = start(true, kept);
+    expect([back.roomCode(), back.isHost(), back.status()]).toEqual([
+      'ABC234',
+      true,
+      'reconnecting',
+    ]);
+    expect(back.starter()).toEqual(starter);
+    // Left on purpose: not again
+    back.disconnect();
+    expect(localStorage.getItem('king_shield_soul_room')).toBeNull();
+    sessionStorage.clear();
+  });
+
   const pairKeys = () =>
     soulLink.pairs().map((p) => [pokemonKey(p.mine), pokemonKey(p.theirs), p.manual]);
 

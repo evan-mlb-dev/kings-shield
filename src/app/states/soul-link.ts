@@ -24,13 +24,17 @@ export type ConnectionStatus =
 const STARTER_KEY = 'king_shield_starter_draft_v3';
 const PLAYER_NAME_KEY = 'king_shield_player_name';
 
-// The room survives a reload of the tab (sessionStorage), not its closing
+// The room of this tab (sessionStorage), and the last one of the browser, for when it is opened again
 const SESSION_KEY = 'king_shield_soul_session';
-const SESSION_TTL = 12 * 60 * 60 * 1000;
+const KEPT_KEY = 'king_shield_soul_room';
+const SESSION_TTL = 30 * 24 * 60 * 60 * 1000;
+/** Held by the tab that is in the room: another tab must not take its place */
+const ROOM_LOCK = 'king_shield_soul_room';
 /** Retry delays while reconnecting, the last one repeats */
 const RETRY_DELAYS = [1000, 2000, 3000, 5000, 8000, 10000];
-/** Reconnecting stops after this long without success */
-const GIVE_UP_AFTER = 10 * 60 * 1000;
+/** After this long, the other player has probably closed their browser: retries are spaced out */
+const SLOW_AFTER = 10 * 60 * 1000;
+const SLOW_DELAY = 60 * 1000;
 /** Peer errors worth retrying once the room was set up */
 const RECOVERABLE = new Set([
   'unavailable-id',
@@ -47,11 +51,21 @@ interface RoomSession {
   code: string;
   host: boolean;
   at: number;
+  /** Tells the host that the guest is the same one, back from a reload */
+  guest?: string;
 }
 
-function readSession(): RoomSession | null {
+/** With the draft that starts the run: only the host has it */
+interface KeptRoom extends RoomSession {
+  starter: StarterState | null;
+}
+
+const readSession = () => readRoom<RoomSession>(() => sessionStorage.getItem(SESSION_KEY));
+const readKept = () => readRoom<KeptRoom>(() => localStorage.getItem(KEPT_KEY));
+
+function readRoom<T extends RoomSession>(stored: () => string | null): T | null {
   try {
-    const session = JSON.parse(sessionStorage.getItem(SESSION_KEY) ?? 'null') as RoomSession | null;
+    const session = JSON.parse(stored() ?? 'null') as T | null;
     return session && Date.now() - session.at < SESSION_TTL ? session : null;
   } catch {
     return null;
@@ -60,6 +74,8 @@ function readSession(): RoomSession | null {
 
 function writeSession(session: RoomSession | null): void {
   try {
+    // Not in a room: the one kept is of another tab
+    if (!session && readSession()) localStorage.removeItem(KEPT_KEY);
     if (session) sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
     else sessionStorage.removeItem(SESSION_KEY);
   } catch {
@@ -728,6 +744,7 @@ export class SoulLinkService {
   constructor() {
     const session = readSession();
     if (session && this.enabled()) void this.resume(session);
+    else if (this.enabled()) this.resumeKept();
     if (typeof document !== 'undefined') {
       // Back from sleep or offline: retry now instead of waiting for the next attempt
       const retryNow = () => {
@@ -740,6 +757,11 @@ export class SoulLinkService {
       };
       document.addEventListener('visibilitychange', retryNow);
       window.addEventListener('online', retryNow);
+      // Leaves at once: the room code is free again, and the other player does not wait for a
+      // timeout. Runs again when the page comes back from the history
+      window.addEventListener('pagehide', () => {
+        if (this.peer && readSession()) this.scheduleReconnect();
+      });
     }
 
     effect(() => {
@@ -753,6 +775,7 @@ export class SoulLinkService {
       try {
         if (starter) sessionStorage.setItem(STARTER_KEY, JSON.stringify(starter));
         else sessionStorage.removeItem(STARTER_KEY);
+        this.keepRoom();
       } catch {
         // Storage unavailable: a reload loses the draft
       }
@@ -847,12 +870,21 @@ export class SoulLinkService {
     this.established = true;
     this.retryCount = 0;
     this.reconnectingSince = null;
-    writeSession({ code, host: true, at: Date.now() });
+    this.enter({ code, host: true, at: Date.now() });
     peer.on('connection', (conn) => {
       // One partner at a time
-      if (this.conn) {
-        conn.on('open', () => conn.close());
-        return;
+      const old = this.conn;
+      if (old) {
+        const guest = conn.metadata?.guest;
+        if (!guest || guest !== old.metadata?.guest) {
+          conn.on('open', () => conn.close());
+          return;
+        }
+        // The same one after a reload, before the old connection was seen as lost
+        this.conn = null;
+        old.close();
+        this.clearPartner();
+        this.status.set('waiting');
       }
       this.attach(conn);
     });
@@ -872,8 +904,10 @@ export class SoulLinkService {
     this.roomCode.set(code);
     this.isHost.set(false);
     this.status.set(resuming ? 'reconnecting' : 'connecting');
-    writeSession({ code, host: false, at: Date.now() });
-    this.attach(peer.connect(PEER_PREFIX + code, { reliable: true }));
+    const known = readSession();
+    const guest = (known?.code === code && known.guest) || crypto.randomUUID();
+    this.enter({ code, host: false, at: Date.now(), guest });
+    this.attach(peer.connect(PEER_PREFIX + code, { reliable: true, metadata: { guest } }));
   }
 
   /** Leaves the room (and closes it when hosting): no reconnection after this */
@@ -884,6 +918,8 @@ export class SoulLinkService {
     this.reconnectingSince = null;
     this.established = false;
     writeSession(null);
+    this.releaseRoom?.();
+    this.releaseRoom = null;
     this.teardown();
     this.status.set('idle');
     this.roomCode.set(null);
@@ -901,10 +937,53 @@ export class SoulLinkService {
     this.clearPartner();
   }
 
+  private enter(session: RoomSession): void {
+    writeSession(session);
+    this.keepRoom();
+    this.holdRoom();
+  }
+
+  /** For the next time the browser is opened */
+  private keepRoom(): void {
+    const session = readSession();
+    if (!session) return;
+    try {
+      const kept: KeptRoom = { ...session, starter: untracked(this.starter) };
+      localStorage.setItem(KEPT_KEY, JSON.stringify(kept));
+    } catch {
+      // Storage unavailable: the room only lasts as long as the tab
+    }
+  }
+
+  private releaseRoom: (() => void) | null = null;
+
+  /** Until the room is left or the tab closed. The tab that had it may still be reloading: waits */
+  private holdRoom(): void {
+    if (this.releaseRoom || !navigator.locks) return;
+    const left = new Promise<void>((resolve) => (this.releaseRoom = resolve));
+    void navigator.locks.request(ROOM_LOCK, () => left);
+  }
+
+  /** Back into the room after the browser was closed, unless another tab is in it */
+  private resumeKept(): void {
+    if (!readKept()) return;
+    const back = () => {
+      const kept = readKept();
+      if (!kept || this.status() !== 'idle') return;
+      const { starter, ...session } = kept;
+      writeSession(session);
+      this.starter.set(starter);
+      void this.resume(session);
+    };
+    if (!navigator.locks) back();
+    else void navigator.locks.request(ROOM_LOCK, { ifAvailable: true }, (lock) => lock && back());
+  }
+
   /** Back into the room after a reload or a lost connection */
   private resume(session: RoomSession): Promise<void> {
     this.retryTimer = null;
     this.established = true;
+    this.holdRoom();
     this.reconnectingSince ??= Date.now();
     this.roomCode.set(session.code);
     this.isHost.set(session.host);
@@ -919,14 +998,13 @@ export class SoulLinkService {
     }
     this.teardown();
     this.reconnectingSince ??= Date.now();
-    if (Date.now() - this.reconnectingSince > GIVE_UP_AFTER) {
-      this.fail('Connection lost. Create or join a room again.');
-      return;
-    }
     this.status.set('reconnecting');
     this.roomCode.set(session.code);
     this.isHost.set(session.host);
-    const delay = RETRY_DELAYS[Math.min(this.retryCount++, RETRY_DELAYS.length - 1)];
+    const slow = Date.now() - this.reconnectingSince > SLOW_AFTER;
+    const delay = slow
+      ? SLOW_DELAY
+      : RETRY_DELAYS[Math.min(this.retryCount++, RETRY_DELAYS.length - 1)];
     if (this.retryTimer) clearTimeout(this.retryTimer);
     this.retryTimer = setTimeout(() => void this.resume(session), delay);
   }
