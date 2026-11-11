@@ -4,6 +4,12 @@ All notable changes to King's Shield. Versions follow [Semantic Versioning](http
 **major** for breaking changes (old saves or runs no longer read), **minor** for new features,
 **patch** for fixes.
 
+## [Unreleased]
+
+### Changed
+
+- Team Building: the Pokémon with a priority are on a line of their own, above the PC.
+
 ## [1.15.0] - 2026-11-11
 
 ### Added

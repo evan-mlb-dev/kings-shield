@@ -213,19 +213,62 @@
           <app-pc-score [mons]="availableMons()" />
         </div>
 
+        @if (gameState.pkmnData()) {
+          <section class="priority-section" aria-labelledby="priority-title">
+            <h3 class="reserve-title" id="priority-title">
+              Priority <span class="count">{{ priorityPc().length }}</span>
+            </h3>
+            <div
+              class="pc priority"
+              cdkDropList
+              cdkDropListOrientation="mixed"
+              cdkDropListSortingDisabled
+              [cdkDropListData]="priorityPc()"
+              [cdkDropListEnterPredicate]="noOneEnters"
+            >
+              @for (entry of priorityPc(); track entry.key) {
+                <div
+                  class="pc-slot"
+                  [attr.data-mon]="entry.key"
+                  cdkDrag
+                  [cdkDragData]="entry"
+                  [cdkDragDisabled]="drafting()"
+                  [class.sl-highlight]="soulLink.highlightedMine() === entry.key"
+                  [class.sl-dim]="drafting() && !soulLink.pickableMine().has(entry.key)"
+                  [class.sl-pickable]="
+                    drafting() &&
+                    !!soulLink.draft()?.myTurn &&
+                    soulLink.pickableMine().has(entry.key)
+                  "
+                  (mouseenter)="hoverMine(entry)"
+                  (mouseleave)="soulLink.unhover()"
+                  (dblclick)="add(entry)"
+                >
+                  <app-pokemon-card [pokemon]="entry.mon" variant="mini" />
+                  <app-pc-badges [filter]="filter" [entry]="entry" />
+                  <app-priority-badge [key]="entry.key" />
+                  <div class="drag-placeholder" *cdkDragPlaceholder></div>
+                </div>
+              } @empty {
+                <p class="empty-message">Right-click a Pokémon to give it a priority.</p>
+              }
+            </div>
+          </section>
+        }
+
         <div
           class="pc"
           #pcGrid
           cdkDropList
           cdkDropListOrientation="mixed"
           [cdkDropListSortingDisabled]="!filter.canReorder()"
-          [cdkDropListData]="visiblePc()"
+          [cdkDropListData]="otherPc()"
           (cdkDropListEntered)="capturePcLayout()"
           [cdkDropListSortPredicate]="pcSortPredicate"
           (cdkDropListSorted)="onPcSorted($event)"
           (cdkDropListDropped)="dropOnPc($event)"
         >
-          @for (entry of visiblePc(); track entry.key) {
+          @for (entry of otherPc(); track entry.key) {
             <div
               class="pc-slot"
               [attr.data-mon]="entry.key"
@@ -252,9 +295,9 @@
               @if (!gameState.pkmnData()) {
                 Load a save file to see your Pokémon.
               } @else if (filter.hasFilters()) {
-                No Pokémon matches these filters.
+                No {{ priorityPc().length ? 'other ' : '' }}Pokémon matches these filters.
               } @else {
-                The PC is empty.
+                {{ priorityPc().length ? 'Everyone here has a priority.' : 'The PC is empty.' }}
               }
             </p>
           }

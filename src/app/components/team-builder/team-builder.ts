@@ -197,9 +197,20 @@ export class TeamBuilder {
   );
   protected readonly visiblePc = computed(() => {
     const reserved = new Set(this.pcFilters.reserve());
-    const list = this.filter.visible().filter((e) => !reserved.has(e.key));
-    return this.priorities.sort(list, (e) => e.key);
+    return this.filter.visible().filter((e) => !reserved.has(e.key));
   });
+  /** On a line of their own above the PC, from priority 1 to 10 */
+  protected readonly priorityPc = computed(() =>
+    this.priorities.sort(
+      this.visiblePc().filter((e) => this.priorities.of(e.key)),
+      (e) => e.key,
+    ),
+  );
+  protected readonly otherPc = computed(() =>
+    this.visiblePc().filter((e) => !this.priorities.of(e.key)),
+  );
+  /** Only a right-click gives a priority */
+  protected readonly noOneEnters = () => false;
 
   protected readonly visibleReserve = computed(() => {
     const order = this.pcFilters.reserve();
