@@ -213,7 +213,7 @@
           <app-pc-score [mons]="availableMons()" />
         </div>
 
-        @if (gameState.pkmnData()) {
+        @if (priorityPc().length) {
           <section class="priority-section" aria-labelledby="priority-title">
             <h3 class="reserve-title" id="priority-title">
               Priority <span class="count">{{ priorityPc().length }}</span>
@@ -249,8 +249,6 @@
                   <app-priority-badge [key]="entry.key" />
                   <div class="drag-placeholder" *cdkDragPlaceholder></div>
                 </div>
-              } @empty {
-                <p class="empty-message">Right-click a Pokémon to give it a priority.</p>
               }
             </div>
           </section>
