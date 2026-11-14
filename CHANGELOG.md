@@ -10,6 +10,11 @@ All notable changes to King's Shield. Versions follow [Semantic Versioning](http
 
 - Team Building: the Pokémon with a priority are on a line of their own, above the PC.
 
+### Fixed
+
+- Save Editor: "New moves" also lists those of the levels gained in the game, once the new save is
+  loaded, and stays after a refresh of the page.
+
 ## [1.15.0] - 2026-11-11
 
 ### Added

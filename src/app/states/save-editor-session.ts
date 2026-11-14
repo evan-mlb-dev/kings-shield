@@ -1,12 +1,4 @@
-import {
-  computed,
-  effect,
-  inject,
-  Injectable,
-  linkedSignal,
-  signal,
-  untracked,
-} from '@angular/core';
+import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { PokemonDb } from '../models/pokemon/pokemon-db';
 import { Analytics } from '../services/analytics';
 import { Pokemon } from '../services/pokemon.models';
@@ -40,6 +32,7 @@ import type { PlayerLook } from '../shared/player-looks';
 import { writeCharacter } from '../services/radical-red-player';
 import { GameStateService, MAX_TEAM_SIZE, markTwins, pokemonKey } from './game-state';
 import { MoveRemindersState } from './move-reminders';
+import { LevelGains } from './level-gains';
 import { PrioritiesState } from './priorities';
 import { SaveBytesState } from './save-bytes';
 import { SoulLinkService } from './soul-link';
@@ -190,6 +183,7 @@ export class SaveEditorSession {
   private readonly analytics = inject(Analytics);
   private readonly reminders = inject(MoveRemindersState);
   private readonly priorities = inject(PrioritiesState);
+  private readonly gains = inject(LevelGains);
 
   private editor: SaveEditor | null = null;
   private original: Uint8Array | null = null;
@@ -325,12 +319,10 @@ export class SaveEditorSession {
   );
   readonly hasChanges = computed(() => this.hasEdits() || this.partyChanged());
 
-  /** Levels before the last change, by Pokémon: kept once saved, until another file is loaded */
-  private readonly _levelsBefore = linkedSignal<number, ReadonlyMap<string, number>>({
-    source: () => this.gameState.loads(),
-    computation: () => new Map(),
-  });
-  readonly levelsBefore = this._levelsBefore.asReadonly();
+  /** Its level before the last ones it gained: here, or between two saves loaded */
+  levelBefore(key: string): number | undefined {
+    return this._changes().find((c) => c.key === key)?.levelBefore ?? this.gains.before(key);
+  }
 
   constructor() {
     effect(() => {
@@ -1218,6 +1210,7 @@ export class SaveEditorSession {
     this.renamed.set(original, newKey);
     this.reminders.rename(oldKey, newKey);
     this.priorities.rename(oldKey, newKey);
+    this.gains.rename(oldKey, newKey);
     const locks = this.locks().get(oldKey);
     if (locks) this.setLocks(newKey, locks);
     this.setOtherAbility(newKey, this.otherAbilities().get(oldKey));
@@ -1230,11 +1223,6 @@ export class SaveEditorSession {
     fields: ChangedFields,
   ): void {
     const species = this.db.species.get(mon.speciesId)?.name ?? `#${mon.speciesId}`;
-    const pending = this._changes().find((c) => c.key === oldKey)?.levelBefore;
-    const before = pending ?? fields.levelBefore ?? this.levelsBefore().get(oldKey);
-    if (before !== undefined) {
-      this._levelsBefore.update((levels) => new Map(levels).set(newKey, before));
-    }
     this._changes.update((changes) => {
       const previous = changes.find((c) => c.key === oldKey);
       // Evolving or renaming twice: keep the first species and name

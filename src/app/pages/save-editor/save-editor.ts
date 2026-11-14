@@ -1531,12 +1531,11 @@ export class SaveEditorPage {
     return moves.sort((a, b) => Number(b.available) - Number(a.available) || power(b) - power(a));
   });
 
-  /** Moves brought by the levels just gained, saved or not */
+  /** Moves brought by the last levels gained, here or in the game */
   protected readonly newMoves = computed<ReadonlySet<number>>(() => {
     const selected = this.selected();
     if (!selected) return new Set();
-    // Those of the level cap button too, which is applied at once
-    const before = this.session.levelsBefore().get(selected.key) ?? selected.mon.level ?? 100;
+    const before = this.session.levelBefore(selected.key) ?? selected.mon.level ?? 100;
     return new Set(
       this.learnables()
         .filter((l) => l.level !== null && l.level > before && l.level <= this.level())

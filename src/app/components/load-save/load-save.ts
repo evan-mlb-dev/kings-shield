@@ -4,6 +4,7 @@ import { gameVersion } from '../../services/game-version';
 import { SaveFileParser } from '../../services/save-file-parser';
 import { GameEditionState } from '../../states/game-edition';
 import { GameStateService } from '../../states/game-state';
+import { LevelGains } from '../../states/level-gains';
 import { SaveBytesState } from '../../states/save-bytes';
 import { GAME_CHOICES, ShownGame } from '../../states/shown-game';
 
@@ -21,6 +22,11 @@ export class LoadSave {
   private saveBytes = inject(SaveBytesState);
   private analytics = inject(Analytics);
   private editions = inject(GameEditionState);
+
+  constructor() {
+    // Compares the levels of every save loaded, whatever the page
+    inject(LevelGains);
+  }
 
   protected readonly shown = inject(ShownGame);
   protected readonly choices = GAME_CHOICES;

@@ -125,13 +125,13 @@ describe.skipIf(!hasSave)('SaveEditorSession (real save)', () => {
     // Applying it again changes nothing
     expect(session.applyLevelCap(cap)).toEqual({ raised: 0, lowered: 0, skipped: 0 });
 
-    // Still known once saved, for the moves the new levels brought; not with another file
+    // Still known once saved, for the moves the new levels brought
+    const gained = all.filter((p) => levelOf(p) < cap);
+    expect(gained.length).toBeGreaterThan(0);
     session.saveToSite();
     TestBed.tick();
     expect(session.changes()).toEqual([]);
-    expect(session.levelsBefore().get(change.key)).toBe(levelOf(first));
-    gameState.setPkmnData(before);
-    expect(session.levelsBefore().size).toBe(0);
+    for (const p of gained) expect(session.levelBefore(pokemonKey(p))).toBe(levelOf(p));
   });
 
   it('leaves the fainted Pokémon out of the editor and of the level cap', () => {
