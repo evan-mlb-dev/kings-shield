@@ -14,6 +14,7 @@ All notable changes to King's Shield. Versions follow [Semantic Versioning](http
 
 - Save Editor: "New moves" also lists those of the levels gained in the game, once the new save is
   loaded, and stays after a refresh of the page.
+- Save Editor: the "Load a build" menu opens over the move filters, not behind them.
 
 ## [1.15.0] - 2026-11-11
 

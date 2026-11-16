@@ -575,10 +575,17 @@ app-move-learner {
 .tabs-row.split {
   @container form-panel (width >= 894px) {
     position: relative;
-    isolation: isolate;
+    /* Its menu opens over the filters */
+    z-index: 2;
+    /* The row is as wide as the filters under it */
+    pointer-events: none;
     background: none;
     border-color: transparent;
     box-shadow: none;
+
+    > * {
+      pointer-events: auto;
+    }
 
     &::before {
       position: absolute;
