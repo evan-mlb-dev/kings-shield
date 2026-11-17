@@ -23,7 +23,7 @@ import movesJson from '../../data/moves.json';
 import naturesJson from '../../data/natures.json';
 import speciesJson from '../../data/species.json';
 import growthRatesJson from '../../data/growth-rates.json';
-import growthRateOverridesJson from '../../data/growth-rate-overrides.json';
+import radicalRedGrowthRatesJson from '../../data/radical-red/growth-rates.json';
 import smogonJson from '../../data/smogon.json';
 import typesJson from '../../data/types.json';
 import weightsJson from '../../data/weights.json';
@@ -121,7 +121,7 @@ interface GameData {
   locations?: Record<string, string>;
   /** Wild Pokémon of each map; Elite Redux: gifts and static Pokémon too */
   encounters?: Place[];
-  growthRate?: (s: RawSpecies) => GrowthRate | null;
+  growthRate?: (s: RawSpecies, id: string) => GrowthRate | null;
   /** Elite Redux: species the Soul Link draft can offer */
   draftPool?: number[];
   /** Elite Redux: recommended builds, by species ID */
@@ -142,7 +142,8 @@ const moveFlags = moveFlagsJson as Record<string, string[] | undefined>;
 const moveKey = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '');
 
 const growthRates = growthRatesJson as Record<string, string>;
-const growthOverrides = growthRateOverridesJson as Record<string, string | null>;
+/** Those of Radical Red that are not the official ones, by species ID */
+const radicalRedGrowthRates = radicalRedGrowthRatesJson as Record<string, string>;
 
 const RADICAL_RED: GameData = {
   species: speciesJson as Record<string, RawSpecies>,
@@ -152,10 +153,8 @@ const RADICAL_RED: GameData = {
   smogon: smogonJson as Record<string, { tier: string; path: string }>,
   weights: weightsJson['radical-red'],
   encounters: radicalRedEncountersJson as unknown as Place[],
-  growthRate: (s) =>
-    s.name in growthOverrides
-      ? (growthOverrides[s.name] as GrowthRate | null)
-      : ((growthRates[s.dex] as GrowthRate | undefined) ?? null),
+  growthRate: (s, id) =>
+    ((radicalRedGrowthRates[id] ?? growthRates[s.dex]) as GrowthRate | undefined) ?? null,
 };
 
 /** Elite Redux 2.65 final: its data, and the builds that are not those of 2.65.5 */
@@ -364,7 +363,7 @@ export class PokemonDb implements PokemonLookup {
         innateIds: s.innateIds ?? [],
         baseStats: s.baseStats,
         growthRate: data.growthRate
-          ? data.growthRate(s)
+          ? data.growthRate(s, id)
           : ((s.growthRate as GrowthRate | null | undefined) ?? null),
         tier: data.smogon[id]?.tier ?? null,
         smogonPath: data.smogon[id]?.path ?? null,

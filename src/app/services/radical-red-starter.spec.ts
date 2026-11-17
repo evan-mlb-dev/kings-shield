@@ -47,16 +47,11 @@ describe('Radical Red start', () => {
     const names = pool.map((id) => db.species.get(id)!.name);
     expect(pool.length).toBeGreaterThan(400);
     for (const name of ['Gyarados', 'Garchomp', 'Roaring Moon']) expect(names).toContain(name);
-    for (const name of [
-      'Magikarp',
-      'Mewtwo',
-      'Zacian',
-      'Ogerpon',
-      'Tapu Koko',
-      'Type: Null',
-      'Palafin',
-    ])
+    for (const name of ['Magikarp', 'Mewtwo', 'Zacian', 'Ogerpon', 'Tapu Koko', 'Type: Null'])
       expect(names).not.toContain(name);
+    // Palafin, but not its Hero Form
+    expect(pool).toContain(864);
+    expect(pool).not.toContain(865);
     for (const name of ['Charizard', 'Snorlax', 'Aegislash', 'Greninja', 'Minior'])
       expect(names.filter((n) => n === name)).toHaveLength(1);
 

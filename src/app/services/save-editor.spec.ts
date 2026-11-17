@@ -473,13 +473,15 @@ describe('sameGenderByte', () => {
 });
 
 describe('Radical Red experience curves', () => {
-  it('uses the curves seen in real saves, and none when unknown', () => {
+  it('uses the curves of the game, not the official ones', () => {
     const db = TestBed.inject(PokemonDb);
     const rate = (name: string) =>
       [...db.species.values()].find((s) => s.name === name)?.growthRate;
     expect(rate('Iron Thorns')).toBe('medium-fast');
     expect(rate('Pawmot')).toBe('slow');
-    expect(rate('Varoom')).toBeNull();
+    expect(rate('Varoom')).toBe('fast');
+    expect(rate('Roaring Moon')).toBe('medium-fast');
+    expect(rate('Charcadet')).toBe('medium-fast');
     expect(rate('Charmander')).toBe('medium-slow');
   });
 

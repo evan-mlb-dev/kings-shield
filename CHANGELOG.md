@@ -4,6 +4,12 @@ All notable changes to King's Shield. Versions follow [Semantic Versioning](http
 **major** for breaking changes (old saves or runs no longer read), **minor** for new features,
 **patch** for fixes.
 
+## [1.15.2] - 2026-11-24
+
+### Fixed
+
+- Radical Red: 68 Pokémon, such as Roaring Moon and Charcadet, follow the experience curve of the game. Their level in the PC and the experience the Save Editor gives them are now right, and Varoom, Finizen and Palafin can change level.
+
 ## [1.15.1] - 2026-11-16
 
 ### Changed

@@ -44,7 +44,7 @@ const BATTLE_FORMS = new Set([
   1203, // Morpeko, Hangry Mode
 ]);
 
-/** What the draft can offer; without its experience curve (Palafin), a level cannot be written */
+/** What the draft can offer; without its experience curve, a level cannot be written */
 export function radicalRedPool(lookup: PokemonLookup): number[] {
   return dexEntries(lookup)
     .filter(
