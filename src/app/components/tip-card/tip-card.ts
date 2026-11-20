@@ -21,7 +21,7 @@ export type Tip = Ability | Item | StatusInfo;
           </svg>
         </span>
       }
-      <b>{{ about().name }}</b>
+      <b>{{ name() }}</b>
       @if (label()) {
         <span class="state">{{ label() }}</span>
       }
@@ -140,6 +140,10 @@ export type Tip = Ability | Item | StatusInfo;
 })
 export class TipCard {
   readonly about = input.required<Tip>();
+  protected readonly name = computed(() => {
+    const about = this.about();
+    return 'label' in about ? about.label : about.name;
+  });
   readonly label = input('');
   readonly hint = input<string | null>();
   /** For those the player switches on and off */

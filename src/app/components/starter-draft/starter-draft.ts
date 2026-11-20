@@ -203,7 +203,7 @@ export class StarterDraftPanel {
     const species = offer && this.db.species.get(offer.id);
     if (!offer || !species) return null;
     const abilities = (ids: readonly number[]) =>
-      [...new Set(ids)].map((id) => this.db.abilities.get(id)).filter((a) => !!a);
+      [...new Set(ids)].map((id) => this.db.abilityOf(offer.id, id)).filter((a) => !!a);
     return {
       ...offer,
       baseStats: species.baseStats,

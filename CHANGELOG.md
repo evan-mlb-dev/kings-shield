@@ -9,6 +9,7 @@ All notable changes to King's Shield. Versions follow [Semantic Versioning](http
 ### Fixed
 
 - Radical Red: 68 Pokémon, such as Roaring Moon and Charcadet, follow the experience curve of the game. Their level in the PC and the experience the Save Editor gives them are now right, and Varoom, Finizen and Palafin can change level.
+- Radical Red: an ability has the name the game gives it on each Pokémon, such as Air Lock for Rayquaza, instead of "Cloud Nine / Air Lock".
 
 ## [1.15.1] - 2026-11-16
 

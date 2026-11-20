@@ -208,8 +208,10 @@ export class CalcFighter {
   }
 
   protected readonly abilities = computed(() => {
-    const own = new Set(this.db.species.get(this.build().speciesId)?.abilityIds.filter((id) => id));
-    const all = [...this.db.abilities.values()];
+    const { speciesId } = this.build();
+    const own = new Set(this.db.species.get(speciesId)?.abilityIds.filter((id) => id));
+    this.db.game();
+    const all = [...this.db.abilities.keys()].map((id) => this.db.abilityOf(speciesId, id)!);
     return {
       own: all.filter((ability) => own.has(ability.id)),
       others: all

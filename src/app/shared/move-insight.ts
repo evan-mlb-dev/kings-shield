@@ -69,9 +69,10 @@ export function moveInsight(move: Move, mon: Pokemon): MoveInsight {
   let single = 0;
   let stab = ruled.own;
   const item = mon.workingItem;
-  for (const { name, rules } of item ? [...mon.activeAbilities, item] : mon.activeAbilities) {
-    const effects = effectsOn(ruled, rules, stab, move.traits);
+  for (const source of item ? [...mon.activeAbilities, item] : mon.activeAbilities) {
+    const effects = effectsOn(ruled, source.rules, stab, move.traits);
     if (!effects.length) continue;
+    const name = 'label' in source ? source.label : source.name;
     boosts.push({ source: name, text: effects.map(describe).join(', ') });
     for (const rule of effects) {
       if (rule.stab) stab = true;

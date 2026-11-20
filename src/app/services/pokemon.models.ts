@@ -57,8 +57,16 @@ export class Ability {
     public readonly rules: readonly MoveRule[] = [],
     /** What it is mostly about (Elite Redux) */
     public readonly archetype: ArchetypeId | null = null,
+    /** The name to show: Radical Red joins those of the abilities that do the same ("A / B") */
+    public readonly label: string = name.split(' / ')[0],
   ) {
     Object.freeze(this);
+  }
+
+  /** The same ability, under the name it has on some species */
+  as(label: string): Ability {
+    const { id, name, description, effect, parts, rules, archetype } = this;
+    return new Ability(id, name, description, effect, parts, rules, archetype, label);
   }
 
   /** Its description, then those of the abilities it combines */
@@ -191,6 +199,8 @@ export interface PokemonLookup {
   moves: ReadonlyMap<number, Move>;
   types?: ReadonlyMap<string, PokemonType>;
   abilities: ReadonlyMap<number, Ability>;
+  /** With the name it has on this species, when there are several */
+  abilityOf?(speciesId: number, abilityId: number): Ability | undefined;
   items: ReadonlyMap<number, Item>;
   natures: readonly Nature[];
 }
@@ -340,6 +350,15 @@ export class Pokemon {
     const level =
       parsed.level ??
       (species?.growthRate ? levelFromExperience(species.growthRate, parsed.experience) : null);
+    const ability = parsed.unknown?.abilities
+      ? null
+      : (parsed.abilityId && lookup.abilities.get(parsed.abilityId)) ||
+        Pokemon.resolveAbility(
+          randomizedAbilityIds(species?.abilityIds ?? [], parsed.speciesId, parsed.randomAbilities),
+          parsed.abilitySlot,
+          !!parsed.hiddenAbility,
+          lookup.abilities,
+        );
     const innates = parsed.unknown?.innates
       ? []
       : (species?.innateIds ?? []).flatMap((id, i): Innate[] => {
@@ -359,19 +378,7 @@ export class Pokemon {
       parsed.nickname || speciesName,
       parsed.unknown?.types ? [] : Pokemon.typesOf(parsed, parsed.speciesId, lookup),
       parsed.moves.map((id) => lookup.moves.get(id)).filter((m): m is Move => !!m),
-      parsed.unknown?.abilities
-        ? null
-        : (parsed.abilityId && lookup.abilities.get(parsed.abilityId)) ||
-            Pokemon.resolveAbility(
-              randomizedAbilityIds(
-                species?.abilityIds ?? [],
-                parsed.speciesId,
-                parsed.randomAbilities,
-              ),
-              parsed.abilitySlot,
-              !!parsed.hiddenAbility,
-              lookup.abilities,
-            ),
+      (ability && lookup.abilityOf?.(parsed.speciesId, ability.id)) ?? ability,
       lookup.items.get(parsed.heldItem) ?? null,
       lookup.natures[parsed.nature ?? parsed.personality % 25] ?? null,
       level,

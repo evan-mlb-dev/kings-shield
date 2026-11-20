@@ -23,6 +23,7 @@ import movesJson from '../../data/moves.json';
 import naturesJson from '../../data/natures.json';
 import speciesJson from '../../data/species.json';
 import growthRatesJson from '../../data/growth-rates.json';
+import abilityNamesJson from '../../data/radical-red/ability-names.json';
 import radicalRedGrowthRatesJson from '../../data/radical-red/growth-rates.json';
 import smogonJson from '../../data/smogon.json';
 import typesJson from '../../data/types.json';
@@ -122,6 +123,8 @@ interface GameData {
   /** Wild Pokémon of each map; Elite Redux: gifts and static Pokémon too */
   encounters?: Place[];
   growthRate?: (s: RawSpecies, id: string) => GrowthRate | null;
+  /** Radical Red: abilities that have another name on a species, by species ID then ability ID */
+  abilityNames?: Record<string, Record<string, string>>;
   /** Elite Redux: species the Soul Link draft can offer */
   draftPool?: number[];
   /** Elite Redux: recommended builds, by species ID */
@@ -155,6 +158,7 @@ const RADICAL_RED: GameData = {
   encounters: radicalRedEncountersJson as unknown as Place[],
   growthRate: (s, id) =>
     ((radicalRedGrowthRates[id] ?? growthRates[s.dex]) as GrowthRate | undefined) ?? null,
+  abilityNames: abilityNamesJson,
 };
 
 /** Elite Redux 2.65 final: its data, and the builds that are not those of 2.65.5 */
@@ -286,6 +290,7 @@ export class PokemonDb implements PokemonLookup {
   /** Wild Pokémon, gifts and static Pokémon of each map; empty when the game's are not known */
   encounters: readonly Place[] = [];
 
+  private readonly namedAbilities = new Map<string, Ability>();
   private sprites: Record<string, number | string> = {};
   private locations: Record<string, string> | null = null;
   private itemIcons: Record<string, number | string> = {};
@@ -321,6 +326,11 @@ export class PokemonDb implements PokemonLookup {
     this.fill(await loadGameData(game, edition), game);
     this.edition.set(edition);
     this.game.set(game);
+  }
+
+  /** An ability, with the name it has on this species */
+  abilityOf(speciesId: number, abilityId: number): Ability | undefined {
+    return this.namedAbilities.get(`${speciesId} ${abilityId}`) ?? this.abilities.get(abilityId);
   }
 
   /** Species ID whose sprite shows this species */
@@ -417,6 +427,13 @@ export class PokemonDb implements PokemonLookup {
         a.id,
         new Ability(a.id, a.name, a.description, a.effect, parts, rules, archetype),
       );
+    }
+    this.namedAbilities.clear();
+    for (const [species, names] of Object.entries(data.abilityNames ?? {})) {
+      for (const [id, name] of Object.entries(names)) {
+        const ability = this.abilities.get(Number(id));
+        if (ability) this.namedAbilities.set(`${species} ${id}`, ability.as(name));
+      }
     }
     this.items.clear();
     for (const i of data.items)

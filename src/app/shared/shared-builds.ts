@@ -164,7 +164,7 @@ function megaOf(build: SharedBuild, db: PokemonDb): ShownBuild['mega'] {
 /** With the data of its game; null when a part of it is not known there */
 export function showBuild(build: SharedBuild, db: PokemonDb): ShownBuild | null {
   const species = db.species.get(build.species);
-  const ability = db.abilities.get(build.ability);
+  const ability = db.abilityOf(build.species, build.ability);
   const nature = db.natures[build.nature];
   const innates = build.innates.map((id) => db.abilities.get(id)).filter((a) => !!a);
   const moves = build.moves.map((id) => db.moves.get(id)).filter((m) => !!m);
@@ -201,6 +201,7 @@ export function showBuild(build: SharedBuild, db: PokemonDb): ShownBuild | null 
     moves: db.moves,
     types: db.types,
     abilities: db.abilities,
+    abilityOf: db.abilityOf.bind(db),
     items: db.items,
     natures: db.natures,
   };

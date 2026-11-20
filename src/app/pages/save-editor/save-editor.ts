@@ -803,7 +803,7 @@ export class SaveEditorPage {
           const allowed = unrestricted || ability.id === this.abilityId();
           return {
             choice: ability.id,
-            name: ability.name,
+            name: ability.label,
             description: ability.description,
             allowed,
             missing: allowed ? [] : ['an item this game does not have'],
@@ -820,7 +820,7 @@ export class SaveEditorPage {
     return ([1, 2, 0] as const)
       .filter((i) => ids[i])
       .map((i) => {
-        const ability = this.db.abilities.get(ids[i]);
+        const ability = this.db.abilityOf(speciesId, ids[i]);
         const choice = (i === 0 ? 2 : i - 1) as AbilityChoice;
         const items = ABILITY_ITEMS[this.db.game()];
         const needed: string[] = [];
@@ -835,7 +835,7 @@ export class SaveEditorPage {
         );
         return {
           choice,
-          name: (ability?.name ?? `#${ids[i]}`) + (i === 0 ? ' (hidden)' : ''),
+          name: (ability?.label ?? `#${ids[i]}`) + (i === 0 ? ' (hidden)' : ''),
           description: ability?.description ?? '',
           allowed: unrestricted || choice === current || missing.length === 0,
           missing,

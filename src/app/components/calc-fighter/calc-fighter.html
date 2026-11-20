@@ -38,7 +38,7 @@
             [app-ability-tip]="who.ability"
             [on]="switched(who.ability?.name)"
             [blocked]="stopped(who.ability?.name)"
-            >{{ who.ability?.name ?? 'No ability' }}</span
+            >{{ who.ability?.label ?? 'No ability' }}</span
           >
           @for (ability of switches(); track ability.name) {
             @if (ability.name === who.ability?.name) {
@@ -437,14 +437,14 @@
             <optgroup label="Its own">
               @for (ability of abilities().own; track ability.id) {
                 <option [value]="ability.id" [selected]="ability.id === build().ability">
-                  {{ ability.name }}
+                  {{ ability.label }}
                 </option>
               }
             </optgroup>
             <optgroup label="Others">
               @for (ability of abilities().others; track ability.id) {
                 <option [value]="ability.id" [selected]="ability.id === build().ability">
-                  {{ ability.name }}
+                  {{ ability.label }}
                 </option>
               }
             </optgroup>

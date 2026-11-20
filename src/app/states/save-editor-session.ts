@@ -430,7 +430,7 @@ export class SaveEditorSession {
         if (current !== before) {
           const ids = this.db.species.get(current.speciesId)?.abilityIds ?? [];
           const id = ids[edit.ability === 2 ? 0 : 1 + edit.ability];
-          fields.ability = this.db.abilities.get(id)?.name ?? `#${id}`;
+          fields.ability = this.db.abilityOf(current.speciesId, id)?.label ?? `#${id}`;
         }
       }
       if (edit.ball !== undefined && edit.ball !== current.ball) {
@@ -446,7 +446,7 @@ export class SaveEditorSession {
       if (abilityId !== undefined && abilityId !== this.abilityOf(current)) {
         if (this.isEliteRedux() && !editor.random.abilities)
           current = this.extend(current, renames);
-        fields.ability = this.db.abilities.get(abilityId)?.name ?? `#${abilityId}`;
+        fields.ability = this.db.abilityOf(current.speciesId, abilityId)?.label ?? `#${abilityId}`;
       }
       const picks: [Target, number][] = [];
       if (abilityId !== undefined) picks.push(['ability', abilityId]);

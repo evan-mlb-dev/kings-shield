@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { PokemonDb } from '../models/pokemon/pokemon-db';
-import { Pokemon } from '../services/pokemon.models';
+import { type Ability, Pokemon } from '../services/pokemon.models';
 import type { ParsedPokemon, Stats } from '../services/save-file-parser';
 import { randomizedAbilityIds } from '../shared/ability-randomizer';
 import { learnableMoves, progressStage, unrestrictedMoves } from '../shared/learnset';
@@ -19,7 +19,8 @@ export interface Loaded {
   notes: string[];
 }
 
-const listOf = (parts: readonly { name: string }[]) => parts.map((p) => p.name).join(', ');
+const listOf = (parts: readonly (Ability | { name: string })[]) =>
+  parts.map((p) => ('label' in p ? p.label : p.name)).join(', ');
 
 /** Gives a shared build to a Pokémon of the save: what it can have now, the rest is told */
 @Injectable({ providedIn: 'root' })
@@ -134,7 +135,7 @@ export class BuildLoader {
   /** With its stone, a Mega has its own ability in the slot of the one it had */
   private giveMegaAbility(mon: ParsedPokemon, { ability, build }: ShownBuild): string[] {
     if (this.session.save()?.randomizer?.abilities) {
-      return [`${ability.name}: not known in a run with random abilities`];
+      return [`${ability.label}: not known in a run with random abilities`];
     }
     const at = this.db.species.get(build.species)?.abilityIds?.indexOf(ability.id) ?? -1;
     if (at >= 0) this.session.apply(mon, { ability: at === 0 ? 2 : at === 1 ? 0 : 1 });

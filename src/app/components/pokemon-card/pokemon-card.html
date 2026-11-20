@@ -92,7 +92,7 @@
         @if (mon.ability?.archetype; as archetype) {
           <app-archetype-icon [archetype]="archetype" />
         }
-        <span class="ability-name">{{ mon.ability?.name ?? '?' }}</span>
+        <span class="ability-name">{{ mon.ability?.label ?? '?' }}</span>
       </dd>
       @if (mon.innates.length) {
         <dt>Innates</dt>

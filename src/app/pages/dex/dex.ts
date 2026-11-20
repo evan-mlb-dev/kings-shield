@@ -294,9 +294,9 @@ export class DexPage {
   protected readonly abilityNames = computed(() => {
     this.db.game();
     const used = new Set(this.all().flatMap((e) => this.abilityIdsOf(e)));
-    return [...new Set([...used].map((id) => this.db.abilities.get(id)?.name ?? ''))]
-      .filter((name) => name)
-      .sort((a, b) => a.localeCompare(b));
+    // Every name of an ability that has several
+    const names = [...used].flatMap((id) => this.db.abilities.get(id)?.name.split(' / ') ?? []);
+    return [...new Set(names)].filter((name) => name).sort((a, b) => a.localeCompare(b));
   });
   protected readonly moveNames = computed(() => {
     this.db.game();
@@ -560,7 +560,7 @@ export class DexPage {
     const ids = randomizedAbilityIds(entry.species.abilityIds, entry.id, random);
     const seen = new Set<number>();
     return [1, 2, 0].flatMap((slot) => {
-      const ability = this.db.abilities.get(ids[slot]);
+      const ability = this.db.abilityOf(entry.id, ids[slot]);
       if (!ability || seen.has(ability.id)) return [];
       seen.add(ability.id);
       return [{ ability, slot }];

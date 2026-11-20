@@ -1234,7 +1234,7 @@ export class CalcState {
       species: this.db.species.get(build.speciesId)!,
       level: build.level,
       nature: this.db.natures[build.nature] ?? null,
-      ability: this.db.abilities.get(build.ability) ?? null,
+      ability: this.db.abilityOf(build.speciesId, build.ability) ?? null,
       abilityOn: false,
       item: this.db.items.get(build.item) ?? null,
       moves: build.moves.map((id) => this.db.moves.get(id)).filter((move) => !!move),

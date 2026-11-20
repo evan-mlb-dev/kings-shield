@@ -94,7 +94,7 @@ import { MoveRow } from '../move-row/move-row';
             }
           </span>
           <span
-            >{{ abilities()[0].name }} <small>{{ abilities()[0].fullDescription }}</small></span
+            >{{ abilities()[0].label }} <small>{{ abilities()[0].fullDescription }}</small></span
           >
         </dd>
       </div>

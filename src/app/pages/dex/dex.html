@@ -402,7 +402,7 @@
               <p class="hint">
                 @if (abilitiesCount()) {
                   @if (ability(); as picked) {
-                    With {{ picked.ability.name }} and the innates.
+                    With {{ picked.ability.label }} and the innates.
                   } @else {
                     Innates counted. Pick an ability to add it.
                   }
@@ -515,10 +515,10 @@
                       [attr.aria-pressed]="picked"
                       (click)="pickAbility(option.slot)"
                     >
-                      {{ option.ability.name }}
+                      {{ option.ability.label }}
                     </button>
                   } @else {
-                    <b class="ability-name">{{ option.ability.name }}</b>
+                    <b class="ability-name">{{ option.ability.label }}</b>
                   }
                   @if (option.slot === 0 && !abilitiesCount()) {
                     <span class="tag">Hidden</span>
@@ -581,7 +581,7 @@
                         @if (build.ability.archetype; as archetype) {
                           <app-archetype-icon [archetype]="archetype" />
                         }
-                        {{ build.ability.name }}
+                        {{ build.ability.label }}
                       </dd>
                     </div>
                     <div>
