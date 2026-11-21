@@ -325,6 +325,7 @@ export class SaveEditorSession {
   }
 
   constructor() {
+    effect(() => this.saveBytes.unsaved.set(this.hasEdits()));
     effect(() => {
       this.saveBytes.bytes();
       untracked(() => this.restart());

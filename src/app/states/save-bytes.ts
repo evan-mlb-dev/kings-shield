@@ -46,6 +46,9 @@ export class SaveBytesState {
   /** Edited in the Save Editor and not downloaded yet */
   readonly edited = this._edited.asReadonly();
 
+  /** Changes of the Save Editor not saved yet: a reload loses them */
+  readonly unsaved = signal(false);
+
   /** A loaded or downloaded file is not "edited"; a save made in the Save Editor is */
   set(bytes: Uint8Array | null, edited = false): void {
     this._bytes.set(bytes);
