@@ -15,7 +15,8 @@ import { PrioritiesState } from '../../states/priorities';
       top: 2px;
       right: var(--priority-right, auto);
       left: var(--priority-left, 2px);
-      z-index: 1;
+      /* Over the star of a shiny */
+      z-index: 2;
       display: grid;
       place-items: center;
       min-width: 17px;
