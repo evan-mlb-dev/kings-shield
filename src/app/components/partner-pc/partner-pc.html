@@ -56,46 +56,46 @@
       @if (!collapsed()) {
         <div id="partner-pc-content">
           <div class="partner-team" aria-label="Team">
-            <span class="label">Team</span>
+            <div class="team-head">
+              <span class="label">Team</span>
+              @if (scores().length) {
+                <div class="scores">
+                  @for (score of scores(); track score.label) {
+                    <span
+                      class="score"
+                      [style.--hue]="scoreHue(score.value)"
+                      [title]="score.label + ' coverage: ' + score.grade"
+                    >
+                      {{ score.label }} <b>{{ score.value }}</b> · {{ score.grade }}
+                      @if (score.delta !== null) {
+                        <span
+                          class="sl-delta"
+                          [class.up]="score.delta > 0"
+                          [class.down]="score.delta < 0"
+                          >{{ score.delta > 0 ? '+' : '' }}{{ score.delta }}</span
+                        >
+                      }
+                    </span>
+                  }
+                </div>
+              }
+            </div>
             <ul class="team-slots">
               @for (slot of team(); track slot?.key ?? 'empty-' + $index) {
                 <li
                   class="team-slot"
-                  [class.empty]="!slot"
                   [class.sl-highlight]="!!slot && soulLink.highlightedTheirs() === slot.key"
                   (mouseenter)="slot && soulLink.hover('theirs', slot.parsed)"
                   (mouseleave)="soulLink.unhover()"
                 >
                   @if (slot) {
-                    <app-pokemon-sprite
-                      [speciesId]="slot.mon.speciesId"
-                      [name]="slot.mon.nickname"
-                    />
+                    <app-pokemon-card class="wide-on-phone" [pokemon]="slot.mon" />
+                  } @else {
+                    <app-pokemon-card class="wide-on-phone" [pokemon]="null" />
                   }
                 </li>
               }
             </ul>
-            @if (scores().length) {
-              <div class="scores">
-                @for (score of scores(); track score.label) {
-                  <span
-                    class="score"
-                    [style.--hue]="scoreHue(score.value)"
-                    [title]="score.label + ' coverage: ' + score.grade"
-                  >
-                    {{ score.label }} <b>{{ score.value }}</b> · {{ score.grade }}
-                    @if (score.delta !== null) {
-                      <span
-                        class="sl-delta"
-                        [class.up]="score.delta > 0"
-                        [class.down]="score.delta < 0"
-                        >{{ score.delta > 0 ? '+' : '' }}{{ score.delta }}</span
-                      >
-                    }
-                  </span>
-                }
-              </div>
-            }
           </div>
 
           <div class="box">

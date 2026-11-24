@@ -5,7 +5,6 @@ import { Pokemon, PokemonType } from '../../services/pokemon.models';
 import { scoreLabel, teamScores } from '../../shared/coverage-score';
 import { TYPE_ORDER } from '../../shared/type-order';
 import { ParsedPokemon } from '../../services/save-file-parser';
-import { PokemonSprite } from '../../shared/icons/pokemon-sprite';
 import { GameStateService, MAX_TEAM_SIZE, pokemonKey } from '../../states/game-state';
 import { PcFiltersState } from '../../states/pc-filters';
 import { SoulLinkService } from '../../states/soul-link';
@@ -25,7 +24,7 @@ interface Entry {
 
 @Component({
   selector: 'app-partner-pc',
-  imports: [PokemonCard, PokemonSprite, RouterLink, PcFilters, PcSearch, PcBadges, PcScore],
+  imports: [PokemonCard, RouterLink, PcFilters, PcSearch, PcBadges, PcScore],
   templateUrl: './partner-pc.html',
   styleUrl: './partner-pc.scss',
 })

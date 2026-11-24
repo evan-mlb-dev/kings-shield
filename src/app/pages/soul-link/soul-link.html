@@ -167,6 +167,9 @@
                     <app-pokemon-sprite
                       [speciesId]="side.mon.speciesId"
                       [name]="side.mon.speciesName"
+                      [shiny]="side.mon.isShiny"
+                      [shinyTier]="side.mon.shinyTier"
+                      [tint]="side.mon.tint"
                     />
                     <span class="mon-name">{{ side.mon.nickname }}</span>
                   </span>
@@ -240,6 +243,9 @@
                       <app-pokemon-sprite
                         [speciesId]="m.mon.speciesId"
                         [name]="m.mon.speciesName"
+                        [shiny]="m.mon.isShiny"
+                        [shinyTier]="m.mon.shinyTier"
+                        [tint]="m.mon.tint"
                       />
                       <span class="mon-name">{{ m.mon.nickname }}</span>
                       <span class="mon-location">{{ m.location }}</span>

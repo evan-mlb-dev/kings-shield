@@ -12,6 +12,7 @@ All notable changes to King's Shield. Versions follow [Semantic Versioning](http
 - Radical Red: an ability has the name the game gives it on each Pokémon, such as Air Lock for Rayquaza, instead of "Cloud Nine / Air Lock".
 - The tabs of the menu work again in a page left open while a new version of the site came online: the page opens with the new version.
 - The star of a shiny is behind the priority of the Pokémon.
+- Soul Link: the team of your partner has the same cards as yours, with the ability, the item and the moves, and shiny Pokémon keep their colors in the links and the faint dialog.
 
 ## [1.15.1] - 2026-11-16
 

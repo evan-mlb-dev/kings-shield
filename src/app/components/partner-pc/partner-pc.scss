@@ -126,11 +126,16 @@
 }
 
 .partner-team {
+  margin-bottom: 14px;
+}
+
+.team-head {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
   align-items: center;
-  margin-bottom: 12px;
+  min-height: 26px;
+  margin-bottom: 8px;
 
   .label {
     font-size: 0.75rem;
@@ -144,9 +149,19 @@ ul {
   list-style: none;
 }
 
+/* Like the team above */
 .team-slots {
-  display: flex;
-  gap: 6px;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+
+  @media (width <= 1100px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  @media (width <= 900px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .scores {
@@ -165,14 +180,7 @@ ul {
 }
 
 .team-slot {
-  width: 64px;
-  height: 64px;
-  background: rgb(0 0 0 / 25%);
-  border-radius: 10px;
-
-  &.empty {
-    border: 1px dashed rgb(255 255 255 / 12%);
-  }
+  border-radius: 12px;
 }
 
 .box {

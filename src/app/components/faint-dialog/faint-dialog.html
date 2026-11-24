@@ -8,7 +8,13 @@
     aria-describedby="faint-dialog-text"
   >
     <div class="mons">
-      <app-pokemon-sprite [speciesId]="mon.speciesId" [name]="mon.speciesName" />
+      <app-pokemon-sprite
+        [speciesId]="mon.speciesId"
+        [name]="mon.speciesName"
+        [shiny]="mon.isShiny"
+        [shinyTier]="mon.shinyTier"
+        [tint]="mon.tint"
+      />
       @if (partner(); as partner) {
         <svg class="chain" viewBox="0 0 24 24" aria-hidden="true">
           <path
@@ -19,7 +25,13 @@
             stroke-linecap="round"
           />
         </svg>
-        <app-pokemon-sprite [speciesId]="partner.speciesId" [name]="partner.speciesName" />
+        <app-pokemon-sprite
+          [speciesId]="partner.speciesId"
+          [name]="partner.speciesName"
+          [shiny]="partner.isShiny"
+          [shinyTier]="partner.shinyTier"
+          [tint]="partner.tint"
+        />
       }
     </div>
 
