@@ -515,6 +515,48 @@ describe('Radical Red trainers', () => {
   });
 });
 
+describe('Levels of the trainers of Radical Red', () => {
+  it('follow the highest level of the team', async () => {
+    localStorage.clear();
+    await TestBed.inject(PokemonDb).useGame('radical-red');
+    const state = TestBed.inject(CalcState);
+    await vi.waitFor(() => expect(state.trainers().length).toBe(530));
+    const game = TestBed.inject(GameStateService);
+    const mon = { speciesId: 4, nature: 0, moves: [], ivs: {}, evs: {} };
+    const load = (levels: number[], beatenTrainers: number[] = []) =>
+      game.setPkmnData({
+        ...{ game: 'radical-red', pc: [], trainerName: '', trainerId: 1, secretId: 1 },
+        ...{ boxNames: [], beatenTrainers },
+        team: levels.map((level, slot) => ({ ...mon, level, slot, personality: slot + 1 })),
+      } as never);
+    const levels = (name: string) => {
+      state.trainerIndex.set(state.trainers().findIndex((t) => t.name === name));
+      return state.foes().map((foe) => foe.level);
+    };
+
+    // Without a team: as with one at the level cap
+    const lance = 'Elite Four Lance (Team 1)';
+    load([]);
+    expect(levels(lance)).toEqual([83, 83, 83, 83, 83, 83]);
+    load([12, 20, 5]);
+    expect(levels(lance)).toEqual([18, 18, 18, 18, 18, 18]);
+    // Some are a few levels under
+    state.trainerIndex.set(state.trainers().findIndex((t) => t.place === 'Dig House' && t.main));
+    expect(state.foes().map((foe) => foe.level)).toEqual([16, 17, 15, 17]);
+    // Those who raise the level cap, and the basic trainers, never change
+    expect(levels('Leader Misty')).toEqual([25, 25, 27, 26]);
+    expect(levels('Bug Catcher Rick')).toEqual(state.trainer()!.party.map((foe) => foe.level));
+    // Once the Champion is beaten, and in hardcore: no longer two levels under
+    load([12, 20, 5], [438]);
+    expect(levels(lance)).toEqual([20, 20, 20, 20, 20, 20]);
+    load([12, 20, 5]);
+    state.setMode('hardcore');
+    await vi.waitFor(() => expect(state.trainers().length).toBe(530));
+    expect(levels(lance)).toEqual([20, 20, 20, 20, 20, 20]);
+    state.setMode('normal');
+  });
+});
+
 describe('Trainers left to beat', () => {
   const load = (beatenTrainers: number[], starter?: number) =>
     TestBed.inject(GameStateService).setPkmnData({

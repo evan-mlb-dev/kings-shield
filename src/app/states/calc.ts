@@ -57,7 +57,10 @@ import { UnrestrictedState } from './unrestricted';
 /** See build-run-and-bun-data.mjs and the build-*-trainers.mjs scripts */
 interface TrainerMon {
   species: number;
+  /** With a team at the level cap, when it follows the player */
   level: number;
+  /** Radical Red: so many levels under the player's team; a fixed level when missing */
+  under?: number;
   item: number;
   moves: number[];
   ability: number;
@@ -651,13 +654,25 @@ export class CalcState {
     return Math.min(100, level + (this.hell() && (this.trainer()?.split ?? 0) >= 3 ? 5 : 0));
   });
 
+  /**
+   * Radical Red: what the levels of many trainers are counted from. The highest level of the
+   * player's team, two less in normal mode until the Champion is beaten; 0 without a team
+   */
+  private readonly scaledLevel = computed(() => {
+    const level = this.teamLevel();
+    const ended = this.freeRival() || this.cap() >= 100;
+    return level && this.mode()?.id === 'normal' && !ended ? Math.max(1, level - 2) : level;
+  });
+
   private readonly party = computed<Entrant[]>(() => {
     const trainer = this.trainer();
     if (!trainer) return [];
     const level = this.foeLevel();
+    const scaled = this.scaledLevel();
     return trainer.party.map((mon, i) => ({
       ...mon,
-      level: level ?? mon.level,
+      level:
+        level ?? (scaled && mon.under !== undefined ? Math.max(1, scaled - mon.under) : mon.level),
       extra: trainer.abilities,
       ivs: mon.ivs ?? FULL_IVS,
       evs: (!this.save()?.evsDisabled && mon.evs) || NO_EVS,

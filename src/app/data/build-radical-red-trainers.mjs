@@ -19,7 +19,11 @@ const AT = {
   /** Level caps: 18 of the normal mode, then 18 of the hardcore one */
   caps: 0x135013c,
   evolutions: 0x17cd9b0,
+  /** The scripts the hack added */
+  scripts: [0x1040000, 0x10a0000],
 };
+/** Set before a battle, cleared after it: every Pokémon is at the level of the player */
+const SCALED_FLAG = 0x90e;
 if (trainerAt(rom, 414)?.name !== 'Brock' || rom[AT.caps] !== 15 || rom[AT.caps + 18] !== 16) {
   throw new Error('This is not a Pokémon Radical Red 4.1 ROM.');
 }
@@ -133,6 +137,57 @@ const placeOf = ([group, map]) =>
   text(ptr(mapNames + 4 * (rom[ptr(ptr(groups + 4 * group) + 4 * map) + 0x14] - 0x58)));
 const places = new Map([...battlePlaces(rom)].map(([id, map]) => [id, placeOf(map)]));
 
+// ---------- Whose whole team is at the level of the player ----------
+/** Bytes of each script command, itself included */
+const COMMAND_SIZES = [
+  [1, 1, 1, 1, 5, 5, 6, 6, 2, 2, 3, 3, 1, 1, 2, 6],
+  [3, 6, 6, 6, 3, 9, 5, 5, 5, 5, 5, 3, 3, 6, 6, 6],
+  [9, 5, 5, 5, 5, 3, 5, 1, 3, 3, 3, 3, 5, 1, 1, 3],
+  [1, 3, 1, 4, 3, 1, 3, 2, 2, 8, 8, 8, 8, 8, 8, 8],
+  [8, 8, 5, 1, 5, 5, 5, 5, 3, 5, 5, 3, 3, 3, 3, 7],
+  [9, 3, 5, 3, 5, 3, 5, 7, 5, 5, 1, 4, 0, 1, 1, 1],
+  [3, 3, 3, 7, 3, 4, 1, 5, 1, 1, 1, 1, 1, 1, 3, 5],
+  [6, 6, 1, 5, 5, 5, 1, 1, 5, 15, 3, 5, 3, 4, 2, 4],
+  [4, 4, 4, 4, 4, 6, 5, 5, 5, 3, 4, 1, 1, 1, 1, 3],
+  [6, 6, 6, 4, 3, 4, 3, 2, 3, 3, 2, 5, 3, 4, 3, 3],
+].flat();
+/** The trainers met first from each place where the flag is set, on every way the script can take */
+function scaledTrainers() {
+  const [from, to] = AT.scripts;
+  const found = new Set();
+  const seen = new Set();
+  const follow = (at) => {
+    while (at > 0 && at < rom.length && !seen.has(at)) {
+      seen.add(at);
+      const command = rom[at];
+      if (command === 0x5c) return found.add(u16(at + 2));
+      if (command === 2) return;
+      if (command === 3) return callers(at).forEach(follow);
+      if (command === 4) follow(ptr(at + 1));
+      if (command === 6 || command === 7) follow(ptr(at + 2));
+      const size = COMMAND_SIZES[command];
+      if (!size) throw new Error(`Unknown script command ${command} at ${at.toString(16)}`);
+      at = command === 5 ? ptr(at + 1) : at + size;
+    }
+  };
+  /** After each call of the routine that ends here */
+  const callers = (end) => {
+    const after = [];
+    for (let at = from; at < to; at++) {
+      const start = rom[at] === 4 ? at + 1 : rom[at] === 7 && rom[at + 1] < 6 ? at + 2 : 0;
+      if (start && inRom(u32(start)) && ptr(start) < end && ptr(start) > end - 0x20) {
+        after.push(start + 4);
+      }
+    }
+    return after;
+  };
+  for (let at = from; at < to; at++) {
+    if (rom[at] === 0x29 && u16(at + 1) === SCALED_FLAG) follow(at + 3);
+  }
+  return found;
+}
+const scaled = scaledTrainers();
+
 // ---------- Both modes ----------
 const shared = teams(AT.shared);
 for (const [mode, k] of [
@@ -147,12 +202,16 @@ for (const [mode, k] of [
     const trainer = trainerAt(rom, id);
     return trainer && { double: trainer.double, party: ordinaryTeam(trainer) };
   };
-  /** 101 to 104: so many levels under the cap, one step lower in normal mode before the end */
-  const levelled = (party, cap) =>
+  /**
+   * 101 to 104: so many levels under the highest one of the player's team, `under`, and two more in
+   * normal mode before the end of the game. `level`: with a team at the level cap
+   */
+  const levelled = (ids, party, cap) =>
     party.map((mon) => {
-      const under = { 101: 2, 102: 1, 103: 0, 104: 3 }[mon.level];
+      const follows = ids.some((id) => scaled.has(id));
+      const under = follows ? 0 : { 101: 2, 102: 1, 103: 0, 104: 3 }[mon.level];
       const top = mode === 'normal' && cap < 100 ? cap - 2 : cap;
-      return under === undefined ? mon : { ...mon, level: top - under };
+      return under === undefined ? mon : { ...mon, level: top - under, under };
     });
   const splitOf = (ids) => CAP_BOSSES.findIndex(([, list]) => ids.some((id) => list.includes(id)));
 
@@ -167,6 +226,7 @@ for (const [mode, k] of [
     const found = ids.map(teamOf).filter(Boolean);
     if (!found.length) return [];
     const party = levelled(
+      ids,
       found.flatMap((team) => team.party),
       caps[split],
     );
@@ -215,7 +275,7 @@ for (const [mode, k] of [
       split,
       ...(trainer.female ? { woman: true } : {}),
       ...(team.double ? { double: true } : {}),
-      party: levelled(team.party, caps[split]),
+      party: levelled([id], team.party, caps[split]),
       rank: top,
     });
   }
@@ -255,6 +315,7 @@ for (const [mode, k] of [
   );
   console.log(mode, main.length, 'main battles,', others.length, 'others');
 }
+console.log('whole team at the level of the player:', [...scaled].sort((a, b) => a - b).join());
 await writeFile(
   new URL('./radical-red/megas.json', import.meta.url),
   JSON.stringify(megasOf(rom, AT.evolutions, 1400)) + '\n',
