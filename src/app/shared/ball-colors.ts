@@ -88,14 +88,30 @@ export function mismatch(mon: readonly PaletteColour[], ball: readonly PaletteCo
   return main * 0.7 + second * 0.3;
 }
 
-/** Index of the best ball, or null when nothing can be compared */
+/** Limits of a perfect match: 5 of the 2685 Radical Red sprites for the Beast Ball */
+const PERFECT_MISMATCH = 15;
+const PERFECT_DISTANCE = 30;
+
+/** Every colour of the Pokémon is on the ball, and every colour of the ball on the Pokémon */
+export function isPerfectMatch(
+  mon: readonly PaletteColour[],
+  ball: readonly PaletteColour[],
+): boolean {
+  const covers = (from: readonly PaletteColour[], to: readonly PaletteColour[]) =>
+    from.every((a) => to.some((b) => distance(a.lab, b.lab) <= PERFECT_DISTANCE));
+  return mismatch(mon, ball) <= PERFECT_MISMATCH && covers(mon, ball) && covers(ball, mon);
+}
+
+/** Index of the best ball, or null when nothing can be compared; perfectOnly: balls held back */
 export function bestBall(
   mon: readonly PaletteColour[],
   balls: readonly (readonly PaletteColour[])[],
+  perfectOnly: readonly number[] = [],
 ): number | null {
   let best: number | null = null;
   let bestScore = Infinity;
   balls.forEach((ball, i) => {
+    if (perfectOnly.includes(i) && !isPerfectMatch(mon, ball)) return;
     const score = mismatch(mon, ball);
     if (score < bestScore) {
       bestScore = score;
