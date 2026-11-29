@@ -36,10 +36,9 @@
 }
 
 .title {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 10px;
-  align-items: center;
+  display: grid;
+  gap: 6px;
+  justify-items: start;
 }
 
 .sync {
