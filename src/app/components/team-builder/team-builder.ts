@@ -29,6 +29,7 @@ import { PcSearch } from '../pc-filters/pc-search';
 import { PcScore } from '../pc-score/pc-score';
 import { PriorityBadge } from '../priority-menu/priority-badge';
 import { PriorityMenu } from '../priority-menu/priority-menu';
+import { ClearPriorities } from '../priority-menu/clear-priorities';
 import { PrioritiesState } from '../../states/priorities';
 import { PokemonCard } from '../pokemon-card/pokemon-card';
 
@@ -59,6 +60,7 @@ const RESERVE_LIST_ID = 'reserve-list';
     CdkDropList,
     CdkDrag,
     CdkDragPlaceholder,
+    ClearPriorities,
   ],
   templateUrl: './team-builder.html',
   styleUrl: './team-builder.scss',

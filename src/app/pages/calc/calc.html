@@ -317,6 +317,7 @@
             <input type="checkbox" [checked]="bestFirst()" (change)="bestFirst.set(!bestFirst())" />
             Best first
           </label>
+          <button class="clear-priorities" appClearPriorities>Clear priorities</button>
           <span class="level-up">
             @if (levelNote(); as note) {
               <span role="status" [title]="note.why">{{ note.text }}</span>

@@ -26,6 +26,21 @@ export class PrioritiesState {
     const next = new Map(this.all());
     if (priority) next.set(key, priority);
     else next.delete(key);
+    this.keep(next);
+  }
+
+  /** Whether one of these Pokémon has a priority */
+  any(keys: readonly string[]): boolean {
+    return keys.some((key) => this.all().has(key));
+  }
+
+  /** Forgets those of these Pokémon; the other saves keep theirs */
+  clear(keys: readonly string[]): void {
+    const gone = new Set(keys);
+    this.keep(new Map([...this.all()].filter(([key]) => !gone.has(key))));
+  }
+
+  private keep(next: ReadonlyMap<string, number>): void {
     this.all.set(next);
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(Object.fromEntries(next)));

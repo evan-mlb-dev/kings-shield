@@ -41,6 +41,7 @@ import {
   wholePercents,
 } from '../../states/calc';
 import { MovableSections } from '../../states/movable-sections';
+import { ClearPriorities } from '../../components/priority-menu/clear-priorities';
 import { PriorityBadge } from '../../components/priority-menu/priority-badge';
 import { PriorityMenu } from '../../components/priority-menu/priority-menu';
 import { CheckIcon } from '../../shared/icons/check-icon';
@@ -81,6 +82,7 @@ const TALL = { width: 1000, height: 1180 };
   imports: [
     PriorityBadge,
     PriorityMenu,
+    ClearPriorities,
     CheckIcon,
     CdkDrag,
     CdkDragHandle,

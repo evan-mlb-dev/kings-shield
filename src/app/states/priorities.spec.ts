@@ -14,6 +14,16 @@ describe('PrioritiesState', () => {
     expect(sorted()).toBe('cabd');
   });
 
+  it('clears those of a save only', () => {
+    const state = TestBed.inject(PrioritiesState);
+    state.set('a', 1);
+    state.set('b', 2);
+    state.set('other save', 3);
+    state.clear(['a', 'b', 'c']);
+    expect(state.any(['a', 'b', 'c'])).toBe(false);
+    expect(state.of('other save')).toBe(3);
+  });
+
   it('is kept for the next visit, and follows a Pokémon whose key changes', () => {
     const state = TestBed.inject(PrioritiesState);
     state.set('a', 7);
