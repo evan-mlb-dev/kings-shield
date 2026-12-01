@@ -1,3 +1,4 @@
+import type { SpriteTint } from '../../shared/individual-colors';
 import type { AbilityRandomizer } from '../../shared/ability-randomizer';
 export interface Stats {
   hp: number;
@@ -40,7 +41,19 @@ export interface ParsedPokemon {
   randomAbilities?: AbilityRandomizer;
   /** Set when the run randomizes learnsets: level-up moves are remapped */
   randomMoves?: AbilityRandomizer;
+  /** Stored in the save (Elite Redux); worked out from the personality elsewhere */
+  nature?: number;
+  /** Elite Redux: levels that unlock each innate */
+  innateLevels?: readonly number[];
+  /** Elite Redux: what the run's randomizer changed, which the app cannot work out */
+  unknown?: { abilities: boolean; innates?: boolean; types?: boolean };
   isShiny: boolean;
+  /** Elite Redux: 0 not shiny, 1 shiny, 2 rare, 3 legendary */
+  shinyTier?: number;
+  /** Elite Redux */
+  isAlpha?: boolean;
+  /** Elite Redux: its colours differ from the sprite's */
+  tint?: SpriteTint | null;
   metLocation: number;
   /** Party only */
   level?: number;

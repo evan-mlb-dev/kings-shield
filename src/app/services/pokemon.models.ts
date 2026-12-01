@@ -1,3 +1,4 @@
+import type { SpriteTint } from '../shared/individual-colors';
 import { randomizedAbilityIds } from '../shared/ability-randomizer';
 import { type GrowthRate, levelFromExperience } from '../shared/experience';
 import type { ParsedPokemon, Stats } from './save-file-parser';
@@ -24,6 +25,16 @@ export class PokemonType {
   }
 }
 
+/** What an ability changes in type matchups (known for Elite Redux only) */
+export interface AbilityEffect {
+  /** Type given to its owner */
+  adds?: string;
+  /** Damage multiplier by attacking type */
+  takes?: Readonly<Record<string, number>>;
+  /** Moves of the first type become the second */
+  converts?: readonly [string, string];
+}
+
 /** An ability. Immutable once created. */
 export class Ability {
   constructor(
@@ -31,9 +42,18 @@ export class Ability {
     public readonly id: number,
     public readonly name: string,
     public readonly description: string,
+    public readonly effect?: AbilityEffect,
   ) {
     Object.freeze(this);
   }
+}
+
+/** An ability active on top of the chosen one (Elite Redux) */
+export interface Innate {
+  ability: Ability;
+  /** Level that unlocks it */
+  level: number;
+  unlocked: boolean;
 }
 
 /** A held item. Immutable once created. */
@@ -43,6 +63,8 @@ export class Item {
     public readonly id: number,
     public readonly name: string,
     public readonly description: string,
+    /** Bag pocket (Elite Redux, whose bag is a single list) */
+    public readonly pocket?: 'hold' | 'berry',
   ) {
     Object.freeze(this);
   }
@@ -91,6 +113,8 @@ export interface SpeciesEntry {
   types: readonly PokemonType[];
   /** [hidden, ability 1, ability 2], 0 = empty slot */
   abilityIds: readonly number[];
+  /** Abilities active on top of the chosen one (Elite Redux) */
+  innateIds?: readonly number[];
   baseStats: Readonly<Stats>;
   growthRate: GrowthRate | null;
   tier: string | null;
@@ -103,7 +127,10 @@ export interface PokemonLookup {
   learnsets?: unknown;
   evolutions?: unknown;
   species: ReadonlyMap<number, SpeciesEntry>;
+  /** Elite Redux: species ID -> every form of it, itself included */
+  forms?: ReadonlyMap<number, readonly number[]>;
   moves: ReadonlyMap<number, Move>;
+  types?: ReadonlyMap<string, PokemonType>;
   abilities: ReadonlyMap<number, Ability>;
   items: ReadonlyMap<number, Item>;
   natures: readonly Nature[];
@@ -111,6 +138,9 @@ export interface PokemonLookup {
 
 export class Pokemon {
   readonly baseStatTotal: number;
+  /** Its types in battle: its own, plus those its abilities add */
+  readonly battleTypes: readonly PokemonType[];
+  private readonly effects: readonly AbilityEffect[];
 
   get smogonUrl(): string | null {
     return this.smogonPath ? `https://www.smogon.com/dex/${this.smogonPath}` : null;
@@ -142,6 +172,12 @@ export class Pokemon {
     public readonly baseStats: Readonly<Stats> | null = null,
     public readonly tier: string | null = null,
     public readonly smogonPath: string | null = null,
+    public readonly innates: readonly Innate[] = [],
+    private readonly typeTable: ReadonlyMap<string, PokemonType> | null = null,
+    /** 2 rare, 3 legendary (Elite Redux) */
+    public readonly shinyTier: number = isShiny ? 1 : 0,
+    /** Colours of its own (Elite Redux) */
+    public readonly tint: SpriteTint | null = null,
   ) {
     Object.freeze(this.types);
     Object.freeze(this.moves);
@@ -150,29 +186,67 @@ export class Pokemon {
     this.baseStatTotal = baseStats
       ? baseStats.hp + baseStats.atk + baseStats.def + baseStats.spa + baseStats.spd + baseStats.spe
       : 0;
+
+    const active = [ability, ...innates.filter((i) => i.unlocked).map((i) => i.ability)];
+    this.effects = [...new Set(active)].map((a) => a?.effect).filter((e) => !!e);
+    const added = this.effects
+      .map((e) => (e.adds ? typeTable?.get(e.adds) : undefined))
+      .filter((t): t is PokemonType => !!t);
+    this.battleTypes = Object.freeze([...new Set([...types, ...added])]);
     Object.freeze(this);
+  }
+
+  /** Multiplier of the damage it takes from moves of a type */
+  damageTakenFrom(attacker: PokemonType): number {
+    const byTypes = this.battleTypes.reduce((m, t) => m * attacker.effectivenessAgainst(t.name), 1);
+    return this.effects.reduce((m, e) => m * (e.takes?.[attacker.name] ?? 1), byTypes);
+  }
+
+  /** Type of one of its moves once its abilities are applied */
+  moveType(move: Move): PokemonType {
+    for (const { converts } of this.effects) {
+      if (converts?.[0] === move.type.name) {
+        return this.typeTable?.get(converts[1]) ?? move.type;
+      }
+    }
+    return move.type;
   }
 
   static fromParsed(parsed: ParsedPokemon, lookup: PokemonLookup): Pokemon {
     const species = lookup.species.get(parsed.speciesId);
     const speciesName = species?.name ?? `Unknown #${parsed.speciesId}`;
+    const level =
+      parsed.level ??
+      (species?.growthRate ? levelFromExperience(species.growthRate, parsed.experience) : null);
+    const innates = parsed.unknown?.innates
+      ? []
+      : (species?.innateIds ?? []).flatMap((id, i): Innate[] => {
+          const ability = lookup.abilities.get(id);
+          const unlock = parsed.innateLevels?.[i] ?? 1;
+          return ability ? [{ ability, level: unlock, unlocked: (level ?? 100) >= unlock }] : [];
+        });
 
     return new Pokemon(
       parsed.speciesId,
       speciesName,
       parsed.nickname || speciesName,
-      species?.types ?? [],
+      parsed.unknown?.types ? [] : (species?.types ?? []),
       parsed.moves.map((id) => lookup.moves.get(id)).filter((m): m is Move => !!m),
-      Pokemon.resolveAbility(
-        randomizedAbilityIds(species?.abilityIds ?? [], parsed.speciesId, parsed.randomAbilities),
-        parsed.abilitySlot,
-        !!parsed.hiddenAbility,
-        lookup.abilities,
-      ),
+      parsed.unknown?.abilities
+        ? null
+        : Pokemon.resolveAbility(
+            randomizedAbilityIds(
+              species?.abilityIds ?? [],
+              parsed.speciesId,
+              parsed.randomAbilities,
+            ),
+            parsed.abilitySlot,
+            !!parsed.hiddenAbility,
+            lookup.abilities,
+          ),
       lookup.items.get(parsed.heldItem) ?? null,
-      lookup.natures[parsed.personality % 25] ?? null,
-      parsed.level ??
-        (species?.growthRate ? levelFromExperience(species.growthRate, parsed.experience) : null),
+      lookup.natures[parsed.nature ?? parsed.personality % 25] ?? null,
+      level,
       parsed.experience,
       parsed.friendship,
       { ...parsed.ivs },
@@ -185,6 +259,10 @@ export class Pokemon {
       species?.baseStats ?? null,
       species?.tier ?? null,
       species?.smogonPath ?? null,
+      innates,
+      lookup.types ?? null,
+      parsed.shinyTier,
+      parsed.tint,
     );
   }
 
