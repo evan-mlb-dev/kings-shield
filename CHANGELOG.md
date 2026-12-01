@@ -4,6 +4,12 @@ All notable changes to King's Shield. Versions follow [Semantic Versioning](http
 **major** for breaking changes (old saves or runs no longer read), **minor** for new features,
 **patch** for fixes.
 
+## [1.15.4] - 2026-12-01
+
+### Changed
+
+- Soul Link draft for Radical Red: "Random abilities", off by default, is chosen after the picks: the runs had them random until now. The draft shows the abilities of each Pokémon. The wild Pokémon stay random.
+
 ## [1.15.3] - 2026-12-01
 
 ### Added
