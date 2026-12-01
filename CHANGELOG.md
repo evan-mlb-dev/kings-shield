@@ -4,6 +4,20 @@ All notable changes to King's Shield. Versions follow [Semantic Versioning](http
 **major** for breaking changes (old saves or runs no longer read), **minor** for new features,
 **patch** for fixes.
 
+## [1.15.3] - 2026-12-01
+
+### Added
+
+- "Clear priorities" in Team Building and in the calculator removes the priority of every Pokémon of the save.
+
+### Changed
+
+- Soul Link: "Synchronize team" is under the name of the PC of your partner.
+
+### Fixed
+
+- Radical Red: the trainers whose levels follow your team in the game now do so in the calculator, such as rivals, mini bosses and the Elite Four. They count from the highest level of your team, two levels under it in normal mode until the Champion is beaten. The bosses who raise the level cap and the basic trainers keep their fixed levels.
+
 ## [1.15.2] - 2026-11-24
 
 ### Fixed
