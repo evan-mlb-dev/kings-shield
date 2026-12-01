@@ -19,7 +19,7 @@ describe('Player of a Radical Red save', () => {
     const parser = TestBed.inject(SaveFileParser);
     bytes = createRadicalRedSave(
       new Uint8Array(readFileSync(resolve(process.cwd(), 'public/radical-red-start.sav'))),
-      { trainerName: 'Ash', species: [6, 9, 130], look: lookOf('N') },
+      { trainerName: 'Ash', species: [6, 9, 130], look: lookOf('N'), randomAbilities: false },
       TestBed.inject(PokemonDb),
       parser,
     );

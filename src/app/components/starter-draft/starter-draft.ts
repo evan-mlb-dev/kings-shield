@@ -221,6 +221,11 @@ export class StarterDraftPanel {
     () => this.looks().find((look) => look.name === this.keptLook()) ?? this.looks()[0],
   );
   protected readonly season = signal(readChoice(SEASON_KEY, SEASONS, 'Autumn'));
+  /** Radical Red: off for each new draft, then as in the save made */
+  protected readonly randomAbilities = linkedSignal(() => {
+    void this.draft()?.id;
+    return this.created() && !!this.gameState.pkmnData()?.randomizer?.abilities;
+  });
   /** Changed since the save was made */
   private readonly touched = signal(false);
   protected readonly choicesChanged = computed(() => this.created() && this.touched());
@@ -306,6 +311,11 @@ export class StarterDraftPanel {
     keepChoice(SEASON_KEY, season);
   }
 
+  protected setRandomAbilities(on: boolean): void {
+    this.randomAbilities.set(on);
+    this.touched.set(true);
+  }
+
   protected async createSave(): Promise<void> {
     const state = this.state();
     if (!state || !this.done() || !this.ready() || this.busy()) return;
@@ -330,7 +340,12 @@ export class StarterDraftPanel {
         game === 'radical-red'
           ? createRadicalRedSave(
               template,
-              { trainerName, species, look: this.look() },
+              {
+                trainerName,
+                species,
+                look: this.look(),
+                randomAbilities: this.randomAbilities(),
+              },
               this.db,
               this.parser,
             )

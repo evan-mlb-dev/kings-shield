@@ -25,8 +25,13 @@ describe('Radical Red start', () => {
     await db.useGame('radical-red');
   });
 
-  const create = (species: readonly number[], trainerName = 'Zoé 7', look = 'Cynthia') =>
-    createRadicalRedSave(template, { trainerName, species, look: lookOf(look) }, db, parser);
+  const create = (species: readonly number[], randomAbilities = false) =>
+    createRadicalRedSave(
+      template,
+      { trainerName: 'Zoé 7', species, look: lookOf('Cynthia'), randomAbilities },
+      db,
+      parser,
+    );
 
   it('starts from a save with no player in it', () => {
     const save = parse(template);
@@ -39,7 +44,7 @@ describe('Radical Red start', () => {
       character: { gender: 'Boy', look: lookOf('Default (Red)') },
     });
     expect(save.team).toHaveLength(1);
-    expect(save.randomizer).toMatchObject({ species: true, abilities: true, learnsets: false });
+    expect(save.randomizer).toMatchObject({ species: true, abilities: false, learnsets: false });
   });
 
   it('offers fully usable Pokémon, never a legendary, a battle form or the same line twice', () => {
@@ -77,6 +82,15 @@ describe('Radical Red start', () => {
       expect(mon).toMatchObject({ otName: 'Zoé 7', trainerId: save.trainerId, isShiny: false });
     }
     expect(SaveFileWriter.open(create(species)).ok).toBe(true);
+  });
+
+  it('has random abilities on demand only', () => {
+    const species = radicalRedPool(db).slice(20, 26);
+    const options = { species: true, learnsets: false };
+    expect(parse(create(species)).randomizer).toMatchObject({ ...options, abilities: false });
+    const random = create(species, true);
+    expect(parse(random).randomizer).toMatchObject({ ...options, abilities: true });
+    expect(SaveFileWriter.open(random).ok).toBe(true);
   });
 
   it('works with every Pokémon of the draft', () => {

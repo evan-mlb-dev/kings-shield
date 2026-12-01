@@ -16,6 +16,9 @@ const PARTY_LIST = 0x38;
 const PARTY_MON_SIZE = 100;
 const POKE_BALL = 3;
 
+/** Flag 0x942 of the game, in the first section */
+const RANDOM_ABILITIES = { at: 0xf2c, bit: 1 << 2 };
+
 const span = (from: number, to: number) =>
   Array.from({ length: to - from + 1 }, (_, i) => from + i);
 
@@ -74,11 +77,16 @@ const random = (max: number) => crypto.getRandomValues(new Uint32Array(1))[0] % 
  */
 export function createRadicalRedSave(
   template: Uint8Array,
-  run: { trainerName: string; species: readonly number[]; look: PlayerLook },
+  run: {
+    trainerName: string;
+    species: readonly number[];
+    look: PlayerLook;
+    randomAbilities: boolean;
+  },
   lookup: PokemonLookup,
   parser: SaveFileParser,
 ): Uint8Array {
-  const { trainerName, species, look } = run;
+  const { trainerName, species, look, randomAbilities } = run;
   if (species.length < 1 || species.length > 6) {
     throw new SaveEditError('The team needs 1 to 6 Pokémon.');
   }
@@ -91,6 +99,9 @@ export function createRadicalRedSave(
   editor.setPlayerTrainerId(trainerId, secretId);
   editor.setPlayerName(trainerName);
   writeCharacter(writer.view, (id) => writer.sectionOffset(id), look);
+  const options = writer.sectionOffset(0) + RANDOM_ABILITIES.at;
+  if (randomAbilities) writer.bytes[options] |= RANDOM_ABILITIES.bit;
+  else writer.bytes[options] &= ~RANDOM_ABILITIES.bit;
 
   // Every Pokémon starts as a copy of the one in the save, then changes species
   const party = writer.sectionOffset(1);

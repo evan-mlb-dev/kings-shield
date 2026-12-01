@@ -153,6 +153,16 @@
             }
           </select>
         </label>
+        <label
+          title="The game gives each Pokémon random abilities, different for each player. Each player chooses for their own save."
+        >
+          <input
+            type="checkbox"
+            [checked]="randomAbilities()"
+            (change)="setRandomAbilities($any($event.target).checked)"
+          />
+          Random abilities
+        </label>
       } @else {
         <label>
           Season
@@ -188,19 +198,14 @@
             </div>
           }
         </dl>
-        @if (shownGame() === 'radical-red') {
-          <section>
-            <h4>Abilities</h4>
-            <p>Random in this run, and different for each player: they come with your save.</p>
-          </section>
-        } @else {
-          @for (
-            group of [
-              { label: 'Abilities', list: mon.abilities },
-              { label: 'Innates', list: mon.innates },
-            ];
-            track group.label
-          ) {
+        @for (
+          group of [
+            { label: 'Abilities', list: mon.abilities },
+            { label: 'Innates', list: mon.innates },
+          ];
+          track group.label
+        ) {
+          @if (group.list.length) {
             <section>
               <h4>{{ group.label }}</h4>
               @for (ability of group.list; track ability.id) {
