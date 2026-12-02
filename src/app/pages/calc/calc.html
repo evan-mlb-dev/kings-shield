@@ -324,12 +324,10 @@
             } @else if (state.belowCap()) {
               <button
                 type="button"
-                title="Raises to level {{
-                  state.cap()
-                }} everyone below it, team and PC, in your save on the site"
+                title="Raises everyone below your level cap to it, team and PC, in your save on the site"
                 (click)="levelUp()"
               >
-                Level up all to {{ state.cap() }}
+                Level up all to {{ state.playerCap() }}
               </button>
             }
           </span>

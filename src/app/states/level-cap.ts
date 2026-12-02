@@ -32,7 +32,7 @@ export class LevelCapState {
   private readonly _explicit = signal(read(STORAGE_KEY));
   readonly explicit = this._explicit.asReadonly();
 
-  /** Read from the save (Elite Redux only) */
+  /** Read from the save, for the games that tell */
   readonly detected = computed(() => this.gameState.pkmnData()?.levelCap ?? null);
   private readonly explicitOver = signal(read(DETECTED_KEY));
 

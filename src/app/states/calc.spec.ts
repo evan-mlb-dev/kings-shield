@@ -398,8 +398,12 @@ describe.skipIf(!existsSync(SAVE))('Moves of the calc into the save', () => {
     expect(state.trainerIndex()).toBe(start);
   });
 
-  it('levels up those under the cap of the trainer, never down', () => {
-    const cap = state.cap();
+  it('levels up those under the cap of the save, whoever the trainer is, never down', () => {
+    const cap = state.playerCap();
+    expect(cap).toBe(session.save()!.levelCap);
+    state.trainerIndex.set(state.trainers().length - 1);
+    expect(state.cap()).not.toBe(cap);
+    expect(state.playerCap()).toBe(cap);
     const before = state.roster().map((mon) => mon.level);
     expect(state.belowCap()).toBe(before.some((level) => level < cap));
     session.apply(session.save()!.team[0], { level: 2 });

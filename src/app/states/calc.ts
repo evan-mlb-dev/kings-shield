@@ -446,7 +446,8 @@ export class CalcState {
   private readonly db = inject(PokemonDb);
   private readonly gameState = inject(GameStateService);
   private readonly session = inject(SaveEditorSession);
-  private readonly levelCap = inject(LevelCapState).cap;
+  private readonly levelCaps = inject(LevelCapState);
+  private readonly levelCap = this.levelCaps.cap;
   private readonly unrestricted = inject(UnrestrictedState).on;
 
   /** The game shown. Only changes with it, unlike the one of the data */
@@ -500,7 +501,9 @@ export class CalcState {
   private readonly gender = computed(() => this.told('gender'));
 
   /** The site may have kept the Pokémon of the save before it read this: the file itself has it */
-  private told<K extends 'beatenTrainers' | 'starter' | 'gender'>(key: K): ParsedSave[K] {
+  private told<K extends 'beatenTrainers' | 'starter' | 'gender' | 'levelCap'>(
+    key: K,
+  ): ParsedSave[K] {
     const [save, file] = [this.save(), this.session.save()];
     return save?.[key] ?? (file?.game === save?.game ? file?.[key] : undefined);
   }
@@ -1093,18 +1096,28 @@ export class CalcState {
     return true;
   }
 
-  /** Someone is under the level cap of the trainer */
+  /**
+   * The level cap of the player: that of the save, else the one they typed, as in the Save Editor.
+   * Without either, that of the trainer
+   */
+  readonly playerCap = computed(() => {
+    const { detected, explicit } = this.levelCaps;
+    return detected() === null
+      ? (this.told('levelCap') ?? explicit() ?? this.cap())
+      : this.levelCap();
+  });
+  /** Someone is under it */
   readonly belowCap = computed(() =>
-    this.roster().some((mon) => this.build(mon).level < this.cap()),
+    this.roster().some((mon) => this.build(mon).level < this.playerCap()),
   );
 
   /**
-   * Everyone under the level cap of the trainer is raised to it, in the save of the site too.
+   * Everyone under the level cap of the player is raised to it, in the save of the site too.
    * Returns false when it waits in the Save Editor, with the other changes made there.
    */
   levelUpAll(): boolean {
     const { session } = this;
-    const cap = this.cap();
+    const cap = this.playerCap();
     let saved = true;
     if (this.roster().some((mon) => mon.place !== 'added' && mon.level < cap)) {
       if (!session.save()) throw new Error(session.unavailable() ?? 'No save to edit.');

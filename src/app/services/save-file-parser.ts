@@ -90,6 +90,19 @@ export interface RandomizerOptions {
 /** One flag per trainer, set once beaten; those after the last one are other flags */
 const TRAINER_FLAGS = 0x500;
 const LAST_TRAINER = 0x2ff;
+
+/** Radical Red 4.1: one step for each of these flags that is set, as the game counts them */
+const CAP_FLAGS = [
+  ...[0x820, 0x201, 0x821, 0x822, 0x823, 0x38, 0x955, 0x53],
+  ...[0x824, 0x825, 0x998, 0x826, 0x981, 0x982, 0x827, 0x991],
+];
+const GAME_CLEAR = 0x82c;
+const HARDCORE = 0x1034;
+/** Three more levels */
+const EASY = 0x1033;
+const RADICAL_RED_CAPS = [15, 22, 27, 34, 44, 47, 56, 57, 59, 68, 73, 76, 79, 80, 81, 82, 85, 100];
+/** The first ones are higher in hardcore */
+const HARDCORE_CAPS = [16, 23, 28, 36, ...RADICAL_RED_CAPS.slice(4)];
 /** The variable of the starter, in section 2 */
 const STARTER = 0x72;
 
@@ -236,6 +249,7 @@ export class SaveFileParser {
         this.hasFlag(bytes, sections, TRAINER_FLAGS + id),
       ),
       ...(game === 'radical-red' && {
+        levelCap: this.radicalRedCap(bytes, sections),
         starter: starterChoice(view.getUint16(sections.get(2)! + STARTER, true), team),
         character: readCharacter(view, (id) => sections.get(id)!),
       }),
@@ -251,6 +265,13 @@ export class SaveFileParser {
       at = byte < 0xcc ? sections.get(0)! + 0xf24 + byte : sections.get(4)! + 0xd98 + byte - 0xcc;
     }
     return ((bytes[at] >> (flag & 7)) & 1) === 1;
+  }
+
+  private radicalRedCap(bytes: Uint8Array, sections: Map<number, number>): number {
+    const on = (flag: number) => this.hasFlag(bytes, sections, flag);
+    const step = on(GAME_CLEAR) ? RADICAL_RED_CAPS.length - 1 : CAP_FLAGS.filter(on).length;
+    if (on(HARDCORE)) return HARDCORE_CAPS[step];
+    return Math.min(100, RADICAL_RED_CAPS[step] + (on(EASY) ? 3 : 0));
   }
 
   /** The options of the in-game randomizer: each game has its own flags */

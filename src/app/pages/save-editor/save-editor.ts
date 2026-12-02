@@ -228,12 +228,12 @@ export class SaveEditorPage {
       }).length,
   );
 
-  /** Elite Redux: where the cap comes from */
+  /** Where the cap comes from */
   protected readonly levelCapNote = computed(() => {
     const detected = this.levelCapState.detected();
     if (detected === null) return '';
     return this.levelCap() === detected
-      ? 'Read from the save: the level cap option of the run and your badges'
+      ? 'Read from the save: your progress and the options of the run'
       : `Set by you; the save says ${detected}`;
   });
 

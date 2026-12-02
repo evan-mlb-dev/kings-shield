@@ -4,6 +4,16 @@ All notable changes to King's Shield. Versions follow [Semantic Versioning](http
 **major** for breaking changes (old saves or runs no longer read), **minor** for new features,
 **patch** for fixes.
 
+## [Unreleased]
+
+### Added
+
+- Radical Red: the level cap is read from the save, in the Save Editor and in the calculator.
+
+### Changed
+
+- Calculator: "Level up all" goes to your level cap, no longer to that of the trainer shown.
+
 ## [1.15.4] - 2026-12-01
 
 ### Changed

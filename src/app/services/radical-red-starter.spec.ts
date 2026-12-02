@@ -93,6 +93,31 @@ describe('Radical Red start', () => {
     expect(SaveFileWriter.open(random).ok).toBe(true);
   });
 
+  it('reads the level cap as the game counts it', () => {
+    const opened = SaveFileWriter.open(template);
+    if (!opened.ok) throw new Error(opened.reason);
+    const { editor } = opened;
+    const cap = (...flags: number[]) => {
+      for (const flag of flags) {
+        const byte = (flag - 0x900) >> 3;
+        const at =
+          flag < 0x900
+            ? editor.sectionOffset(1) + 0xee0 + (flag >> 3)
+            : byte < 0xcc
+              ? editor.sectionOffset(0) + 0xf24 + byte
+              : editor.sectionOffset(4) + 0xd98 + byte - 0xcc;
+        editor.bytes[at] |= 1 << (flag & 7);
+      }
+      return parse(editor.toBytes()).levelCap;
+    };
+    expect(cap()).toBe(15);
+    expect(cap(0x820)).toBe(22); // Brock
+    expect(cap(0x201, 0x821)).toBe(34); // Archer, Misty
+    expect(cap(0x1034)).toBe(36); // Hardcore
+    expect(cap(0x822)).toBe(44); // Lt. Surge
+    expect(cap(0x82c)).toBe(100); // The end
+  });
+
   it('works with every Pokémon of the draft', () => {
     const pool = radicalRedPool(db);
     for (let i = 0; i < pool.length; i += 6) {
