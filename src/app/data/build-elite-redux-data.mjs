@@ -1,0 +1,386 @@
+// Usage:  node src/app/data/build-elite-redux-data.mjs
+//
+// Pokémon Elite Redux data, in the shapes the app uses for Radical Red, from ForwardFeed's dex:
+// https://github.com/ForwardFeed/ER-nextdex (GPL-3.0). Location names come from pokeemerald.
+// Radical Red's data gives the sprites, item icons and item descriptions both games share.
+// Which species are forms of another, and the bag pocket of each item, come from the game's
+// configuration: https://github.com/mattfleu99/er-config
+// Sprites only Elite Redux has are saved in public/images/pokemon/elite-redux/.
+
+import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { crc32 } from 'node:zlib';
+
+const VERSION = '2.65.5';
+const DEX = 'https://raw.githubusercontent.com/ForwardFeed/ER-nextdex/main/static/';
+const GRAPHICS =
+  'https://raw.githubusercontent.com/uepoch/eliteredux-source/upcoming/graphics/pokemon/';
+const CONFIG = 'https://raw.githubusercontent.com/mattfleu99/er-config/upcoming/';
+const LOCATIONS =
+  'https://raw.githubusercontent.com/pret/pokeemerald/master/src/data/region_map/region_map_sections.json';
+const out = new URL('./elite-redux/game-data.json', import.meta.url);
+const spriteDir = new URL('../../../public/images/pokemon/elite-redux/', import.meta.url);
+
+async function get(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
+  return res;
+}
+const local = async (file) => JSON.parse(await readFile(new URL(file, import.meta.url), 'utf8'));
+const norm = (s) =>
+  s
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, '');
+
+const er = await (await get(`${DEX}js/data/gameDataV${VERSION}.json`)).json();
+const rrSpecies = await local('./species.json');
+const rrItems = new Map((await local('./items.json')).map((i) => [norm(i.name), i]));
+const realTypes = new Set((await local('./types.json')).map((t) => t.name));
+realTypes.delete('???');
+const typeName = (index) => (er.typeT[index] === 'Mystery' ? '???' : er.typeT[index]);
+
+// ---------- Abilities ----------
+// What an ability changes in type matchups:
+//   adds: type given to its owner, takes: damage multiplier by attacking type,
+//   converts: [from, to] type of its owner's moves
+const SPECIAL = {
+  'Volt Absorb': { takes: { Electric: 0 } },
+  'Water Absorb': { takes: { Water: 0 } },
+  'Flash Fire': { takes: { Fire: 0 } },
+  'Motor Drive': { takes: { Electric: 0 } },
+  'Dry Skin': { takes: { Water: 0 } },
+  'Earth Eater': { takes: { Ground: 0 } },
+  Evaporate: { takes: { Water: 0 } },
+  'Magma Armor': { takes: { Water: 0.7, Ice: 0.7 } },
+  'Heavy Metal': { takes: { Ghost: 0.5, Dark: 0.5 } },
+  'Water Bubble': { takes: { Fire: 0.5 } },
+  Fluffy: { takes: { Fire: 2 } },
+  Fluffiest: { takes: { Fire: 4 } },
+  Puffy: { takes: { Fire: 2 } },
+  Liquified: { takes: { Water: 2 } },
+  Nocturnal: { takes: { Dark: 0.75, Fairy: 0.75 } },
+  'Primordial Sea': { takes: { Fire: 0 } },
+  'Desolate Land': { takes: { Water: 0 } },
+  'Molten Core': { takes: { Rock: 0 } },
+  // Its owners are Grass types
+  Seaweed: { takes: { Fire: 0.5 } },
+  'Sour Apple': { takes: { Ground: 0 } },
+};
+const byAbilityName = new Map();
+for (const a of er.abilities) if (!byAbilityName.has(a.name)) byAbilityName.set(a.name, a);
+
+const typesIn = (text) => text.match(/[A-Z][a-z]+/g)?.filter((t) => realTypes.has(t)) ?? [];
+
+function readEffect(text) {
+  const effect = {};
+  const take = (types, multiplier) => {
+    for (const t of types) (effect.takes ??= {})[t] = multiplier;
+  };
+  let m;
+  if ((m = /Adds (\w+)(?:[- ][Tt]ype)?(?: type)?(?: on entry| to itself|\.|$)/.exec(text)))
+    if (realTypes.has(m[1])) effect.adds = m[1];
+  if ((m = /Immune to (\w+)-type (?:moves|attacks)/.exec(text))) take(typesIn(m[1]), 0);
+  if (/Avoids Ground attacks/.test(text)) take(['Ground'], 0);
+  if ((m = /(?:Redirects|Redirects and absorbs|Absorbs) (\w+) moves/.exec(text)))
+    take(typesIn(m[1][0].toUpperCase() + m[1].slice(1)), 0);
+  if ((m = /instead of being hit by (\w+)-type moves/.exec(text))) take(typesIn(m[1]), 0);
+  if (
+    (m =
+      /(?:Takes?|Halves) (1\/2|0\.5x|1\/4)? ?(?:damage|dmg)(?: taken)? from ([^.]*?)(?:-type)?(?: moves| attacks|\.|$)/.exec(
+        text,
+      ))
+  )
+    take(typesIn(m[2]), m[1] === '1/4' ? 0.25 : 0.5);
+  if ((m = /(\w+)(?:-type)? moves become (\w+)/.exec(text)))
+    if (realTypes.has(m[1]) && realTypes.has(m[2])) effect.converts = [m[1], m[2]];
+  return effect;
+}
+
+function merge(into, effect) {
+  if (effect.adds) into.adds ??= effect.adds;
+  if (effect.converts) into.converts ??= effect.converts;
+  for (const [type, multiplier] of Object.entries(effect.takes ?? {}))
+    (into.takes ??= {})[type] = Math.min(into.takes?.[type] ?? Infinity, multiplier);
+  return into;
+}
+
+/** Many abilities are several others in one: "Flash Fire + Water Absorb." */
+function effectOf(ability, seen = new Set()) {
+  if (seen.has(ability.name)) return {};
+  seen.add(ability.name);
+  const effect = merge({}, SPECIAL[ability.name] ?? readEffect(ability.desc));
+  const parts = ability.desc.split(/\s*\+\s*/).map((p) => p.replace(/\.\s*$/, '').trim());
+  if (parts.length > 1)
+    for (const part of parts) {
+      const other = byAbilityName.get(part);
+      if (other) merge(effect, effectOf(other, seen));
+    }
+  return effect;
+}
+
+const abilities = er.abilities
+  .filter((a) => a.id > 0)
+  .map((a) => {
+    const effect = effectOf(a);
+    return {
+      id: a.id,
+      name: a.name,
+      description: a.desc,
+      ...(Object.keys(effect).length ? { effect } : {}),
+    };
+  });
+
+// ---------- Moves ----------
+const CATEGORIES = {
+  PHYSICAL: 'physical',
+  SPECIAL: 'special',
+  STATUS: 'status',
+  HITS_DEF: 'special',
+  HITS_SPDEF: 'physical',
+};
+const moves = er.moves
+  .filter((m) => m.id > 0)
+  .map((m) => {
+    const target = er.targetT[m.target];
+    return {
+      id: m.id,
+      name: m.name,
+      type: typeName(m.types[0]),
+      // "Highest offense" moves pick a side in battle: shown as special
+      category: CATEGORIES[er.splitT[m.split]] ?? 'special',
+      power: m.pwr > 1 ? m.pwr : null,
+      accuracy: m.acc || null,
+      pp: m.pp,
+      description: m.lDesc || m.desc,
+      ...(target === 'FOES_AND_ALLY' ? { spread: 'all' } : {}),
+      ...(target === 'BOTH' ? { spread: 'foes' } : {}),
+      ...(m.prio ? { priority: m.prio } : {}),
+    };
+  });
+
+// ---------- Items ----------
+/** Top-level "name { … }" blocks of a textproto file */
+const blocks = (text, name) =>
+  [...text.replace(/\r/g, '').matchAll(new RegExp(`^${name} \\{\\n([\\s\\S]*?)^\\}`, 'gm'))].map(
+    (m) => m[1],
+  );
+/** "Pok\\303\\251mon" -> "Pokémon" (bytes written in octal) */
+const unescape = (s) =>
+  Buffer.from(
+    s.replace(/\\(\d{3})/g, (_, o) => String.fromCharCode(parseInt(o, 8))).replace(/\\(.)/g, '$1'),
+    'latin1',
+  ).toString('utf8');
+const POCKETS = {
+  POCKET_BERRIES: 'berry',
+  POCKET_ITEMS: 'hold',
+  POCKET_BATTLE: 'hold',
+  POCKET_MEGA_STONES: 'hold',
+};
+const itemConfig = new Map();
+for (const file of ['Battle', 'Berries', 'Items', 'MegaStones']) {
+  for (const block of blocks(
+    await (await get(`${CONFIG}items/${file}List.textproto`)).text(),
+    'item',
+  )) {
+    itemConfig.set(/^ {2}id: (\w+)/m.exec(block)?.[1], {
+      description: unescape(/^ {2}description: "(.*)"$/m.exec(block)?.[1] ?? ''),
+      pocket: POCKETS[/^ {2}grouping: (\w+)/m.exec(block)?.[1]],
+    });
+  }
+}
+const items = [];
+const itemIcons = {};
+for (const i of er.items) {
+  if (i.id <= 0) continue;
+  const known = rrItems.get(norm(i.name));
+  const config = itemConfig.get(i.NAME);
+  items.push({
+    id: i.id,
+    name: i.name,
+    description: config?.description || known?.description || '',
+    ...(config?.pocket ? { pocket: config.pocket } : {}),
+  });
+  if (known) itemIcons[i.id] = known.id;
+}
+
+// ---------- Species ----------
+const rrByName = new Map();
+for (const [id, s] of Object.entries(rrSpecies))
+  if (!rrByName.has(norm(s.name))) rrByName.set(norm(s.name), { id: Number(id), dex: s.dex });
+
+const species = {};
+const sprites = {};
+const ownSprites = [];
+for (const s of er.species) {
+  if (s.id <= 0) continue;
+  const [hp, atk, def, spa, spd, spe] = s.stats.base;
+  const [first, second, third] = s.stats.abis;
+  species[s.id] = {
+    dex: s.dex.id,
+    name: s.name,
+    types: [...new Set(s.stats.types.map(typeName))].filter((t) => realTypes.has(t)),
+    baseStats: { hp, atk, def, spa, spd, spe },
+    // The app lists the third choice (hidden ability) first
+    abilityIds: [third, first, second],
+    innateIds: s.stats.inns,
+    // Elite Redux uses one experience curve for every species
+    growthRate: 'slow',
+  };
+  const known = rrByName.get(norm(s.name));
+  if (known && known.dex === s.dex.id && !s.NAME.includes('REDUX')) sprites[s.id] = known.id;
+  else {
+    sprites[s.id] = `elite-redux/${s.id}`;
+    ownSprites.push([s.id, s.NAME.replace('SPECIES_', '')]);
+  }
+}
+
+// ---------- Forms ----------
+// Species sharing a Pokédex number, without those that only exist in battle (Megas, Primals…)
+// or follow a held item
+const battleOnly = new Set();
+// Rare and legendary shinies: [species ID, tier, palette file, picture file]
+const tierSprites = [];
+const shinyTiers = {};
+const speciesId = new Map(er.species.map((s) => [s.NAME, s.id]));
+for (const block of blocks(await (await get(`${CONFIG}SpeciesList.textproto`)).text(), 'species')) {
+  if (/^ {2}(mega|primal|battle_form) \{/m.test(block))
+    battleOnly.add(/^ {2}id: (\w+)/m.exec(block)?.[1]);
+  const id = speciesId.get(/^ {2}id: (\w+)/m.exec(block)?.[1]);
+  ['rare', 'legendary'].forEach((tier) => {
+    const palette = new RegExp(`^ {4}${tier}: "(.*)"`, 'm').exec(block)?.[1];
+    if (!palette || !species[id]) return;
+    // "anim_front" holds two frames: the still picture is next to it
+    const front = /^ {4}front \{\n {6}path: "(.*)"/m.exec(block)[1].replace(/anim_front$/, 'front');
+    tierSprites.push([id, tier, palette, front]);
+    shinyTiers[id] = [...(shinyTiers[id] ?? []), tier];
+  });
+}
+const ITEM_FORMS = /_MEGA|_PRIMAL|^SPECIES_(ARCEUS|SILVALLY|GENESECT|OGERPON)/;
+const groups = new Map();
+for (const s of er.species) {
+  if (s.id <= 0 || battleOnly.has(s.NAME) || ITEM_FORMS.test(s.NAME)) continue;
+  groups.set(s.dex.id, [...(groups.get(s.dex.id) ?? []), s.id]);
+}
+const forms = [...groups.values()].filter((ids) => ids.length > 1);
+
+// ---------- Learnsets and evolutions ----------
+// Tutor moves have no place nor order in the data: one entry per move
+const tutorMoves = [...new Set(er.species.flatMap((s) => s.tutor))].sort((a, b) => a - b);
+const tutorIndex = new Map(tutorMoves.map((move, i) => [move, i]));
+const learnsets = {
+  tms: [],
+  tutors: tutorMoves.map((move, i) => [i, move, 0, '']),
+  caps: [],
+  species: {},
+};
+const EVOLUTION_METHODS = { EVO_LEVEL: 4, EVO_LEVEL_MALE: 101, EVO_LEVEL_FEMALE: 102 };
+const evolutions = {};
+for (const s of er.species) {
+  if (s.id <= 0) continue;
+  learnsets.species[s.id] = {
+    levelup: s.levelUpMoves.map((m) => [m.id, m.lv]),
+    tm: [],
+    tutor: s.tutor.map((move) => tutorIndex.get(move)),
+  };
+  const list = s.evolutions
+    .filter((e) => EVOLUTION_METHODS[er.evoKindT[e.kd]] && species[e.in])
+    .map((e) => [EVOLUTION_METHODS[er.evoKindT[e.kd]], Number(e.rs), e.in]);
+  if (list.length) evolutions[s.id] = list;
+}
+
+// ---------- Locations ----------
+const locations = {};
+const sections = (await (await get(LOCATIONS)).json()).map_sections;
+sections.forEach((s, id) => {
+  if (s.name)
+    locations[id] = s.name
+      .toLowerCase()
+      .replace(/(^|[\s.'-])(\p{L})/gu, (_, before, letter) => before + letter.toUpperCase());
+});
+
+await mkdir(new URL('./', out), { recursive: true });
+await writeFile(
+  out,
+  JSON.stringify({
+    species,
+    moves,
+    abilities,
+    items,
+    learnsets,
+    evolutions,
+    forms,
+    shinyTiers,
+    smogon: {},
+    sprites,
+    itemIcons,
+    locations,
+  }),
+);
+console.log(
+  `${Object.keys(species).length} species, ${moves.length} moves, ${abilities.length} abilities ` +
+    `(${abilities.filter((a) => a.effect).length} change matchups), ${items.length} items, ` +
+    `${forms.length} species with several forms`,
+);
+
+// ---------- Sprites only Elite Redux has ----------
+await mkdir(new URL('shiny/', spriteDir), { recursive: true });
+const queue = ownSprites.flatMap(([id, name]) => [
+  [new URL(`${id}.png`, spriteDir), `${DEX}sprites/${name}.png`],
+  [new URL(`shiny/${id}.png`, spriteDir), `${DEX}sprites/${name}_SHINY.png`],
+]);
+let failed = 0;
+await Promise.all(
+  Array.from({ length: 16 }, async () => {
+    for (let job = queue.pop(); job; job = queue.pop()) {
+      const [file, url] = job;
+      if (
+        await access(file).then(
+          () => true,
+          () => false,
+        )
+      )
+        continue;
+      try {
+        await writeFile(file, Buffer.from(await (await get(url)).arrayBuffer()));
+      } catch (error) {
+        failed++;
+        console.warn(error.message);
+      }
+    }
+  }),
+);
+console.log(`${ownSprites.length} species with their own sprite, ${failed} files missing`);
+
+// ---------- Rare and legendary shinies ----------
+/** PNG chunk: length, type, data, CRC */
+function chunk(type, data) {
+  const body = Buffer.concat([Buffer.from(type, 'latin1'), data]);
+  const out = Buffer.alloc(body.length + 8);
+  out.writeUInt32BE(data.length, 0);
+  body.copy(out, 4);
+  out.writeUInt32BE(crc32(body), body.length + 4);
+  return out;
+}
+
+/** The same indexed PNG with other colours; the first one is the transparent background */
+function recolour(png, colours) {
+  const parts = [png.subarray(0, 8)];
+  for (let at = 8; at < png.length;) {
+    const size = png.readUInt32BE(at);
+    const type = png.toString('latin1', at + 4, at + 8);
+    if (type === 'PLTE') parts.push(chunk('PLTE', colours), chunk('tRNS', Buffer.from([0])));
+    else if (type !== 'tRNS') parts.push(png.subarray(at, at + size + 12));
+    at += size + 12;
+  }
+  return Buffer.concat(parts);
+}
+
+for (const [id, tier, palette, front] of tierSprites) {
+  const lines = (await (await get(`${GRAPHICS}${palette}.pal`)).text()).trim().split(/\r?\n/);
+  const colours = Buffer.from(lines.slice(3).flatMap((l) => l.trim().split(/\s+/).map(Number)));
+  const png = Buffer.from(await (await get(`${GRAPHICS}${front}.png`)).arrayBuffer());
+  await mkdir(new URL(`${tier}/`, spriteDir), { recursive: true });
+  await writeFile(new URL(`${tier}/${id}.png`, spriteDir), recolour(png, colours));
+}
+console.log(`${tierSprites.length} rare or legendary shiny sprites`);
