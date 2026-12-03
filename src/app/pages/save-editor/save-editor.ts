@@ -30,7 +30,6 @@ import { PokemonSprite } from '../../shared/icons/pokemon-sprite';
 import { TypeIcon } from '../../shared/icons/type-icon';
 import { pokemonKey } from '../../states/game-state';
 import { randomizedAbilityIds } from '../../shared/ability-randomizer';
-import { metLocationNickname } from '../../shared/met-locations';
 import { BallPicker } from '../../components/ball-picker/ball-picker';
 import { BallMatcher } from '../../services/ball-matcher';
 import { LevelCapState } from '../../states/level-cap';
@@ -45,8 +44,7 @@ import { SidePanelState } from '../../states/side-panel';
 
 const SMOGON_DEX = 'https://www.smogon.com/dex/';
 
-/** Sitrus Berry, Oran Berry */
-const MASS_ITEMS = [142, 139];
+const MASS_ITEMS = ['Sitrus Berry', 'Oran Berry'];
 import { type AbilityChoice } from '../../services/save-editor';
 
 /** A Pokémon of the working copy, as listed */
@@ -126,8 +124,10 @@ export class SaveEditorPage {
   protected readonly massActions = computed<MassAction[]>(() => {
     const bag = this.session.holdableItems();
     const owned = new Set([...(bag?.items ?? []), ...(bag?.berries ?? [])]);
-    const items = MASS_ITEMS.map((id) => {
-      const name = this.db.items.get(id)?.name ?? `#${id}`;
+    const byName = new Map([...this.db.items.values()].map((i) => [i.name, i.id]));
+    const items = MASS_ITEMS.flatMap((name) => {
+      const id = byName.get(name);
+      if (id === undefined) return [];
       return {
         id: `item:${id}`,
         label: `Give ${withArticle(name)}`,
@@ -324,7 +324,9 @@ export class SaveEditorPage {
 
   private renameAfterMetLocation(): void {
     try {
-      const renamed = this.session.setNicknameToAll((mon) => metLocationNickname(mon.metLocation));
+      const renamed = this.session.setNicknameToAll((mon) =>
+        this.db.locationNickname(mon.metLocation),
+      );
       this.message.set({
         kind: 'ok',
         text: renamed

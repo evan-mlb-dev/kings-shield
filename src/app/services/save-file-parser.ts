@@ -5,12 +5,13 @@ import type { AbilityRandomizer } from '../shared/ability-randomizer';
 
 export type { ParsedPokemon, Stats };
 
-/** Supported games, told apart by the save signature */
-export type GameId = 'radical-red' | 'unbound';
+/** Supported games, told apart by the save signature (and layout, for Elite Redux) */
+export type GameId = 'radical-red' | 'unbound' | 'elite-redux';
 
 export const GAME_NAMES: Readonly<Record<GameId, string>> = {
   'radical-red': 'Radical Red',
   unbound: 'Pokémon Unbound',
+  'elite-redux': 'Elite Redux',
 };
 
 /** Section signature written by each game (Unbound's CFRU build uses its own) */

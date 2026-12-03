@@ -1,6 +1,7 @@
 import { Injectable, signal } from '@angular/core';
 import {
   Ability,
+  type AbilityEffect,
   Item,
   Move,
   type MoveSpread,
@@ -24,12 +25,16 @@ import growthRateOverridesJson from '../../data/growth-rate-overrides.json';
 import smogonJson from '../../data/smogon.json';
 import typesJson from '../../data/types.json';
 import type { GrowthRate } from '../../shared/experience';
+import type { ShinyTierName } from '../../shared/shiny-tiers';
+import { metLocationName, metLocationNickname } from '../../shared/met-locations';
 
 interface RawSpecies {
   dex: number;
   name: string;
   types: string[];
   abilityIds: number[];
+  /** Elite Redux: abilities active on top of the chosen one */
+  innateIds?: number[];
   baseStats: Stats;
   /** Given directly by the Unbound data, worked out from the Pokédex number for Radical Red */
   growthRate?: string | null;
@@ -54,20 +59,31 @@ interface RawNamed {
   description: string;
 }
 
+interface RawAbility extends RawNamed {
+  effect?: AbilityEffect;
+}
+
 /** Everything that differs between the supported games */
 interface GameData {
   species: Record<string, RawSpecies>;
   moves: RawMove[];
-  abilities: RawNamed[];
-  items: RawNamed[];
+  abilities: RawAbility[];
+  items: (RawNamed & { pocket?: 'hold' | 'berry' })[];
   /** Unset for Radical Red: the learnset and evolution modules carry its data */
   learnsets?: unknown;
   evolutions?: unknown;
-  smogon: Record<string, { tier: string; path: string }>;
-  /** Species shown with the sprite of another (Radical Red) species ID */
-  sprites?: Record<string, number>;
+  /** Elite Redux: no tier, its stats are not the official ones */
+  smogon: Record<string, { tier?: string; path: string }>;
+  /** Species shown with the sprite of another (Radical Red) species ID, or a sprite of its own */
+  sprites?: Record<string, number | string>;
   /** Items shown with the icon of another (Radical Red) item ID */
   itemIcons?: Record<string, number>;
+  /** Elite Redux: groups of species that are forms of each other */
+  forms?: number[][];
+  /** Elite Redux: species with their own rare / legendary shiny sprites */
+  shinyTiers?: Record<string, ShinyTierName[]>;
+  /** Places by ID; unset: Kanto */
+  locations?: Record<string, string>;
   growthRate?: (s: RawSpecies) => GrowthRate | null;
 }
 
@@ -86,6 +102,17 @@ const RADICAL_RED: GameData = {
       : ((growthRates[s.dex] as GrowthRate | undefined) ?? null),
 };
 
+async function loadGameData(game: GameId): Promise<GameData> {
+  switch (game) {
+    case 'unbound':
+      return (await import('../../data/unbound/game-data.json')).default as unknown as GameData;
+    case 'elite-redux':
+      return (await import('../../data/elite-redux/game-data.json')).default as unknown as GameData;
+    default:
+      return RADICAL_RED;
+  }
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -97,6 +124,10 @@ export class PokemonDb implements PokemonLookup {
   readonly moves = new Map<number, Move>();
   readonly abilities = new Map<number, Ability>();
   readonly items = new Map<number, Item>();
+  /** Elite Redux: species ID -> every form of it, itself included */
+  readonly forms = new Map<number, readonly number[]>();
+  /** Elite Redux: species ID -> the shinies it has on top of the usual one */
+  readonly shinyTiers = new Map<number, readonly ShinyTierName[]>();
 
   /** Game whose data is loaded */
   readonly game = signal<GameId>('radical-red');
@@ -105,7 +136,8 @@ export class PokemonDb implements PokemonLookup {
   learnsets?: unknown;
   evolutions?: unknown;
 
-  private sprites: Record<string, number> = {};
+  private sprites: Record<string, number | string> = {};
+  private locations: Record<string, string> | null = null;
   private itemIcons: Record<string, number> = {};
 
   constructor() {
@@ -131,20 +163,28 @@ export class PokemonDb implements PokemonLookup {
     this.fill(RADICAL_RED);
   }
 
-  /** Loads the data of a game (Unbound's is downloaded the first time) */
+  /** Loads the data of a game (other games than Radical Red are downloaded the first time) */
   async useGame(game: GameId): Promise<void> {
     if (game === this.game()) return;
-    const data =
-      game === 'unbound'
-        ? ((await import('../../data/unbound/game-data.json')).default as unknown as GameData)
-        : RADICAL_RED;
-    this.fill(data);
+    this.fill(await loadGameData(game));
     this.game.set(game);
   }
 
   /** Species ID whose sprite shows this species */
-  spriteId(speciesId: number): number {
+  spriteId(speciesId: number): number | string {
     return this.sprites[speciesId] ?? speciesId;
+  }
+
+  /** Where a Pokémon was caught */
+  locationName(id: number): string {
+    return this.locations?.[id] ?? metLocationName(id);
+  }
+
+  /** The same, short enough for a nickname */
+  locationNickname(id: number): string | null {
+    if (!this.locations) return metLocationNickname(id);
+    const name = this.locations[id]?.replace(/^Route /, 'R.').replace(/ (City|Town)$/, '');
+    return name ? name.slice(0, 10).trim() : null;
   }
 
   /** Item ID whose icon shows this item */
@@ -160,6 +200,7 @@ export class PokemonDb implements PokemonLookup {
         name: s.name,
         types: s.types.map((name) => types.get(name)).filter((t): t is PokemonType => !!t),
         abilityIds: s.abilityIds,
+        innateIds: s.innateIds ?? [],
         baseStats: s.baseStats,
         growthRate: data.growthRate
           ? data.growthRate(s)
@@ -190,12 +231,22 @@ export class PokemonDb implements PokemonLookup {
 
     this.abilities.clear();
     for (const a of data.abilities)
-      this.abilities.set(a.id, new Ability(a.id, a.name, a.description));
+      this.abilities.set(a.id, new Ability(a.id, a.name, a.description, a.effect));
     this.items.clear();
-    for (const i of data.items) this.items.set(i.id, new Item(i.id, i.name, i.description));
+    for (const i of data.items)
+      this.items.set(i.id, new Item(i.id, i.name, i.description, i.pocket));
+
+    this.shinyTiers.clear();
+    for (const [id, tiers] of Object.entries(data.shinyTiers ?? {})) {
+      this.shinyTiers.set(Number(id), tiers);
+    }
+
+    this.forms.clear();
+    for (const group of data.forms ?? []) for (const id of group) this.forms.set(id, group);
 
     this.sprites = data.sprites ?? {};
     this.itemIcons = data.itemIcons ?? {};
+    this.locations = data.locations ?? null;
     this.learnsets = data.learnsets;
     this.evolutions = data.evolutions;
   }
