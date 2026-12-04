@@ -104,10 +104,10 @@ export function isMajor({ name, main, party }: Trainer): boolean {
   return !!main || party.length === SQUAD_SIZE || trainerClass(name).special;
 }
 
-/** One of several teams, drawn at the start of the battle: beaten once, beaten for all */
+/** One of several teams, drawn at the start or by when they are met: beaten once, beaten for all */
 const fightOf = ({ ids, name, place, split }: Trainer) =>
   DRAWN.test(name) ? `${name.replace(DRAWN, '')} ${place} ${split}` : ids.join();
-const DRAWN = / \((Team \d+|Rain|Snow)\)$/;
+const DRAWN = / \((Team \d+|Rain|Snow|before .+|after .+)\)$/;
 const CHAMPION = [438, 439, 440];
 
 interface TrainerData {

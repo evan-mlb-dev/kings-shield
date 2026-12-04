@@ -592,6 +592,12 @@ describe('Trainers left to beat', () => {
     expect(listed(pryce)).toHaveLength(3);
     load([328, 59, 440], 0);
     expect(listed(pryce)).toEqual([]);
+    // The same one before or after another battle
+    const bugsy = /^Leader Bugsy \((before|after)/;
+    expect(listed(bugsy)).toHaveLength(2);
+    load([328, 47], 0);
+    expect(listed(bugsy)).toEqual([]);
+    load([328, 59, 440], 0);
     // Once beaten, the Champion draws his team at random
     state.setShowBeaten(true);
     expect(listed(/^Champion Rival/)).toHaveLength(3);

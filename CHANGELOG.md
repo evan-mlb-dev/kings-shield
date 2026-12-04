@@ -14,6 +14,10 @@ All notable changes to King's Shield. Versions follow [Semantic Versioning](http
 
 - Calculator: "Level up all" goes to your level cap, no longer to that of the trainer shown.
 
+### Fixed
+
+- Radical Red: once Bugsy is beaten before or after Lt. Surge, his other battle leaves the list too.
+
 ## [1.15.4] - 2026-12-01
 
 ### Changed
