@@ -420,7 +420,7 @@
                       (keydown.enter)="$any($event.target).blur()"
                     />
                     @if (ball() !== null) {
-                      <app-ball-picker compact [value]="ball()" (valueChange)="ball.set($event)" />
+                      <app-ball-picker inline [value]="ball()" (valueChange)="ball.set($event)" />
                     }
                   </div>
                   <div class="field">

@@ -1,29 +1,19 @@
-:host(.compact) {
+:host(.inline) {
   gap: 0;
+  flex: 1;
+  min-width: 140px;
 
   .picker {
-    width: auto;
+    width: 100%;
   }
 
-  .trigger {
-    gap: 0;
-    padding: 0 4px 0 2px;
-    background: transparent;
-    border-color: transparent;
-
-    &:hover,
-    &:focus-visible,
-    &[aria-expanded='true'] {
-      border-color: var(--primary-color);
-    }
+  .trigger .name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
-  .chevron {
-    width: 12px;
-    height: 12px;
-  }
-
-  // The icon sits at the right of a row: the list opens towards the left
+  // Wider than the field: the list opens towards the left
   .popup {
     right: 0;
     left: auto;

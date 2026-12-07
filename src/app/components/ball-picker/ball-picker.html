@@ -1,4 +1,4 @@
-<span class="label" id="ball-label" [class.visually-hidden]="compact()">Ball</span>
+<span class="label" id="ball-label" [class.visually-hidden]="inline()">Ball</span>
 <div class="picker">
   <button
     type="button"
@@ -16,15 +16,7 @@
     (keydown)="onKeydown($event)"
   >
     @if (selected(); as option) {
-      @if (compact()) {
-        <span class="icon">
-          @if (option.itemId) {
-            <app-item-icon [id]="option.itemId" [name]="option.name" />
-          }
-        </span>
-      } @else {
-        <ng-container *ngTemplateOutlet="optionContent; context: { $implicit: option }" />
-      }
+      <ng-container *ngTemplateOutlet="optionContent; context: { $implicit: option }" />
     } @else {
       <span class="icon"></span>
       <span class="name none">Unknown</span>

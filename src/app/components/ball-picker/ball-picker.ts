@@ -36,7 +36,7 @@ interface BallOption {
   styleUrls: ['../item-picker/item-picker.scss', './ball-picker.scss'],
   host: {
     '(document:mousedown)': 'onDocumentClick($event)',
-    '[class.compact]': 'compact()',
+    '[class.inline]': 'inline()',
   },
 })
 export class BallPicker {
@@ -46,8 +46,8 @@ export class BallPicker {
   /** null: the ball is not known (save cached before balls were read) */
   readonly value = input.required<number | null>();
   readonly disabled = input(false);
-  /** Icon only, no label: next to the Pokémon's name */
-  readonly compact = input(false, { transform: booleanAttribute });
+  /** Narrow, no label: next to the Pokémon's name */
+  readonly inline = input(false, { transform: booleanAttribute });
   readonly valueChange = output<number>();
 
   protected readonly open = signal(false);

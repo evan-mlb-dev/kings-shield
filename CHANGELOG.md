@@ -12,6 +12,7 @@ All notable changes to King's Shield. Versions follow [Semantic Versioning](http
 
 ### Changed
 
+- Save Editor: the Poké Ball of a Pokémon is a field with its name, next to the Pokémon's name.
 - Calculator: "Level up all" goes to your level cap, no longer to that of the trainer shown.
 
 ### Fixed
