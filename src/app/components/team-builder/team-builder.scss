@@ -444,6 +444,17 @@
 .priority-section {
   margin: 0 10px;
   border-bottom: 2px dotted rgb(255 255 255 / 18%);
+
+  .reserve-title {
+    display: flex;
+    align-items: center;
+  }
+
+  .ghost-button {
+    padding: 3px 10px;
+    margin-left: auto;
+    font-size: 0.7rem;
+  }
 }
 
 .pc.priority {

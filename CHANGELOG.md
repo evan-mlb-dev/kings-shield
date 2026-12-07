@@ -9,6 +9,7 @@ All notable changes to King's Shield. Versions follow [Semantic Versioning](http
 ### Added
 
 - Radical Red: the level cap is read from the save, in the Save Editor and in the calculator.
+- Team Building: "Reset" in the Priority section removes every priority.
 
 ### Changed
 
