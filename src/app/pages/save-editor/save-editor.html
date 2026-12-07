@@ -414,14 +414,24 @@
                     <app-nature-picker [value]="nature()" (valueChange)="nature.set($event)" />
                   </div>
 
-                  <app-ability-picker
-                    class="field"
-                    [options]="abilityOptions()"
-                    [value]="ability()"
-                    [description]="abilityDescription()"
-                    [lock]="abilityLock()"
-                    (valueChange)="chooseAbility($event)"
-                  />
+                  @if (previewMon(); as mon) {
+                    <app-ability-panel
+                      [options]="abilityChoices()"
+                      [value]="ability()"
+                      [innates]="mon.innates"
+                      [innatesKnown]="!entry.parsed.unknown?.innates"
+                      (valueChange)="chooseAbility($event)"
+                    />
+                  } @else {
+                    <app-ability-picker
+                      class="field"
+                      [options]="abilityOptions()"
+                      [value]="ability()"
+                      [description]="abilityDescription()"
+                      [lock]="abilityLock()"
+                      (valueChange)="chooseAbility($event)"
+                    />
+                  }
 
                   @if (baseStats(); as stats) {
                     <div class="field base-stats-field">
