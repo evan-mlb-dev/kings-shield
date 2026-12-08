@@ -1,6 +1,6 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { PokemonDb } from '../../models/pokemon/pokemon-db';
-import type { Move, PokemonType } from '../../services/pokemon.models';
+import type { Move, Pokemon, PokemonType } from '../../services/pokemon.models';
 import { TypeIcon } from '../../shared/icons/type-icon';
 import { TYPE_ORDER } from '../../shared/type-order';
 
@@ -44,21 +44,29 @@ export class MonCoverage {
   /** Its moves (null: empty slot) */
   readonly moves = input.required<readonly (Move | null)[]>();
 
+  /** Elite Redux: its abilities count too */
+  readonly mon = input<Pokemon | null>(null);
+
   private readonly allTypes = computed(() =>
     TYPE_ORDER.map((name) => this.db.types.get(name)).filter((t): t is PokemonType => !!t),
   );
 
   private taken(attacker: PokemonType): number {
+    const mon = this.mon();
+    if (mon) return mon.damageTakenFrom(attacker);
     return this.types().reduce((m, t) => m * attacker.effectivenessAgainst(t.name), 1);
   }
 
   protected readonly rows = computed(() => {
-    const own = new Set(this.types().map((t) => t.name));
+    const mon = this.mon();
+    const own = new Set((mon?.battleTypes ?? this.types()).map((t) => t.name));
+    const typeOf = (move: Move) => mon?.moveType(move) ?? move.type;
     const attacks = this.moves().filter((m): m is Move => !!m && m.category !== 'status');
     const hits: TypeMark[] = [];
     for (const defender of this.allTypes()) {
-      const se = attacks.filter((m) => m.type.effectivenessAgainst(defender.name) >= 2);
-      if (se.length) hits.push({ name: defender.name, stab: se.some((m) => own.has(m.type.name)) });
+      const se = attacks.filter((m) => typeOf(m).effectivenessAgainst(defender.name) >= 2);
+      if (se.length)
+        hits.push({ name: defender.name, stab: se.some((m) => own.has(typeOf(m).name)) });
     }
     hits.sort((a, b) => Number(!!b.stab) - Number(!!a.stab));
 
@@ -68,7 +76,7 @@ export class MonCoverage {
     return [
       { label: 'Hits', kind: 'hits', types: hits },
       { label: 'Resists', kind: 'resists', types: marks(taken.filter((t) => t.x < 1)) },
-      { label: 'Weak', kind: 'weak', types: marks(taken.filter((t) => t.x === 2)) },
+      { label: 'Weak', kind: 'weak', types: marks(taken.filter((t) => t.x > 1 && t.x < 4)) },
       { label: 'Weak ×4', kind: 'very-weak', types: marks(taken.filter((t) => t.x >= 4)) },
     ];
   });

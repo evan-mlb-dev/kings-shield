@@ -74,6 +74,13 @@ const DEFENSE_BADGES: ReadonlyMap<number, MatchupBadge> = new Map([
   [4, { label: 'Double weak', title: 'Takes 4 times more damage from', kind: 'weak' as const }],
 ]);
 
+/** Abilities give in-between multipliers (×0.75…): the badge of the closest usual step */
+function damageStep(m: number): number {
+  if (m === 0 || m === 1) return m;
+  if (m < 1) return m <= 0.25 ? 0.25 : 0.5;
+  return m >= 4 ? 4 : 2;
+}
+
 function matchupScore(m: Matchup | undefined): number {
   if (!m) return 0;
   const defense =
@@ -132,15 +139,15 @@ export class PcFilter<T extends PcFilterEntry = PcFilterEntry> {
 
     for (const e of this.source()) {
       const effectiveMoves = e.mon.moves.filter(
-        (m) => m.category !== 'status' && m.type.effectivenessAgainst(target) > 1,
+        (m) => m.category !== 'status' && e.mon.moveType(m).effectivenessAgainst(target) > 1,
       );
       map.set(e.key, {
-        typeEffective: e.mon.types.some((t) => t.effectivenessAgainst(target) > 1),
+        typeEffective: e.mon.battleTypes.some((t) => t.effectivenessAgainst(target) > 1),
         moveEffective: effectiveMoves.length > 0,
         stabMoveEffective: effectiveMoves.some((m) =>
-          e.mon.types.some((t) => t.name === m.type.name),
+          e.mon.battleTypes.some((t) => t.name === e.mon.moveType(m).name),
         ),
-        defense: e.mon.types.reduce((mult, t) => mult * attacker.effectivenessAgainst(t.name), 1),
+        defense: e.mon.damageTakenFrom(attacker),
       });
     }
     return map;
@@ -171,7 +178,7 @@ export class PcFilter<T extends PcFilterEntry = PcFilterEntry> {
           kind: 'offense',
         });
       }
-      const defense = DEFENSE_BADGES.get(m.defense);
+      const defense = DEFENSE_BADGES.get(damageStep(m.defense));
       if (defense) {
         list.push({ ...defense, title: `${defense.title} ${target} (×${m.defense})` });
       }
