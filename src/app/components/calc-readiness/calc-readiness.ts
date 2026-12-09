@@ -6,6 +6,7 @@ import {
   CdkDropListGroup,
 } from '@angular/cdk/drag-drop';
 import { Component, computed, inject, linkedSignal, model, output, signal } from '@angular/core';
+import { AbilityTip } from '../ability-tip/ability-tip';
 import { PokemonSprite } from '../../shared/icons/pokemon-sprite';
 import { TypeIcon } from '../../shared/icons/type-icon';
 import {
@@ -38,7 +39,15 @@ interface Place {
 /** Six Pokémon of the player against the whole team of the trainer, at a glance then move by move */
 @Component({
   selector: 'app-calc-readiness',
-  imports: [CdkDrag, CdkDragPreview, CdkDropList, CdkDropListGroup, PokemonSprite, TypeIcon],
+  imports: [
+    AbilityTip,
+    CdkDrag,
+    CdkDragPreview,
+    CdkDropList,
+    CdkDropListGroup,
+    PokemonSprite,
+    TypeIcon,
+  ],
   templateUrl: './calc-readiness.html',
   styleUrl: './calc-readiness.scss',
   // The page is arranged around it: see calc.scss

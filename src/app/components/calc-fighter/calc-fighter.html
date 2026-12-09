@@ -175,7 +175,13 @@
                 <path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4-4-4 4 4 4" />
               </svg>
             </button>
-            <button type="button" class="move-main" (click)="shown.set(slot)">
+            <button
+              type="button"
+              class="move-main"
+              [app-ability-tip]="result.move"
+              state=""
+              (click)="shown.set(slot)"
+            >
               <span
                 class="bar"
                 [style.--min.%]="result.percent[0] > 100 ? 100 : result.percent[0]"
@@ -393,6 +399,8 @@
                 type="button"
                 class="choice"
                 [class.later]="!choice.available"
+                [app-ability-tip]="choice.move"
+                state=""
                 (click)="pickMove(choice.move.id)"
               >
                 <app-type-icon variant="square" [name]="choice.result.type" />

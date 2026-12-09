@@ -1,18 +1,24 @@
 import { Component, computed, input } from '@angular/core';
-import { Item, type Ability } from '../../services/pokemon.models';
+import { Item, Move, type Ability } from '../../services/pokemon.models';
 import { ItemIcon } from '../../shared/icons/item-icon';
+import { MoveCategoryIcon } from '../../shared/icons/move-category-icon';
+import { TypeIcon } from '../../shared/icons/type-icon';
+import type { FieldInfo } from '../../shared/field-tips';
 import type { StatusInfo } from '../../shared/statuses';
 
-export type Tip = Ability | Item | StatusInfo;
+export type Tip = Ability | FieldInfo | Item | Move | StatusInfo;
 
-/** The card that tells what an ability, an item or a status does, shown over the page by who uses it */
+/** The card that tells what an ability, an item, a move, a status, a weather or a terrain does, shown over the page by who uses it */
 @Component({
   selector: 'app-tip-card',
-  imports: [ItemIcon],
+  imports: [ItemIcon, MoveCategoryIcon, TypeIcon],
   template: `
     <div class="head">
       @if (item(); as item) {
         <span class="icon"><app-item-icon [id]="item.id" [titled]="false" /></span>
+      }
+      @if (symbol(); as type) {
+        <app-type-icon variant="square" [name]="type" />
       }
       @if (status(); as status) {
         <span class="icon">
@@ -26,6 +32,25 @@ export type Tip = Ability | Item | StatusInfo;
         <span class="state">{{ label() }}</span>
       }
     </div>
+    @if (move(); as move) {
+      <div class="facts">
+        <app-move-category-icon [category]="move.category" />
+        <span
+          >Power <b>{{ move.power ?? '—' }}</b></span
+        >
+        <span
+          >Accuracy <b>{{ move.accuracy === null ? '—' : move.accuracy + '%' }}</b></span
+        >
+        <span
+          >PP <b>{{ move.basePp }}</b></span
+        >
+        @if (move.priority) {
+          <span
+            >Priority <b>{{ move.priority > 0 ? '+' : '' }}{{ move.priority }}</b></span
+          >
+        }
+      </div>
+    }
     @if (about().description; as description) {
       <p>{{ description }}</p>
     }
@@ -106,6 +131,18 @@ export type Tip = Ability | Item | StatusInfo;
       stroke-width: 2;
     }
 
+    .facts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 12px;
+      align-items: center;
+      color: rgb(255 255 255 / 70%);
+
+      b {
+        color: white;
+      }
+    }
+
     .state {
       flex-shrink: 0;
       padding: 1px 8px;
@@ -152,6 +189,15 @@ export class TipCard {
   protected readonly item = computed(() => {
     const about = this.about();
     return about instanceof Item ? about : null;
+  });
+  protected readonly move = computed(() => {
+    const about = this.about();
+    return about instanceof Move ? about : null;
+  });
+  /** The type drawn before the name: that of the move, or the one that stands for the weather */
+  protected readonly symbol = computed(() => {
+    const about = this.about();
+    return 'symbol' in about ? about.symbol : this.move()?.type.name;
   });
   protected readonly status = computed(() => {
     const about = this.about();

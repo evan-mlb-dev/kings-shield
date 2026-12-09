@@ -301,7 +301,7 @@
               @for (row of d.rows; track $index) {
                 <tr>
                   <th scope="row">
-                    <span class="move">
+                    <span class="move" [app-ability-tip]="row.move" state="">
                       @if (row.move; as move) {
                         <app-type-icon variant="square" [name]="move.type.name" />
                         <span class="mon-name">{{ move.name }}</span>

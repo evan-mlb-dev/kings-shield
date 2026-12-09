@@ -1,5 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
+import { terrainInfo, weatherInfo } from '../../shared/field-tips';
 import type { ArenaId, SideState, TerrainId, WeatherId } from '../../shared/damage-calc';
+import { AbilityTip } from '../ability-tip/ability-tip';
 import { CalcState, type SideId } from '../../states/calc';
 
 interface Effect {
@@ -12,6 +14,7 @@ interface Effect {
 /** Weather, terrain and what lies on each side of the field */
 @Component({
   selector: 'app-calc-field',
+  imports: [AbilityTip],
   templateUrl: './calc-field.html',
   styleUrl: './calc-field.scss',
 })
@@ -23,6 +26,12 @@ export class CalcField {
     { id: 'foe', label: 'Foe' },
   ];
   protected readonly rules = this.state.rules;
+  protected readonly weathers = computed(() =>
+    this.rules().weathers.map((id) => ({ id, about: weatherInfo(id, this.state.game()) })),
+  );
+  protected readonly terrains = computed(() =>
+    this.rules().terrains.map((id) => ({ id, about: terrainInfo(id, this.state.game()) })),
+  );
   protected readonly kinds = computed<readonly { label: string; effects: readonly Effect[] }[]>(
     () => [
       {

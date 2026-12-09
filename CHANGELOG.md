@@ -9,11 +9,14 @@ All notable changes to King's Shield. Versions follow [Semantic Versioning](http
 ### Added
 
 - Radical Red: the level cap is read from the save, in the Save Editor and in the calculator.
+- Calculator: point at a move to see its power, accuracy, PP and description.
+- Calculator: point at a weather or a terrain to see what it does in the game.
 - Team Building: "Reset" in the Priority section removes every priority.
 
 ### Changed
 
 - Save Editor: the Poké Ball of a Pokémon is a field with its name, next to the Pokémon's name.
+- Tooltips wait half as long again before they show.
 - Calculator: "Level up all" goes to your level cap, no longer to that of the trainer shown.
 
 ### Fixed

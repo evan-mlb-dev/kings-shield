@@ -2,28 +2,32 @@
 <section class="card">
   <div class="group">
     <span class="label">Weather</span>
-    @for (weather of rules().weathers; track weather) {
+    @for (weather of weathers(); track weather.id) {
       <button
         type="button"
-        [class.on]="field.weather === weather"
-        [attr.aria-pressed]="field.weather === weather"
-        (click)="setWeather(weather)"
+        [app-ability-tip]="weather.about"
+        [on]="field.weather === weather.id"
+        [class.on]="field.weather === weather.id"
+        [attr.aria-pressed]="field.weather === weather.id"
+        (click)="setWeather(weather.id)"
       >
-        {{ weather }}
+        {{ weather.id }}
       </button>
     }
   </div>
   @if (rules().terrains.length) {
     <div class="group">
       <span class="label">Terrain</span>
-      @for (terrain of rules().terrains; track terrain) {
+      @for (terrain of terrains(); track terrain.id) {
         <button
           type="button"
-          [class.on]="field.terrain === terrain"
-          [attr.aria-pressed]="field.terrain === terrain"
-          (click)="setTerrain(terrain)"
+          [app-ability-tip]="terrain.about"
+          [on]="field.terrain === terrain.id"
+          [class.on]="field.terrain === terrain.id"
+          [attr.aria-pressed]="field.terrain === terrain.id"
+          (click)="setTerrain(terrain.id)"
         >
-          {{ terrain }}
+          {{ terrain.id }}
         </button>
       }
     </div>

@@ -2,9 +2,12 @@ import { ConnectedPosition, OverlayModule } from '@angular/cdk/overlay';
 import { Component, computed, ElementRef, inject, input, OnDestroy, signal } from '@angular/core';
 import { type Tip, TipCard } from '../tip-card/tip-card';
 
+/** ms the pointer stays before it shows: long enough to cross the page without any */
+const DELAY = 525;
+
 let nextId = 0;
 
-/** What an ability, an item or a status does, over the element that names it; and whether the calc counts it */
+/** What an ability, an item, a move, a status, a weather or a terrain does, over the element that names it; and whether the calc counts it */
 @Component({
   selector: '[app-ability-tip]',
   imports: [OverlayModule, TipCard],
@@ -66,7 +69,7 @@ export class AbilityTip implements OnDestroy {
 
   protected openSoon(): void {
     clearTimeout(this.timer);
-    this.timer = setTimeout(() => this.open.set(true), 350);
+    this.timer = setTimeout(() => this.open.set(true), DELAY);
   }
 
   protected close(): void {
