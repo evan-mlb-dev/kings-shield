@@ -27,8 +27,10 @@ import {
 } from '../../components/mass-action-menu/mass-action-menu';
 import { NaturePicker } from '../../components/nature-picker/nature-picker';
 import { type FormOption, FormToggle } from '../../components/form-toggle/form-toggle';
+import { ShinyTierToggle } from '../../components/shiny-tier-toggle/shiny-tier-toggle';
 import { ShinyToggle } from '../../components/shiny-toggle/shiny-toggle';
 import { NumberStepper } from '../../components/number-stepper/number-stepper';
+import { SHINY_TIERS } from '../../shared/shiny-tiers';
 import { Evolution, evolutionsOf } from '../../shared/evolutions';
 import { LearnableMove, learnableMoves, progressStage } from '../../shared/learnset';
 import { PokemonSprite } from '../../shared/icons/pokemon-sprite';
@@ -76,6 +78,7 @@ interface Entry {
     MoveRow,
     ShinyToggle,
     FormToggle,
+    ShinyTierToggle,
     MoveFilters,
     ChangesTable,
     AbilityPicker,
@@ -419,6 +422,18 @@ export class SaveEditorPage {
   protected readonly level = linkedSignal(() => this.selected()?.mon.level ?? 1);
   protected readonly nature = linkedSignal(() => this.selected()?.mon.nature?.id ?? 0);
   protected readonly shiny = linkedSignal(() => this.selected()?.mon.isShiny ?? false);
+
+  /** Elite Redux: 0 not shiny, 1 shiny, 2 rare, 3 legendary */
+  protected readonly shinyTier = linkedSignal(() => this.selected()?.mon.shinyTier ?? 0);
+
+  /** Shinies to pick from; null: the plain on / off button is enough */
+  protected readonly shinyChoices = computed<number[] | null>(() => {
+    const entry = this.selected();
+    if (!entry || !this.isEliteRedux()) return null;
+    const own = this.db.shinyTiers.get(this.evolveTo() ?? entry.parsed.speciesId);
+    if (!own?.length) return null;
+    return SHINY_TIERS.flatMap((t, i) => (!t.sprites || own.includes(t.sprites) ? [i] : []));
+  });
 
   /** Held item (0: none) */
   protected readonly heldItem = linkedSignal(() => this.selected()?.parsed.heldItem ?? 0);
@@ -821,6 +836,8 @@ export class SaveEditorPage {
       level: !this.levelLocked() && this.level() !== mon.level ? this.level() : undefined,
       nature: this.nature() !== (mon.nature?.id ?? 0) ? this.nature() : undefined,
       shiny: this.shiny() !== mon.isShiny ? this.shiny() : undefined,
+      shinyTier:
+        this.isEliteRedux() && this.shinyTier() !== mon.shinyTier ? this.shinyTier() : undefined,
       ability: this.ability() !== this.currentAbility() ? this.ability() : undefined,
       item: this.heldItem() !== entry.parsed.heldItem ? this.heldItem() : undefined,
       ball: this.ball() !== null && this.ball() !== entry.parsed.ball ? this.ball()! : undefined,
@@ -888,6 +905,7 @@ export class SaveEditorPage {
     this.level.set(entry.mon.level ?? 1);
     this.nature.set(entry.mon.nature?.id ?? 0);
     this.shiny.set(entry.mon.isShiny);
+    this.shinyTier.set(entry.mon.shinyTier);
     this.ability.set(this.currentAbility());
     this.heldItem.set(entry.parsed.heldItem);
     this.ball.set(entry.parsed.ball ?? null);

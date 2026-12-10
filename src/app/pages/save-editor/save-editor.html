@@ -190,6 +190,7 @@
               [speciesId]="preview?.id ?? entry.mon.speciesId"
               [name]="preview?.name ?? entry.mon.speciesName"
               [shiny]="shiny()"
+              [shinyTier]="shinyTier()"
               [tint]="entry.mon.tint"
             />
             <div class="identity">
@@ -208,7 +209,16 @@
               </span>
             </div>
             <div class="shiny-section">
-              <app-shiny-toggle [(value)]="shiny" />
+              @if (shinyChoices(); as choices) {
+                <app-shiny-tier-toggle
+                  [speciesId]="preview?.id ?? entry.mon.speciesId"
+                  [choices]="choices"
+                  [tint]="entry.mon.tint"
+                  [(value)]="shinyTier"
+                />
+              } @else {
+                <app-shiny-toggle [(value)]="shiny" />
+              }
               @if (forms().length > 1) {
                 <app-form-toggle
                   [forms]="forms()"

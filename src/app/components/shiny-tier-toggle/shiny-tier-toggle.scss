@@ -1,0 +1,21 @@
+.pill {
+  &:hover {
+    color: #f0d58c;
+    border-color: rgb(240 213 140 / 60%);
+  }
+
+  &[aria-pressed='true'] {
+    color: #2a2207;
+    background: linear-gradient(135deg, #ffe58a, #e0b44a);
+    border-color: #ffd84d;
+    box-shadow: 0 0 12px rgb(255 216 77 / 45%);
+  }
+}
+
+.star {
+  font-size: 0.85rem;
+}
+
+.option[aria-checked='true'] {
+  color: #f0d58c;
+}
