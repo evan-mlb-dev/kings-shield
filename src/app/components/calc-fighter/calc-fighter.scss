@@ -121,6 +121,49 @@ app-item-picker {
   }
 }
 
+// No innates: their line goes to the ability, the nature and the item, as wide as the card
+header:not(:has(.innates)) {
+  display: grid;
+  grid-template:
+    'sprite name speed' 'sprite types speed' 'facts facts facts' / auto minmax(0, 1fr)
+    auto;
+  gap: 0 10px;
+
+  > app-pokemon-sprite {
+    grid-area: sprite;
+  }
+
+  > .identity {
+    display: contents;
+  }
+
+  h3 {
+    grid-area: name;
+    align-self: end;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .types {
+    grid-area: types;
+    align-self: start;
+  }
+
+  .facts {
+    grid-area: facts;
+    margin-top: 6px;
+  }
+
+  .speed {
+    grid-area: speed;
+  }
+
+  app-item-picker {
+    max-width: none;
+  }
+}
+
 // In the corner of the card
 .speed {
   display: grid;
@@ -793,6 +836,14 @@ footer {
     flex-wrap: wrap;
   }
 
+  header:not(:has(.innates)) {
+    grid-template: 'sprite name' 'sprite types' 'facts facts' 'speed speed' / auto minmax(0, 1fr);
+
+    .speed {
+      margin-top: 6px;
+    }
+  }
+
   .speed {
     display: flex;
     gap: 8px;
@@ -825,13 +876,8 @@ footer {
     grid-template-columns: auto minmax(0, 1fr);
     gap: 4px;
     align-content: space-between;
-    padding: 8px 10px;
+    padding: 5px 10px;
     border-radius: 10px;
-
-    // One more line to fit in the same height
-    &:has(.innates) {
-      padding-block: 5px;
-    }
 
     > * {
       grid-column: 1 / -1;
@@ -858,6 +904,15 @@ footer {
 
   .types {
     margin: 0;
+  }
+
+  // No taller than with the innates: the page just fits a small screen
+  header:not(:has(.innates)) {
+    --sprite-size: 41px;
+
+    .facts {
+      margin-top: 2px;
+    }
   }
 
   .facts {

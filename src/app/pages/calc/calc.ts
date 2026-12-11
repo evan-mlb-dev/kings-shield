@@ -75,7 +75,7 @@ interface Column {
 /** What everything needs to be seen at once, in px */
 const WIDE = { width: 1480, height: 704 };
 /** The same with the sections one under the other, for a window higher than wide */
-const TALL = { width: 1000, height: 1180 };
+const TALL = { width: 1000, height: 1200 };
 
 @Component({
   selector: 'app-calc-page',
@@ -159,7 +159,8 @@ export class CalcPage {
     const ui =
       Number(getComputedStyle(document.documentElement).getPropertyValue('--ui-zoom')) || 1;
     const header = document.querySelector('app-header')?.getBoundingClientRect().height ?? 0;
-    const [width, height] = [innerWidth / ui, (innerHeight - header) / ui];
+    // One pixel less: rounded up, the page would get a scrollbar
+    const [width, height] = [innerWidth / ui, (innerHeight - header - 1) / ui];
     const zoomOf = (design: typeof WIDE) => Math.min(width / design.width, height / design.height);
     // The arrangement that shows everything the largest
     const tall = zoomOf(TALL) > zoomOf(WIDE);

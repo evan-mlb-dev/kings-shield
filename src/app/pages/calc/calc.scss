@@ -1,3 +1,7 @@
+:host {
+  --type-icon-size: 18px;
+}
+
 .calc-page {
   max-width: var(--page-max, 1440px);
   padding: 24px 20px 40px;
