@@ -33,6 +33,8 @@ export interface ParsedSave {
   tmCase?: number[];
   bagItems?: number[];
   bagBerries?: number[];
+  /** Elite Redux: level cap of the moment, from the option of the run and the badges */
+  levelCap?: number;
   /** Elite Redux: every Pokémon has its own tint (option of the run) */
   individualColors?: boolean;
   /** Elite Redux: EVs are turned off in the options */
