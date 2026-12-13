@@ -333,6 +333,10 @@ th:has(.mon:not(.cdk-drag-placeholder)) .cdk-drag-placeholder {
     --tone: rgb(79 191 103 / 24%);
   }
 
+  &.close {
+    --tone: rgb(165 165 185 / 28%);
+  }
+
   &.lose {
     --tone: rgb(207 77 77 / 26%);
   }

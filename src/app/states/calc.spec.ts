@@ -298,9 +298,13 @@ describe('Run & Bun damage calc', () => {
     expect(tone(50, 17, -1)).toBe('win');
     expect(tone(99, 1, 1)).toBe('win');
     expect(tone(17, 50, 1)).toBe('awful');
-    expect(tone(50, 50, 1)).toBe('win');
+    // Two hits each, or one more for the slower one: one more hit would turn it around
+    for (const first of [1, 0, -1]) expect(tone(50, 50, first)).toBe('close');
+    expect(tone(50, 34, -1)).toBe('close');
+    expect(tone(34, 50, 1)).toBe('close');
+    expect(tone(50, 34, 1)).toBe('win');
+    expect(tone(34, 50, -1)).toBe('lose');
     // A speed tie is not a win
-    expect(tone(50, 50, 0)).toBe('lose');
     expect(tone(100, 100, 0)).toBe('lose');
   });
 
