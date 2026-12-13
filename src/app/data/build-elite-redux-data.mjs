@@ -235,6 +235,76 @@ for (const s of er.species) {
   }
 }
 
+// ---------- Smogon ----------
+// Pages of the Pokémon that exist in the official games, as a hint: Elite Redux changes their
+// stats and abilities. No tier, for the same reason; nothing for Redux and other original forms.
+const pages = new Map(
+  Object.values(await local('./smogon.json')).map((s) => [s.path.split('/')[2], s.path]),
+);
+// Official forms Radical Red has no page for, by the newest generation that has one
+const MORE_PAGES = {
+  sv: `vulpix-alola meowth-alola meowth-galar slowpoke-galar articuno-galar voltorb-hisui
+    tauros-paldea-combat rotom-fan meloetta-pirouette meowstic-m meowstic-f oricorio-pau
+    lycanroc-midnight necrozma-dawn-wings scream-tail`,
+  ss: `mr-mime-galar zigzagoon-galar darumaka-galar yamask-galar darmanitan-galar-zen
+    pumpkaboo-small pumpkaboo-large pumpkaboo-super gourgeist-small gourgeist-large
+    gourgeist-super`,
+  sm: `kyogre-primal groudon-primal necrozma-ultra charizard-mega-x charizard-mega-y beedrill-mega
+    pidgeot-mega alakazam-mega slowbro-mega kangaskhan-mega pinsir-mega aerodactyl-mega
+    mewtwo-mega-x mewtwo-mega-y steelix-mega scizor-mega heracross-mega houndoom-mega
+    tyranitar-mega sceptile-mega blaziken-mega swampert-mega gardevoir-mega sableye-mega
+    mawile-mega aggron-mega medicham-mega manectric-mega sharpedo-mega camerupt-mega altaria-mega
+    absol-mega glalie-mega salamence-mega metagross-mega latias-mega latios-mega lopunny-mega
+    garchomp-mega abomasnow-mega gallade-mega audino-mega diancie-mega rayquaza-mega`,
+};
+for (const [gen, slugs] of Object.entries(MORE_PAGES)) {
+  for (const slug of slugs.split(/\s+/)) {
+    if (!pages.has(slug)) pages.set(slug, `${gen}/pokemon/${slug}/`);
+  }
+}
+const REGIONS = { ALOLAN: 'ALOLA', GALARIAN: 'GALAR', HISUIAN: 'HISUI', PALDEAN: 'PALDEA' };
+const SLUGS = {
+  meowstic: 'meowstic-m',
+  'meowstic-female': 'meowstic-f',
+  'indeedee-female': 'indeedee-f',
+  'calyrex-ice-rider': 'calyrex-ice',
+  'calyrex-shadow-rider': 'calyrex-shadow',
+  'urshifu-rapid-strike-style': 'urshifu-rapid-strike',
+  'darmanitan-zen-mode-galar': 'darmanitan-galar-zen',
+};
+// Official forms that play like their species, or that Smogon covers on its page
+const SAME_PAGE = new RegExp(
+  '^(' +
+    [
+      'pikachu-(cosplay|rock-star|belle|pop-star|ph-d|libre|original|hoenn|sinnoh|unova|kalos|alola|partner|partner-cap|world)',
+      'pichu-spiky.*|(eevee|meowth)-partner|unown-([b-z]|emark|qmark)|castform-(sunny|rainy|snowy)',
+      'burmy-(sandy|trash).*|cherrim-sunshine|(shellos|gastrodon)-east.*|arceus-(?!mega|primal).*',
+      'basculin-(blue|white).*|darmanitan-zen.*|(deerling|sawsbuck)-(summer|autumn|winter)',
+      'keldeo-resolute|genesect-.*-drive|greninja-(battle-bond|ash)|vivillon-(?!mega).*',
+      '(flabebe|floette|florges)-(yellow|orange|blue|white).*|furfrou-(?!mega).*|aegislash-blade',
+      'xerneas-active|zygarde-(10|50)-power-construct|zygarde-complete|rockruff-own-tempo',
+      'wishiwashi-school|silvally-dragon|minior-(?!mega).*|mimikyu-busted|magearna-original.*',
+      'cramorant-(gulping|gorging)|toxtricity-low-key|(sinistea|polteageist)-antique',
+      'alcremie-(?!mega).*|eiscue-noice.*|morpeko-hangry|zarude-dada|palafin-hero',
+      'dudunsparce-three.*|maushold-four.*|tatsugiri-(curly|stretchy|droopy)',
+      'squawkabilly-(green|blue|yellow|white).*',
+    ].join('|') +
+    ')$',
+);
+const smogon = {};
+for (const s of er.species) {
+  if (s.id <= 0 || s.NAME.includes('REDUX')) continue;
+  const name = s.NAME.replace('SPECIES_', '')
+    .split('_')
+    .map((word) => REGIONS[word] ?? word)
+    .join('-')
+    .toLowerCase()
+    .replace(/-(breed|mask|cloak|sword|shield|cap|color)$/, '');
+  const slug = SLUGS[name] ?? name;
+  const path = pages.get(slug) ?? (SAME_PAGE.test(slug) ? pages.get(slug.split('-')[0]) : null);
+  if (path) smogon[s.id] = { path };
+}
+
 // ---------- Forms ----------
 // Species sharing a Pokédex number, without those that only exist in battle (Megas, Primals…)
 // or follow a held item
@@ -311,7 +381,7 @@ await writeFile(
     evolutions,
     forms,
     shinyTiers,
-    smogon: {},
+    smogon,
     sprites,
     itemIcons,
     locations,
