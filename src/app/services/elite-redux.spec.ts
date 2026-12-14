@@ -165,6 +165,16 @@ describe.skipIf(!existsSync(SAVE))('Pokémon Elite Redux save', () => {
     expect(tintChannel(0, 31, 5)).toBe(72);
   });
 
+  it('counts the Medicine pocket as held items', async () => {
+    const { default: data } = await import('../data/elite-redux/game-data.json');
+    const pocket = (name: string) =>
+      (data.items as { name: string; pocket?: string }[]).find((i) => i.name === name)?.pocket;
+    for (const name of ['Throat Spray', 'White Herb', 'Electric Seed', 'Booster Energy']) {
+      expect(pocket(name)).toBe('hold');
+    }
+    expect(pocket('Potion')).toBeUndefined();
+  });
+
   it('links the official Pokémon to Smogon, not the original ones', async () => {
     const { default: data } = await import('../data/elite-redux/game-data.json');
     const smogon = data.smogon as Record<string, { path: string }>;
