@@ -17,6 +17,9 @@ All notable changes to King's Shield. Versions follow [Semantic Versioning](http
 ### Changed
 
 - Save Editor: the Poké Ball of a Pokémon is a field with its name, next to the Pokémon's name.
+- Calculator: the message over Battle Readiness counts the foes your team has a clear answer to.
+- Calculator: under the matrix, the threat level of each foe (Low, Mid, High, Deadly) replaces the
+  number of answers.
 - Calculator: the ability, the nature and the item take the whole width of the card, except in Elite
   Redux where the innates are.
 - Tooltips wait half as long again before they show.

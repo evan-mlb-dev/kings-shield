@@ -18,19 +18,17 @@
       class="summary"
       role="status"
       [class.ready]="saved() ? saved()!.ok : state.squad().length && !unanswered().length"
-      [title]="saved()?.text ?? ''"
+      [title]="saved()?.text ?? unansweredNames()"
     >
       @if (saved(); as result) {
         {{ result.text }}
       } @else if (!state.squad().length) {
-        Pick up to six Pokémon from your PC.
+        Pick up to six Pokémon to start
       } @else if (unanswered().length) {
-        No answer to:
-        @for (foe of unanswered(); track foe.key) {
-          <strong>{{ foe.name }}</strong>
-        }
+        {{ covered() }} covered · No answer:
+        <strong>{{ unansweredNames() }}</strong>
       } @else {
-        One of your Pokémon beats each foe.
+        Ready: {{ covered() }} covered
       }
     </p>
     @if (!folded()) {
@@ -258,9 +256,23 @@
         </tbody>
         <tfoot>
           <tr>
-            <th scope="row">Answers</th>
-            @for (count of answers(); track $index) {
-              <td [class.missing]="!count">{{ count }}</td>
+            <th
+              scope="row"
+              title="Low: two of your Pokémon or more clearly beat it. Mid: only one. High: close matchups at best. Deadly: none."
+            >
+              Threat level
+            </th>
+            @for (threat of threats(); track $index) {
+              @if (state.squad().length) {
+                <td
+                  [class]="'threat ' + threat.level"
+                  [title]="'Clear wins: ' + threat.clear + ' · Close: ' + threat.close"
+                >
+                  {{ threat.level }}
+                </td>
+              } @else {
+                <td>—</td>
+              }
             }
             @for (gap of slots.slice(state.foes().length); track gap) {
               <td class="gap"></td>
@@ -369,15 +381,6 @@
       <li><b class="slower">−</b>Slower</li>
       <li title="Focus Sash, Sturdy, Disguise… Hover the cell to know which">
         <b class="ko-risk">!</b>Can survive
-      </li>
-      <li class="lines">
-        @if (view() === 'left') {
-          In each cell, the HP left to the winner: <b class="out">you</b> or <b class="in">it</b>
-        } @else if (view() === 'hits') {
-          In each cell, the hits to a knockout: <b class="out">yours</b> / <b class="in">theirs</b>
-        } @else {
-          In each cell: the damage you <b class="out">deal</b>, then <b class="in">take</b>
-        }
       </li>
     </ul>
     <p class="legend">

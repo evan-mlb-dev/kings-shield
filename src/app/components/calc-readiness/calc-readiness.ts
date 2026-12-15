@@ -16,6 +16,7 @@ import {
   roundUp,
   type SideId,
   SQUAD_SIZE,
+  threatOf,
   toneOf,
   type Verdict,
   wholePercents,
@@ -105,19 +106,26 @@ export class CalcReadiness {
   }
   protected readonly slots = Array.from({ length: SQUAD_SIZE }, (_, i) => i);
 
-  /** For each foe, how many of the six win the duel */
-  protected readonly answers = computed(() =>
-    this.state.foes().map(
-      (_, foe) =>
-        this.state.matrix().filter((row) => {
-          const tone = row[foe] && toneOf(row[foe]);
-          return tone === 'win' || tone === 'great';
-        }).length,
-    ),
+  /** How dangerous each foe is for the six */
+  protected readonly threats = computed(() =>
+    this.state
+      .foes()
+      .map((_, foe) => threatOf(this.state.matrix().flatMap((row) => row[foe] ?? []))),
   );
   protected readonly unanswered = computed(() =>
-    this.state.foes().filter((_, i) => !this.answers()[i]),
+    this.state.foes().filter((_, i) => !this.threats()[i].clear),
   );
+
+  protected readonly unansweredNames = computed(() =>
+    this.unanswered()
+      .map((foe) => foe.name)
+      .join(', '),
+  );
+  /** "3/5" */
+  protected readonly covered = computed(() => {
+    const foes = this.state.foes().length;
+    return `${foes - this.unanswered().length}/${foes}`;
+  });
 
   /** Whose moves are detailed under the grid */
   protected readonly picked = linkedSignal<unknown, Place>({

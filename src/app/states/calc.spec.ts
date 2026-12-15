@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { TestBed } from '@angular/core/testing';
 import { PokemonDb } from '../models/pokemon/pokemon-db';
 import { SaveFileParser } from '../services/save-file-parser';
-import { CalcState, hitsToKo, outcomeOf, scoreOf, toneOf, wholePercents } from './calc';
+import { CalcState, hitsToKo, outcomeOf, scoreOf, toneOf, threatOf, wholePercents } from './calc';
 import { GameStateService } from './game-state';
 import { SaveBytesState } from './save-bytes';
 import { SaveEditorSession } from './save-editor-session';
@@ -306,6 +306,19 @@ describe('Run & Bun damage calc', () => {
     expect(tone(34, 50, -1)).toBe('lose');
     // A speed tie is not a win
     expect(tone(100, 100, 0)).toBe('lose');
+  });
+
+  it('tells how dangerous a foe is for the team', () => {
+    const duel = (out: number, back: number) => ({
+      out: { damage: [out, out] as const, percent: [out, out] as const, hp: 100 },
+      in: { damage: [back, back] as const, percent: [back, back] as const, hp: 100 },
+      first: 1,
+    });
+    const [win, close, loss] = [duel(50, 20), duel(50, 50), duel(20, 50)];
+    expect(threatOf([win, win, loss])).toEqual({ level: 'Low', clear: 2, close: 0 });
+    expect(threatOf([win, close]).level).toBe('Mid');
+    expect(threatOf([close, loss]).level).toBe('High');
+    expect(threatOf([loss, loss]).level).toBe('Deadly');
   });
 
   it('puts first those that knock out in one hit before the foe can strike', () => {

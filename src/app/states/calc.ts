@@ -303,6 +303,24 @@ export function toneOf(verdict: Verdict): Tone {
   return (dies === 1 && first < 0) || kills >= 3 * dies ? 'awful' : 'lose';
 }
 
+export type ThreatLevel = 'Low' | 'Mid' | 'High' | 'Deadly';
+
+/** How dangerous a foe is for a team, from the duel of each of its Pokémon with it */
+export function threatOf(duels: readonly Verdict[]): {
+  level: ThreatLevel;
+  clear: number;
+  close: number;
+} {
+  const tones = duels.map(toneOf);
+  const clear = tones.filter((tone) => tone === 'win' || tone === 'great').length;
+  const close = tones.filter((tone) => tone === 'close').length;
+  return {
+    level: clear > 1 ? 'Low' : clear ? 'Mid' : close ? 'High' : 'Deadly',
+    clear,
+    close,
+  };
+}
+
 /** The damage taken, rounded up; 100 only when it takes everything */
 export const roundUp = (percent: number) =>
   percent < 100 ? Math.min(99, Math.ceil(percent)) : Math.ceil(percent);
