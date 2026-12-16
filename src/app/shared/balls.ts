@@ -30,6 +30,9 @@ export const BALLS: readonly string[] = [
   'Dream Ball',
 ];
 
+/** Balls a Platinum Pokémon can be in: the list up to the Cherish Ball */
+export const PLATINUM_BALL_COUNT = 16;
+
 export function ballName(ball: number): string {
   return BALLS[ball] ?? `Ball #${ball}`;
 }

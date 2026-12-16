@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { PokemonDb } from '../../models/pokemon/pokemon-db';
-import { BALLS } from '../../shared/balls';
+import { BALLS, PLATINUM_BALL_COUNT } from '../../shared/balls';
 import { ItemIcon } from '../../shared/icons/item-icon';
 
 /** Lowercase, no accents ("Poké Ball" -> "poke ball") */
@@ -54,11 +54,15 @@ export class BallPicker {
   protected readonly activeBall = signal<number | null>(null);
   protected readonly query = signal('');
 
-  /** Every ball, with the item of the loaded game for its icon */
+  /** Every ball of the game, with the item of the loaded game for its icon */
   private readonly options = computed<BallOption[]>(() => {
-    this.db.game();
+    const count = this.db.game() === 'renegade-platinum' ? PLATINUM_BALL_COUNT : BALLS.length;
     const items = new Map([...this.db.items.values()].map((i) => [normalize(i.name), i.id]));
-    return BALLS.map((name, ball) => ({ ball, name, itemId: items.get(normalize(name)) ?? 0 }));
+    return BALLS.slice(0, count).map((name, ball) => ({
+      ball,
+      name,
+      itemId: items.get(normalize(name)) ?? 0,
+    }));
   });
 
   protected readonly visible = computed(() => {

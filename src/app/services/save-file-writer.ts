@@ -1,4 +1,5 @@
 import { DATA_SIZE, eliteReduxSections } from './elite-redux-parser';
+import { platinumBlocks, SAVE_SIZE, updatePlatinumChecksums } from './platinum-format';
 import { GAME_SIGNATURES } from './save-file-parser';
 const SECTION_SIZE = 0x1000;
 const SECTIONS_PER_BLOCK = 14;
@@ -46,6 +47,8 @@ export class SaveFileWriter {
     readonly sections: ReadonlyMap<number, number>,
     private readonly checksumSizes: ReadonlyMap<number, number>,
     readonly isEliteRedux: boolean,
+    /** Two blocks (general, storage) instead of sections */
+    readonly isPlatinum = false,
   ) {
     this.bytes = bytes;
     this.view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -57,6 +60,13 @@ export class SaveFileWriter {
     }
     const bytes = original.slice();
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+
+    if (original.length >= SAVE_SIZE) {
+      const blocks = platinumBlocks(view);
+      return blocks
+        ? { ok: true, editor: new SaveFileWriter(bytes, blocks, new Map(), false, true) }
+        : { ok: false, reason: 'No valid save block found in this file.' };
+    }
 
     const eliteRedux = eliteReduxSections(view);
     const sections = eliteRedux ?? activeSections(view);
@@ -89,6 +99,10 @@ export class SaveFileWriter {
   }
 
   updateChecksums(): void {
+    if (this.isPlatinum) {
+      updatePlatinumChecksums(this.view, this.sections);
+      return;
+    }
     for (const [id, offset] of this.sections) {
       const size = this.checksumSizes.get(id)!;
       this.view.setUint16(offset + CHECKSUM_OFFSET, sectionChecksum(this.view, offset, size), true);

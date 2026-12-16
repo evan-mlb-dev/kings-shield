@@ -1,18 +1,21 @@
 import { Injectable } from '@angular/core';
 import type { ParsedPokemon, Stats } from '../models/pokemon/pokemon';
 import { eliteReduxData, eliteReduxSections, parseEliteRedux } from './elite-redux-parser';
+import { platinumBlocks, SAVE_SIZE as PLATINUM_SAVE_SIZE } from './platinum-format';
+import { parsePlatinum } from './platinum-parser';
 import { TEXT_SYMBOLS } from './gen3-text';
 import type { AbilityRandomizer } from '../shared/ability-randomizer';
 
 export type { ParsedPokemon, Stats };
 
 /** Supported games, told apart by the save signature (and layout, for Elite Redux) */
-export type GameId = 'radical-red' | 'unbound' | 'elite-redux';
+export type GameId = 'radical-red' | 'unbound' | 'elite-redux' | 'renegade-platinum';
 
 export const GAME_NAMES: Readonly<Record<GameId, string>> = {
   'radical-red': 'Radical Red',
   unbound: 'Pokémon Unbound',
   'elite-redux': 'Elite Redux',
+  'renegade-platinum': 'Renegade Platinum',
 };
 
 /** Section signature written by each game (Unbound's CFRU build uses its own) */
@@ -135,6 +138,15 @@ export class SaveFileParser {
 
   parseSaveFile(arrayBuffer: ArrayBuffer): ParsedSave | null {
     const fileSize = arrayBuffer.byteLength;
+
+    // Nintendo DS game: 512 KB, another layout altogether
+    if (fileSize >= PLATINUM_SAVE_SIZE) {
+      const view = new DataView(arrayBuffer);
+      const blocks = platinumBlocks(view);
+      if (blocks) return parsePlatinum(view, blocks);
+      console.error('No valid Platinum save block found.');
+      return null;
+    }
 
     // 128 KB, or 128 KB + 16 bytes (RTC clock appended by mGBA)
     if (fileSize !== 131072 && fileSize !== 131088) {
