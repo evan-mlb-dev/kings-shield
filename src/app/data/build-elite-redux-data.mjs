@@ -356,8 +356,14 @@ for (const s of er.species) {
     tutor: s.tutor.map((move) => tutorIndex.get(move)),
   };
   const list = s.evolutions
-    .filter((e) => EVOLUTION_METHODS[er.evoKindT[e.kd]] && species[e.in])
-    .map((e) => [EVOLUTION_METHODS[er.evoKindT[e.kd]], Number(e.rs), e.in]);
+    // "in" is a position in the list of species, not a species ID
+    .map((e) => ({
+      method: EVOLUTION_METHODS[er.evoKindT[e.kd]],
+      level: e.rs,
+      to: er.species[e.in],
+    }))
+    .filter((e) => e.method && species[e.to?.id])
+    .map((e) => [e.method, Number(e.level), e.to.id]);
   if (list.length) evolutions[s.id] = list;
 }
 
