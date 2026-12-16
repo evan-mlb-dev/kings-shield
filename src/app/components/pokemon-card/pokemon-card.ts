@@ -4,6 +4,7 @@ import { ItemIcon } from '../../shared/icons/item-icon';
 import { MoveCategoryIcon } from '../../shared/icons/move-category-icon';
 import { PokemonSprite } from '../../shared/icons/pokemon-sprite';
 import { TypeIcon } from '../../shared/icons/type-icon';
+import { moveInsight } from '../../shared/move-insight';
 import { typeColor } from '../../shared/type-colors';
 import { SidePanelState } from '../../states/side-panel';
 
@@ -34,6 +35,7 @@ export class PokemonCard {
     typeColor(this.pokemon()?.types[1]?.name ?? this.pokemon()?.types[0]?.name),
   );
   protected readonly typeColor = typeColor;
+  protected readonly moveInsight = moveInsight;
 
   protected readonly idleDelay = computed(
     () => `${-(((this.pokemon()?.speciesId ?? 0) * 0.37) % 3)}s`,

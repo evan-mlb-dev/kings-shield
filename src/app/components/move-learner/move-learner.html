@@ -14,6 +14,7 @@
           @if (move) {
             <app-move-row
               [move]="move"
+              [mon]="mon()"
               cdkDrag
               [cdkDragData]="{ kind: 'slot', slot: i }"
               hint="Double-click to forget it"
@@ -59,6 +60,7 @@
       @for (learnable of visible(); track learnable.move.id) {
         <app-move-row
           [move]="learnable.move"
+          [mon]="mon()"
           cdkDrag
           [cdkDragData]="{ kind: 'learnable', moveId: learnable.move.id }"
           [cdkDragDisabled]="!learnable.available"

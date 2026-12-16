@@ -563,11 +563,30 @@ export class SaveEditorPage {
   });
 
   /** Elite Redux: the Pokémon with the level and species of the form */
-  protected readonly previewMon = computed(() => {
-    const entry = this.selected();
-    if (!entry || !this.isEliteRedux()) return null;
-    const speciesId = this.evolveTo() ?? entry.parsed.speciesId;
-    return Pokemon.fromParsed({ ...entry.parsed, speciesId, level: this.level() }, this.db);
+  protected readonly previewMon = computed(() => (this.isEliteRedux() ? this.moveUser() : null));
+
+  /** The Pokémon as the form makes it: its type, weight and abilities change some moves */
+  protected readonly moveUser = computed(() => {
+    const parsed = this.selected()?.parsed;
+    if (!parsed) return null;
+    const speciesId = this.evolveTo() ?? parsed.speciesId;
+    const ability = this.ability();
+    return Pokemon.fromParsed(
+      {
+        ...parsed,
+        speciesId,
+        level: this.level(),
+        heldItem: this.heldItem(),
+        // Same numbering as currentAbility
+        ...(ability === this.currentAbility()
+          ? {}
+          : {
+              abilitySlot: ability === 2 ? parsed.abilitySlot : ability,
+              hiddenAbility: ability === 2,
+            }),
+      },
+      this.db,
+    );
   });
 
   protected readonly forms = computed<FormOption[]>(() => {
@@ -848,9 +867,11 @@ export class SaveEditorPage {
   protected readonly learnableTypes = computed(() => {
     const stab = this.stabTypes();
     const rank = (name: string) => (stab.includes(name) ? stab.indexOf(name) : stab.length);
-    return [...new Set(this.learnables().map((l) => l.move.type.name))].sort(
-      (a, b) => rank(a) - rank(b) || a.localeCompare(b),
-    );
+    return [
+      ...new Set(
+        this.learnables().map((l) => (this.moveUser()?.moveType(l.move) ?? l.move.type).name),
+      ),
+    ].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
   });
 
   protected readonly learnables = computed<LearnableMove[]>(() => {

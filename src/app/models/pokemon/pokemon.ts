@@ -43,6 +43,8 @@ export interface ParsedPokemon {
   randomMoves?: AbilityRandomizer;
   /** Stored in the save (Elite Redux); worked out from the personality elsewhere */
   nature?: number;
+  /** Stored in the save (Elite Redux); worked out from the IVs elsewhere */
+  hiddenPower?: number;
   /** Elite Redux: levels that unlock each innate */
   innateLevels?: readonly number[];
   /** Elite Redux: what the run's randomizer changed, which the app cannot work out */
