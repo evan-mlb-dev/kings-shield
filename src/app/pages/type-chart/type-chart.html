@@ -7,7 +7,7 @@
   </header>
 
   <section class="tier-lists">
-    @for (list of tierLists; track list.title) {
+    @for (list of tierLists(); track list.title) {
       <div class="tier-list">
         <h2>{{ list.title }} tier list</h2>
         @for (row of list.tiers; track row.tier) {
@@ -42,7 +42,7 @@
             <span class="corner-def">DEF →</span>
             <span class="corner-atk">ATK ↓</span>
           </th>
-          @for (t of types; track t.id; let c = $index) {
+          @for (t of types(); track t.id; let c = $index) {
             <th scope="col" class="col-head" [class.highlight]="hoveredCol() === c">
               <button
                 type="button"
@@ -58,7 +58,7 @@
         </tr>
       </thead>
       <tbody>
-        @for (row of rows; track row.attacker.id; let r = $index) {
+        @for (row of rows(); track row.attacker.id; let r = $index) {
           <tr [class.highlight]="hoveredRow() === r">
             <th scope="row" class="row-head" [class.selected]="isSelected(row.attacker.name)">
               <button
@@ -102,8 +102,12 @@
           }
           @if (d.names.length === 1) {
             <span class="details-tip">Click a second type for a dual type</span>
+          } @else if (d.names.length < maxTypes()) {
+            <span class="details-tip">Dual type · click a third one for a triple type</span>
           } @else {
-            <span class="details-tip">Dual type</span>
+            <span class="details-tip">{{
+              d.names.length === 3 ? 'Triple type' : 'Dual type'
+            }}</span>
           }
         </div>
         @if (typeScores(); as scores) {
@@ -125,7 +129,7 @@
       } @else {
         <p class="details-empty">
           Click a type (row or column header) to see what it is strong and weak against. Select two
-          types for a dual type.
+          types for a dual type{{ maxTypes() === 3 ? ', three for a triple type' : '' }}.
         </p>
       }
     </header>
