@@ -101,7 +101,7 @@ import { typeColor } from '../../shared/type-colors';
           }
           @for (boost of insight()?.boosts; track $index) {
             <p class="tooltip-boost">
-              <span aria-hidden="true">▲</span> <b>{{ boost.ability }}</b> {{ boost.text }}
+              <span aria-hidden="true">▲</span> <b>{{ boost.source }}</b> {{ boost.text }}
             </p>
           }
           @for (note of insight()?.notes; track note) {
@@ -204,7 +204,7 @@ import { typeColor } from '../../shared/type-colors';
       white-space: nowrap;
     }
 
-    /* Boosted by an ability of the Pokémon */
+    /* Boosted by an ability or the item of the Pokémon */
     .boost {
       box-sizing: border-box;
       flex-shrink: 0;
@@ -449,7 +449,7 @@ export class MoveRow implements OnDestroy {
     return power === null ? '—' : `${this.insight()?.approximate ? '~' : ''}${power}`;
   });
 
-  /** Badge of the moves an ability boosts */
+  /** Badge of the moves an ability or the item boosts */
   protected readonly boost = computed(() => {
     const insight = this.insight();
     if (!insight?.boosts.length) return null;
@@ -457,7 +457,7 @@ export class MoveRow implements OnDestroy {
     return {
       text: always ? `×${insight.multiplier}` : '▲',
       conditional: !always,
-      label: `Boosted by ${insight.boosts.map((b) => `${b.ability} (${b.text})`).join(', ')}`,
+      label: `Boosted by ${insight.boosts.map((b) => `${b.source} (${b.text})`).join(', ')}`,
     };
   });
 

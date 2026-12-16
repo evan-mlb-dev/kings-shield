@@ -1,11 +1,12 @@
-import type { Ability, Move, Pokemon, PokemonType } from '../services/pokemon.models';
+import type { Move, Pokemon, PokemonType } from '../services/pokemon.models';
 import { hiddenPowerStrength } from './hidden-power';
 import { FIXED_DAMAGE, type MoveRule, type RuledMove, ruleApplies } from './move-rules';
 import { TYPICAL_WEIGHT, battleWeight, weightPower, weightPowerSteps } from './weight-power';
 
-/** What an ability of the user brings to a move */
+/** What an ability or the item of the user brings to a move */
 export interface MoveBoost {
-  ability: string;
+  /** Name of the ability or of the item */
+  source: string;
   text: string;
 }
 
@@ -52,10 +53,11 @@ export function moveInsight(move: Move, mon: Pokemon): MoveInsight {
   const boosts: MoveBoost[] = [];
   let multiplier = 1;
   let stab = ruled.own;
-  for (const ability of mon.activeAbilities) {
-    const effects = effectsOn(ruled, ability, stab);
+  const item = mon.workingItem;
+  for (const { name, rules } of item ? [...mon.activeAbilities, item] : mon.activeAbilities) {
+    const effects = effectsOn(ruled, rules, stab);
     if (!effects.length) continue;
-    boosts.push({ ability: ability.name, text: effects.map(describe).join(', ') });
+    boosts.push({ source: name, text: effects.map(describe).join(', ') });
     for (const rule of effects) {
       if (rule.stab) stab = true;
       if (!rule.when) multiplier *= rule.stab ? STAB : (rule.x ?? 1);
@@ -66,10 +68,10 @@ export function moveInsight(move: Move, mon: Pokemon): MoveInsight {
 
 const STAB = 1.5;
 
-/** Rules of an ability that make a move better, those that always apply first */
-function effectsOn(move: RuledMove, ability: Ability, hasStab: boolean): MoveRule[] {
+/** Rules of an ability or item that make a move better, those that always apply first */
+function effectsOn(move: RuledMove, rules: readonly MoveRule[], hasStab: boolean): MoveRule[] {
   const damages = move.category !== 'status' && !FIXED_DAMAGE.has(move.name);
-  return ability.rules
+  return rules
     .filter((rule) => {
       if (!ruleApplies(rule, move)) return false;
       if (rule.stab) return damages && !hasStab;

@@ -75,6 +75,8 @@ export class Item {
     public readonly description: string,
     /** Bag pocket (Elite Redux, whose bag is a single list) */
     public readonly pocket?: 'hold' | 'berry',
+    /** What it does to the moves of its holder */
+    public readonly rules: readonly MoveRule[] = [],
   ) {
     Object.freeze(this);
   }
@@ -237,6 +239,7 @@ export class Pokemon {
   /** One of its moves as the rules of abilities see it, with the type it has for this Pokémon */
   ruledMove(move: Move): RuledMove {
     const base: RuledMove = {
+      user: this.speciesName,
       name: move.name,
       type: move.type.name,
       category: move.category,
@@ -250,6 +253,7 @@ export class Pokemon {
     const rules = [...this.activeAbilities].reverse().flatMap((a) => a.rules);
     const added = rules.filter((r) => r.adds && ruleApplies(r, base)).flatMap((r) => r.adds!);
     const flags = new Set([...base.flags, ...added]);
+    if (this.avoidsContact(flags)) flags.delete('contact');
     let type = base.type;
     if (move.traits.hiddenPower && this.hiddenPower) {
       // Abilities leave it alone
@@ -264,6 +268,20 @@ export class Pokemon {
       converted: type !== base.type && !move.traits.hiddenPower,
       own: this.battleTypes.some((t) => t.name === type),
     };
+  }
+
+  private avoidsContact(flags: ReadonlySet<MoveFlag>): boolean {
+    const item = this.workingItem?.name;
+    return (
+      item === 'Protective Pads' ||
+      (item === 'Punching Glove' && flags.has('punch')) ||
+      this.activeAbilities.some((a) => a.name === 'Long Reach')
+    );
+  }
+
+  /** Its held item, unless its ability keeps it from using it */
+  get workingItem(): Item | null {
+    return this.activeAbilities.some((a) => a.name === 'Klutz') ? null : this.heldItem;
   }
 
   /** Type of one of its moves for this Pokémon, its abilities applied */

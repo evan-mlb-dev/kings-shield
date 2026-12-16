@@ -38,7 +38,7 @@ export class PokemonCard {
   protected readonly moveInsight = moveInsight;
 
   protected boostLines({ boosts }: MoveInsight): string {
-    return boosts.map((b) => `\n▲ ${b.ability}: ${b.text}`).join('');
+    return boosts.map((b) => `\n▲ ${b.source}: ${b.text}`).join('');
   }
 
   protected readonly idleDelay = computed(
