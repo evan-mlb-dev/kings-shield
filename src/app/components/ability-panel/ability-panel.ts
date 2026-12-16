@@ -1,15 +1,20 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, input, output } from '@angular/core';
 import type { Innate } from '../../services/pokemon.models';
+import type { AbilityPart } from '../../shared/ability-parts';
 
 export interface AbilityChoiceOption {
   choice: number;
   name: string;
   description: string;
+  /** The abilities it combines */
+  parts?: readonly AbilityPart[];
 }
 
 /** Elite Redux: one ability out of three, plus the innates that are always active */
 @Component({
   selector: 'app-ability-panel',
+  imports: [NgTemplateOutlet],
   template: `
     <div class="line">
       <span class="label" id="abilities-label">Ability</span>
@@ -24,7 +29,10 @@ export interface AbilityChoiceOption {
             (click)="valueChange.emit(option.choice)"
           >
             <b>{{ option.name }}</b>
-            <span class="description">{{ option.description }}</span>
+            <ng-container
+              [ngTemplateOutlet]="text"
+              [ngTemplateOutletContext]="{ $implicit: option.description, parts: option.parts }"
+            />
           </button>
         }
       </div>
@@ -44,7 +52,13 @@ export interface AbilityChoiceOption {
                 <span class="unlock">Level {{ innate.level }}</span>
               }
             </b>
-            <span class="description">{{ innate.ability.description }}</span>
+            <ng-container
+              [ngTemplateOutlet]="text"
+              [ngTemplateOutletContext]="{
+                $implicit: innate.ability.description,
+                parts: innate.ability.parts,
+              }"
+            />
           </div>
         } @empty {
           <span class="none">{{
@@ -53,6 +67,15 @@ export interface AbilityChoiceOption {
         }
       </div>
     </div>
+
+    <ng-template #text let-description let-parts="parts">
+      <span class="description">{{ description }}</span>
+      @for (part of parts; track part.name) {
+        <span class="part"
+          ><i>{{ part.name }}</i> {{ part.description }}</span
+        >
+      }
+    </ng-template>
   `,
   styleUrl: './ability-panel.scss',
 })

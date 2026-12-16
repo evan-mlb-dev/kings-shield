@@ -553,7 +553,12 @@ export class SaveEditorPage {
       const ability = this.db.abilities.get(id);
       return hidden
         ? { choice, name: `Ability ${choice + 1}`, description: 'Randomized: see it in the game' }
-        : { choice, name: ability?.name ?? `#${id}`, description: ability?.description ?? '' };
+        : {
+            choice,
+            name: ability?.name ?? `#${id}`,
+            description: ability?.description ?? '',
+            parts: ability?.parts,
+          };
     });
   });
 

@@ -1,3 +1,4 @@
+import type { AbilityPart } from '../shared/ability-parts';
 import type { SpriteTint } from '../shared/individual-colors';
 import { randomizedAbilityIds } from '../shared/ability-randomizer';
 import { type GrowthRate, levelFromExperience } from '../shared/experience';
@@ -43,8 +44,15 @@ export class Ability {
     public readonly name: string,
     public readonly description: string,
     public readonly effect?: AbilityEffect,
+    /** The abilities this one combines (Elite Redux) */
+    public readonly parts: readonly AbilityPart[] = [],
   ) {
     Object.freeze(this);
+  }
+
+  /** Its description, then those of the abilities it combines */
+  get fullDescription(): string {
+    return [this.description, ...this.parts.map((p) => `• ${p.name}: ${p.description}`)].join('\n');
   }
 }
 
