@@ -14,6 +14,11 @@ import { typeColor } from '../../shared/type-colors';
       <app-move-category-icon [category]="move.category" />
       <app-type-icon class="type" [name]="type()" variant="square" />
       <span class="name">{{ move.name }}</span>
+      @if (boost(); as boost) {
+        <span class="boost" [class.conditional]="boost.conditional" [attr.aria-label]="boost.label"
+          >▲{{ boost.text }}</span
+        >
+      }
       <span class="spread-slot">
         @if (move.spread; as spread) {
           <svg
@@ -92,6 +97,11 @@ import { typeColor } from '../../shared/type-colors';
           </dl>
           @if (move.description) {
             <p class="tooltip-text">{{ move.description }}</p>
+          }
+          @for (boost of insight()?.boosts; track $index) {
+            <p class="tooltip-boost">
+              <span aria-hidden="true">▲</span> <b>{{ boost.ability }}</b> {{ boost.text }}
+            </p>
           }
           @for (note of insight()?.notes; track note) {
             <p class="tooltip-note">{{ note }}</p>
@@ -193,6 +203,25 @@ import { typeColor } from '../../shared/type-colors';
       white-space: nowrap;
     }
 
+    /* Boosted by an ability of the Pokémon */
+    .boost {
+      flex-shrink: 0;
+      padding: 1px 5px;
+      font-size: 0.64rem;
+      font-weight: 700;
+      color: #0d2b14;
+      white-space: nowrap;
+      background: #7ee08a;
+      border-radius: 999px;
+    }
+
+    /* Not always, or not more damage */
+    .boost.conditional {
+      color: #7ee08a;
+      background: rgb(126 224 138 / 14%);
+      box-shadow: inset 0 0 0 1px rgb(126 224 138 / 55%);
+    }
+
     .accuracy,
     .power {
       flex-shrink: 0;
@@ -287,6 +316,11 @@ import { typeColor } from '../../shared/type-colors';
     .tooltip-text {
       margin: 0;
       opacity: 0.85;
+    }
+
+    .tooltip-boost {
+      margin: 0;
+      color: #7ee08a;
     }
 
     .tooltip-note {
@@ -404,6 +438,18 @@ export class MoveRow implements OnDestroy {
   protected readonly powerText = computed(() => {
     const power = this.power();
     return power === null ? '—' : `${this.insight()?.approximate ? '~' : ''}${power}`;
+  });
+
+  /** Badge of the moves an ability boosts */
+  protected readonly boost = computed(() => {
+    const insight = this.insight();
+    if (!insight?.boosts.length) return null;
+    const always = insight.multiplier > 1;
+    return {
+      text: always ? ` ×${insight.multiplier}` : '',
+      conditional: !always,
+      label: `Boosted by ${insight.boosts.map((b) => `${b.ability} (${b.text})`).join(', ')}`,
+    };
   });
 
   protected readonly powerColor = computed(() => {

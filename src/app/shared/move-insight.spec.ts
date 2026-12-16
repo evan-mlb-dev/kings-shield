@@ -85,4 +85,85 @@ describe('moveInsight', () => {
       expect((await bronzong({ ...ability, heldItem }))('Heavy Slam').power).toBe(80);
     });
   });
+
+  describe('abilities that boost moves', () => {
+    /** With this ability (innates left out) */
+    async function withAbility(game: GameId, ability: string, more: Partial<ParsedPokemon> = {}) {
+      await db.useGame(game);
+      const parsed = {
+        speciesId: named(db.species, 'Tauros'),
+        ivs: MAX,
+        moves: [],
+        personality: 0,
+        level: 50,
+        ...more,
+      } as unknown as ParsedPokemon;
+      const id = named(db.abilities, ability);
+      const species = {
+        ...db.species.get(parsed.speciesId)!,
+        abilityIds: [0, id, 0],
+        innateIds: [],
+      };
+      const mon = Pokemon.fromParsed(parsed, {
+        ...db,
+        species: new Map([[parsed.speciesId, species]]),
+      });
+      return (move: string) => moveInsight(db.moves.get(named(db.moves, move))!, mon);
+    }
+
+    it('marks the moves of their category only', async () => {
+      for (const game of ['radical-red', 'unbound', 'elite-redux'] as const) {
+        const use = await withAbility(game, 'Iron Fist');
+        expect(use('Fire Punch')).toMatchObject({
+          multiplier: 1.3,
+          boosts: [{ ability: 'Iron Fist', text: '×1.3' }],
+        });
+        expect(use('Flamethrower').boosts).toEqual([]);
+      }
+      expect((await withAbility('renegade-platinum', 'Iron Fist'))('Fire Punch').multiplier).toBe(
+        1.2,
+      );
+    });
+
+    it('tells apart the boosts that do not always apply', async () => {
+      const red = (await withAbility('radical-red', 'Blaze'))('Flamethrower');
+      expect(red).toMatchObject({ multiplier: 1, boosts: [{ text: '×1.5 at 1/3 HP or less' }] });
+      const redux = (await withAbility('elite-redux', 'Blaze'))('Flamethrower');
+      expect(redux).toMatchObject({
+        multiplier: 1.2,
+        boosts: [{ text: '×1.2, ×1.5 at 1/3 HP or less' }],
+      });
+    });
+
+    it('changes the type before looking at the boosts', async () => {
+      const red = (await withAbility('radical-red', 'Refrigerate'))('Body Slam');
+      expect(red).toMatchObject({ type: { name: 'Ice' }, multiplier: 1.2 });
+      const redux = await withAbility('elite-redux', 'Refrigerate');
+      expect(redux('Body Slam')).toMatchObject({ type: { name: 'Ice' }, multiplier: 1.5 });
+      // Already Ice: the ability still brings the same-type bonus
+      expect(redux('Ice Beam').boosts).toEqual([{ ability: 'Refrigerate', text: 'STAB (×1.5)' }]);
+      expect(redux('Hidden Power').boosts).toEqual([]);
+    });
+
+    it('looks at the power of the move, when it has one', async () => {
+      const use = await withAbility('radical-red', 'Technician');
+      expect(use('Quick Attack').multiplier).toBe(1.5);
+      expect(use('Earthquake').boosts).toEqual([]);
+      expect(use('Seismic Toss').boosts).toEqual([]);
+    });
+
+    it('counts the abilities another one combines', async () => {
+      const use = await withAbility('elite-redux', 'Nika');
+      expect(use('Fire Punch').multiplier).toBe(1.3);
+    });
+
+    it('ignores the innates that are still locked', async () => {
+      const boosts = async (level: number) =>
+        (await user('elite-redux', 'Toxtricity', { level, innateLevels: [10, 17, 24] }))(
+          'Boomburst',
+        ).boosts.map((b) => b.ability);
+      expect(await boosts(5)).not.toContain('Punk Rock');
+      expect(await boosts(50)).toContain('Punk Rock');
+    });
+  });
 });

@@ -17,6 +17,7 @@ import type { GameId } from '../../services/save-file-parser';
 
 import abilitiesJson from '../../data/abilities.json';
 import itemsJson from '../../data/items.json';
+import moveFlagsJson from '../../data/move-flags.json';
 import movesJson from '../../data/moves.json';
 import naturesJson from '../../data/natures.json';
 import speciesJson from '../../data/species.json';
@@ -27,6 +28,7 @@ import typesJson from '../../data/types.json';
 import weightsJson from '../../data/weights.json';
 import { abilitiesByName, abilityParts } from '../../shared/ability-parts';
 import type { GrowthRate } from '../../shared/experience';
+import { FIXED_TYPE, type MoveRule, officialRules } from '../../shared/move-rules';
 import type { ShinyTierName } from '../../shared/shiny-tiers';
 import { metLocationName, metLocationNickname } from '../../shared/met-locations';
 
@@ -57,6 +59,8 @@ interface RawMove {
   priority?: number;
   /** Other moves than Hidden Power that take its type */
   hiddenPower?: boolean;
+  /** Elite Redux: punch, bite, sound… */
+  flags?: string[];
 }
 
 interface RawNamed {
@@ -67,6 +71,8 @@ interface RawNamed {
 
 interface RawAbility extends RawNamed {
   effect?: AbilityEffect;
+  /** Elite Redux: what it does to the moves of its owner */
+  rules?: MoveRule[];
 }
 
 /** Everything that differs between the supported games */
@@ -94,6 +100,9 @@ interface GameData {
   /** Species weights in kg, when the species do not carry them */
   weights?: Record<string, number>;
 }
+
+const moveFlags = moveFlagsJson as Record<string, string[] | undefined>;
+const moveKey = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '');
 
 const growthRates = growthRatesJson as Record<string, string>;
 const growthOverrides = growthRateOverridesJson as Record<string, string | null>;
@@ -175,13 +184,13 @@ export class PokemonDb implements PokemonLookup {
         ),
     );
 
-    this.fill(RADICAL_RED);
+    this.fill(RADICAL_RED, 'radical-red');
   }
 
   /** Loads the data of a game (other games than Radical Red are downloaded the first time) */
   async useGame(game: GameId): Promise<void> {
     if (game === this.game()) return;
-    this.fill(await loadGameData(game));
+    this.fill(await loadGameData(game), game);
     this.game.set(game);
   }
 
@@ -207,7 +216,9 @@ export class PokemonDb implements PokemonLookup {
     return this.itemIcons[itemId] ?? itemId;
   }
 
-  private fill(data: GameData): void {
+  private fill(data: GameData, game: GameId): void {
+    // Elite Redux has its own rules; the others stay close to the official games
+    const official = game !== 'elite-redux';
     const types = this.types;
     this.species.clear();
     for (const [id, s] of Object.entries(data.species)) {
@@ -244,20 +255,21 @@ export class PokemonDb implements PokemonLookup {
           {
             hiddenPower: m.hiddenPower || m.name === 'Hidden Power',
             byWeight: m.name === 'Heavy Slam' || m.name === 'Heat Crash',
+            fixedType: official && FIXED_TYPE.has(m.name),
+            flags: official ? moveFlags[moveKey(m.name)] : m.flags,
           },
         ),
       );
     }
 
     this.abilities.clear();
-    const plain = data.abilities.map((a) => new Ability(a.id, a.name, a.description, a.effect));
-    const byName = abilitiesByName(plain);
-    for (const a of plain) {
+    const byName = abilitiesByName(
+      data.abilities.map((a) => new Ability(a.id, a.name, a.description)),
+    );
+    for (const a of data.abilities) {
+      const rules = official ? officialRules(a.name, game === 'renegade-platinum') : a.rules;
       const parts = abilityParts(a, byName);
-      this.abilities.set(
-        a.id,
-        parts.length ? new Ability(a.id, a.name, a.description, a.effect, parts) : a,
-      );
+      this.abilities.set(a.id, new Ability(a.id, a.name, a.description, a.effect, parts, rules));
     }
     this.items.clear();
     for (const i of data.items)

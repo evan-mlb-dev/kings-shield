@@ -3,6 +3,7 @@ import type { SpriteTint } from '../shared/individual-colors';
 import { randomizedAbilityIds } from '../shared/ability-randomizer';
 import { type GrowthRate, levelFromExperience } from '../shared/experience';
 import { hiddenPowerType } from '../shared/hidden-power';
+import { type MoveFlag, type MoveRule, type RuledMove, ruleApplies } from '../shared/move-rules';
 import type { ParsedPokemon, Stats } from './save-file-parser';
 
 export class PokemonType {
@@ -33,8 +34,6 @@ export interface AbilityEffect {
   adds?: string;
   /** Damage multiplier by attacking type */
   takes?: Readonly<Record<string, number>>;
-  /** Moves of the first type become the second */
-  converts?: readonly [string, string];
 }
 
 /** An ability. Immutable once created. */
@@ -47,6 +46,8 @@ export class Ability {
     public readonly effect?: AbilityEffect,
     /** The abilities this one combines (Elite Redux) */
     public readonly parts: readonly AbilityPart[] = [],
+    /** What it does to the moves of its owner */
+    public readonly rules: readonly MoveRule[] = [],
   ) {
     Object.freeze(this);
   }
@@ -103,6 +104,10 @@ export interface MoveTraits {
   hiddenPower?: boolean;
   /** The heavier its user than the target, the stronger */
   byWeight?: boolean;
+  /** Abilities never change its type */
+  fixedType?: boolean;
+  /** Punch, bite, sound… */
+  flags?: readonly MoveFlag[];
 }
 
 export class Move {
@@ -229,16 +234,41 @@ export class Pokemon {
     return this.effects.reduce((m, e) => m * (e.takes?.[attacker.name] ?? 1), byTypes);
   }
 
+  /** One of its moves as the rules of abilities see it, with the type it has for this Pokémon */
+  ruledMove(move: Move): RuledMove {
+    const base: RuledMove = {
+      name: move.name,
+      type: move.type.name,
+      category: move.category,
+      power: move.traits.byWeight ? null : move.power,
+      priority: move.priority,
+      flags: new Set(move.traits.flags),
+      converted: false,
+      own: false,
+    };
+    // Innates come before the chosen ability
+    const rules = [...this.activeAbilities].reverse().flatMap((a) => a.rules);
+    const added = rules.filter((r) => r.adds && ruleApplies(r, base)).flatMap((r) => r.adds!);
+    const flags = new Set([...base.flags, ...added]);
+    let type = base.type;
+    if (move.traits.hiddenPower && this.hiddenPower) {
+      // Abilities leave it alone
+      type = this.hiddenPower.name;
+    } else if (!move.traits.fixedType) {
+      type = rules.find((r) => r.becomes && ruleApplies(r, { ...base, flags }))?.becomes ?? type;
+    }
+    return {
+      ...base,
+      flags,
+      type,
+      converted: type !== base.type && !move.traits.hiddenPower,
+      own: this.battleTypes.some((t) => t.name === type),
+    };
+  }
+
   /** Type of one of its moves for this Pokémon, its abilities applied */
   moveType(move: Move): PokemonType {
-    // Abilities leave it alone
-    if (move.traits.hiddenPower && this.hiddenPower) return this.hiddenPower;
-    for (const { converts } of this.effects) {
-      if (converts?.[0] === move.type.name) {
-        return this.typeTable?.get(converts[1]) ?? move.type;
-      }
-    }
-    return move.type;
+    return this.typeTable?.get(this.ruledMove(move).type) ?? move.type;
   }
 
   static fromParsed(parsed: ParsedPokemon, lookup: PokemonLookup): Pokemon {

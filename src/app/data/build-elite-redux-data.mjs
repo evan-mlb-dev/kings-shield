@@ -5,6 +5,8 @@
 // Radical Red's data gives the sprites, item icons and item descriptions both games share.
 // Which species are forms of another, and the bag pocket of each item, come from the game's
 // configuration: https://github.com/mattfleu99/er-config
+// move-rules.json says which moves abilities boost (punches, bites…): worked out by hand from the
+// source code of the game, https://github.com/uepoch/eliteredux-source (commit 800646c).
 // Sprites only Elite Redux has are saved in public/images/pokemon/elite-redux/.
 
 import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -36,14 +38,14 @@ const norm = (s) =>
 const er = await (await get(`${DEX}js/data/gameDataV${VERSION}.json`)).json();
 const rrSpecies = await local('./species.json');
 const rrItems = new Map((await local('./items.json')).map((i) => [norm(i.name), i]));
+const moveRules = await local('./elite-redux/move-rules.json');
 const realTypes = new Set((await local('./types.json')).map((t) => t.name));
 realTypes.delete('???');
 const typeName = (index) => (er.typeT[index] === 'Mystery' ? '???' : er.typeT[index]);
 
 // ---------- Abilities ----------
 // What an ability changes in type matchups:
-//   adds: type given to its owner, takes: damage multiplier by attacking type,
-//   converts: [from, to] type of its owner's moves
+//   adds: type given to its owner, takes: damage multiplier by attacking type
 const SPECIAL = {
   'Volt Absorb': { takes: { Electric: 0 } },
   'Water Absorb': { takes: { Water: 0 } },
@@ -92,14 +94,11 @@ function readEffect(text) {
       ))
   )
     take(typesIn(m[2]), m[1] === '1/4' ? 0.25 : 0.5);
-  if ((m = /(\w+)(?:-type)? moves become (\w+)/.exec(text)))
-    if (realTypes.has(m[1]) && realTypes.has(m[2])) effect.converts = [m[1], m[2]];
   return effect;
 }
 
 function merge(into, effect) {
   if (effect.adds) into.adds ??= effect.adds;
-  if (effect.converts) into.converts ??= effect.converts;
   for (const [type, multiplier] of Object.entries(effect.takes ?? {}))
     (into.takes ??= {})[type] = Math.min(into.takes?.[type] ?? Infinity, multiplier);
   return into;
@@ -128,6 +127,7 @@ const abilities = er.abilities
       name: a.name,
       description: a.desc,
       ...(Object.keys(effect).length ? { effect } : {}),
+      ...(moveRules.abilities[a.id] ? { rules: moveRules.abilities[a.id] } : {}),
     };
   });
 
@@ -157,6 +157,7 @@ const moves = er.moves
       ...(target === 'BOTH' ? { spread: 'foes' } : {}),
       ...(m.prio ? { priority: m.prio } : {}),
       ...(m.usesHpType ? { hiddenPower: true } : {}),
+      ...(moveRules.moves[m.id] ? { flags: moveRules.moves[m.id] } : {}),
     };
   });
 
