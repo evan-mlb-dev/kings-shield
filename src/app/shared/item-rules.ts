@@ -55,7 +55,7 @@ const ORBS: Rules = {
 
 const MODERN: Rules = {
   punchingglove: [{ flags: ['punch'], x: 1.1 }],
-  loadeddice: [{ flags: ['multiHit'], text: 'hits 4 or 5 times' }],
+  loadeddice: [{ flags: ['multiHit'], strikes: '4-5', text: 'hits 4 or 5 times' }],
 };
 
 const PLATINUM: Rules = {

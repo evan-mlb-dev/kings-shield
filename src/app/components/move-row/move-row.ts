@@ -3,6 +3,7 @@ import { Component, computed, ElementRef, inject, input, OnDestroy, signal } fro
 import type { Move, MoveSpread, Pokemon } from '../../services/pokemon.models';
 import { MoveCategoryIcon } from '../../shared/icons/move-category-icon';
 import { TypeIcon } from '../../shared/icons/type-icon';
+import { hitsLabel } from '../../shared/move-hits';
 import { moveInsight } from '../../shared/move-insight';
 import { typeColor } from '../../shared/type-colors';
 
@@ -15,7 +16,10 @@ import { typeColor } from '../../shared/type-colors';
       <app-type-icon class="type" [name]="type()" variant="square" />
       <span class="name">{{ move.name }}</span>
       @if (boost(); as boost) {
-        <span class="boost" [class.conditional]="boost.conditional" [attr.aria-label]="boost.label"
+        <span
+          class="boost"
+          [class.conditional]="boost.conditional"
+          [attr.aria-label]="boost.label"
           >{{ boost.text }}</span
         >
       }
@@ -49,6 +53,7 @@ import { typeColor } from '../../shared/type-colors';
         [attr.data-power]="powerText()"
         >{{ powerText() }}</span
       >
+      <span class="hits">{{ hits() }}</span>
       <ng-content select="[rowEnd]" />
     } @else {
       <span class="placeholder">{{ placeholder() }}</span>
@@ -75,7 +80,7 @@ import { typeColor } from '../../shared/type-colors';
           <dl class="tooltip-stats">
             <div>
               <dt>Power</dt>
-              <dd>{{ powerText() }}</dd>
+              <dd>{{ powerText() }} {{ hits() }}</dd>
             </div>
             <div>
               <dt>Accuracy</dt>
@@ -236,6 +241,16 @@ import { typeColor } from '../../shared/type-colors';
       text-align: right;
     }
 
+    /* Always there, so that the powers line up whether the move hits once or several times */
+    .hits {
+      flex-shrink: 0;
+      width: 30px;
+      margin-left: -5px;
+      font-size: 0.64rem;
+      font-weight: 700;
+      color: #ffc93c;
+    }
+
     /* Narrow Save Editor (phones): tighter row, more room for the name */
     @container form-panel (width < 520px) {
       :host {
@@ -247,6 +262,7 @@ import { typeColor } from '../../shared/type-colors';
         width: 24px;
       }
 
+      .hits:empty,
       .spread-slot:empty {
         display: none;
       }
@@ -449,13 +465,19 @@ export class MoveRow implements OnDestroy {
     return power === null ? '—' : `${this.insight()?.approximate ? '~' : ''}${power}`;
   });
 
+  /** "×2": several hits */
+  protected readonly hits = computed(() => {
+    const insight = this.insight();
+    if (insight) return insight.hits;
+    return hitsOf(this.move());
+  });
   /** Badge of the moves an ability or the item boosts */
   protected readonly boost = computed(() => {
     const insight = this.insight();
     if (!insight?.boosts.length) return null;
-    const always = insight.multiplier > 1;
+    const always = insight.multiplier > 1 || insight.hits !== hitsOf(this.move());
     return {
-      text: always ? `×${insight.multiplier}` : '▲',
+      text: insight.multiplier > 1 ? `×${insight.multiplier}` : '▲',
       conditional: !always,
       label: `Boosted by ${insight.boosts.map((b) => `${b.source} (${b.text})`).join(', ')}`,
     };
@@ -478,4 +500,9 @@ export class MoveRow implements OnDestroy {
   protected readonly color = computed(() => {
     return this.move() ? typeColor(this.type()) : null;
   });
+}
+
+/** Hits of the move on its own */
+function hitsOf(move: Move | null): string {
+  return move?.traits.hits ? hitsLabel(move.traits.hits) : '';
 }

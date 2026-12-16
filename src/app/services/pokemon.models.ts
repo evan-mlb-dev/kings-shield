@@ -3,6 +3,7 @@ import type { SpriteTint } from '../shared/individual-colors';
 import { randomizedAbilityIds } from '../shared/ability-randomizer';
 import { type GrowthRate, levelFromExperience } from '../shared/experience';
 import { hiddenPowerType } from '../shared/hidden-power';
+import type { MoveHits } from '../shared/move-hits';
 import { type MoveFlag, type MoveRule, type RuledMove, ruleApplies } from '../shared/move-rules';
 import type { ParsedPokemon, Stats } from './save-file-parser';
 
@@ -110,6 +111,10 @@ export interface MoveTraits {
   fixedType?: boolean;
   /** Punch, bite, sound… */
   flags?: readonly MoveFlag[];
+  /** Hits of one use (undefined: one) */
+  hits?: MoveHits;
+  /** No ability makes it hit again */
+  single?: boolean;
 }
 
 export class Move {
@@ -147,6 +152,8 @@ export interface SpeciesEntry {
   smogonPath: string | null;
   /** In kg; null when not known */
   weight?: number | null;
+  /** Elite Redux: Multi-Headed hits once per head */
+  heads?: number;
 }
 
 export interface PokemonLookup {
@@ -211,6 +218,7 @@ export class Pokemon {
     public readonly hiddenPower: PokemonType | null = null,
     /** Weight of the species in kg, abilities and item not counted */
     public readonly weight: number | null = null,
+    public readonly heads = 1,
   ) {
     Object.freeze(this.types);
     Object.freeze(this.moves);
@@ -240,6 +248,7 @@ export class Pokemon {
   ruledMove(move: Move): RuledMove {
     const base: RuledMove = {
       user: this.speciesName,
+      heads: this.heads,
       name: move.name,
       type: move.type.name,
       category: move.category,
@@ -345,6 +354,7 @@ export class Pokemon {
         ? null
         : (lookup.types?.get(hiddenPowerType(parsed.ivs, parsed.hiddenPower) ?? '') ?? null),
       species?.weight ?? null,
+      species?.heads ?? 1,
     );
   }
 

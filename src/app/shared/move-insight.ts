@@ -1,5 +1,6 @@
-import type { Move, Pokemon, PokemonType } from '../services/pokemon.models';
+import type { Move, MoveTraits, Pokemon, PokemonType } from '../services/pokemon.models';
 import { hiddenPowerStrength } from './hidden-power';
+import { type MoveHits, hitsFactor, hitsLabel } from './move-hits';
 import { FIXED_DAMAGE, type MoveRule, type RuledMove, ruleApplies } from './move-rules';
 import { TYPICAL_WEIGHT, battleWeight, weightPower, weightPowerSteps } from './weight-power';
 
@@ -13,7 +14,12 @@ export interface MoveBoost {
 /** A move as one Pokémon uses it */
 export interface MoveInsight {
   type: PokemonType;
+  /** Power of one hit, with the boosts that always apply */
   power: number | null;
+  /** "×2", "×2-5", "×1.25": what all the hits make of it (empty: a single hit) */
+  hits: string;
+  /** Power of all the hits together (their average when the number is random) */
+  total: number | null;
   /** The power depends on the target: this one is against a typical one */
   approximate: boolean;
   /** Why the type or the power is not the one of the move */
@@ -52,30 +58,74 @@ export function moveInsight(move: Move, mon: Pokemon): MoveInsight {
 
   const boosts: MoveBoost[] = [];
   let multiplier = 1;
+  let hits = move.traits.hits;
+  let extraHits = 1;
+  let single = 0;
   let stab = ruled.own;
   const item = mon.workingItem;
   for (const { name, rules } of item ? [...mon.activeAbilities, item] : mon.activeAbilities) {
-    const effects = effectsOn(ruled, rules, stab);
+    const effects = effectsOn(ruled, rules, stab, move.traits);
     if (!effects.length) continue;
     boosts.push({ source: name, text: effects.map(describe).join(', ') });
     for (const rule of effects) {
       if (rule.stab) stab = true;
-      if (!rule.when) multiplier *= rule.stab ? STAB : (rule.x ?? 1);
+      if (rule.when) continue;
+      multiplier *= rule.stab ? STAB : (rule.x ?? 1);
+      if (rule.strikes && hits !== 5) hits = rule.strikes;
+      if (rule.extraHits && extraHits === 1) extraHits = rule.extraHits;
+      if (rule.single) {
+        single = rule.single;
+        hits = undefined;
+      }
     }
   }
-  return { type, power, approximate: !!weight, notes, boosts, multiplier: round(multiplier, 2) };
+  if (single) power = single;
+  const base = power;
+  // Radical Red: 1 stands for a power that depends on something else
+  if (base && base > 1 && multiplier !== 1) {
+    power = Math.round(base * multiplier);
+    notes.push(`Power ${power}: ${base} ×${round(multiplier, 2)}`);
+  }
+  const factor = hits ? hitsFactor(hits) : extraHits;
+  const total = power && power > 1 ? Math.round(power * factor) : power;
+  if (total !== power) notes.push(`${total} in total${hits ? hitsDetail(hits) : ''}`);
+  return {
+    type,
+    power,
+    hits: factor === 1 || !power ? '' : hits ? hitsLabel(hits) : `×${extraHits}`,
+    total,
+    approximate: !!weight,
+    notes,
+    boosts,
+    multiplier: round(multiplier, 2),
+  };
+}
+
+function hitsDetail(hits: MoveHits): string {
+  if (hits === 'rising') return ': 3 hits, the 2nd twice and the 3rd three times as strong';
+  if (hits === '2-5') return ' on average: 2 to 5 hits';
+  if (hits === '4-5') return ' on average: 4 or 5 hits';
+  return `: ${hits} hits`;
 }
 
 const STAB = 1.5;
 
 /** Rules of an ability or item that make a move better, those that always apply first */
-function effectsOn(move: RuledMove, rules: readonly MoveRule[], hasStab: boolean): MoveRule[] {
+function effectsOn(
+  move: RuledMove,
+  rules: readonly MoveRule[],
+  hasStab: boolean,
+  traits: MoveTraits,
+): MoveRule[] {
   const damages = move.category !== 'status' && !FIXED_DAMAGE.has(move.name);
   return rules
     .filter((rule) => {
       if (!ruleApplies(rule, move)) return false;
       if (rule.stab) return damages && !hasStab;
       if (rule.x || rule.own) return damages;
+      // Skill Link: not the moves with a set number of hits
+      if (rule.strikes) return traits.hits === '2-5';
+      if (rule.extraHits) return damages && !traits.hits && !traits.single;
       return !!rule.text;
     })
     .sort((a, b) => Number(!!a.when) - Number(!!b.when));

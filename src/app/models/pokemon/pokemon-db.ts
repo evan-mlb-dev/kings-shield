@@ -29,6 +29,7 @@ import weightsJson from '../../data/weights.json';
 import { abilitiesByName, abilityParts } from '../../shared/ability-parts';
 import type { GrowthRate } from '../../shared/experience';
 import { itemRules } from '../../shared/item-rules';
+import { type MoveHits, neverHitsAgain, officialHits } from '../../shared/move-hits';
 import { FIXED_TYPE, type MoveRule, officialRules } from '../../shared/move-rules';
 import type { ShinyTierName } from '../../shared/shiny-tiers';
 import { metLocationName, metLocationNickname } from '../../shared/met-locations';
@@ -43,6 +44,8 @@ interface RawSpecies {
   baseStats: Stats;
   /** In kg; Radical Red and Unbound: see weights.json */
   weight?: number;
+  /** Elite Redux: number of heads, when there are several */
+  heads?: number;
   /** Given directly by the Unbound data, worked out from the Pokédex number for Radical Red */
   growthRate?: string | null;
 }
@@ -62,6 +65,10 @@ interface RawMove {
   hiddenPower?: boolean;
   /** Elite Redux: punch, bite, sound… */
   flags?: string[];
+  /** Elite Redux: hits of one use, when there are several */
+  hits?: MoveHits;
+  /** Elite Redux: no ability makes it hit again */
+  single?: boolean;
 }
 
 interface RawNamed {
@@ -235,6 +242,7 @@ export class PokemonDb implements PokemonLookup {
         tier: data.smogon[id]?.tier ?? null,
         smogonPath: data.smogon[id]?.path ?? null,
         weight: s.weight ?? data.weights?.[id] ?? null,
+        heads: s.heads,
       });
     }
 
@@ -258,6 +266,8 @@ export class PokemonDb implements PokemonLookup {
             byWeight: m.name === 'Heavy Slam' || m.name === 'Heat Crash',
             fixedType: official && FIXED_TYPE.has(m.name),
             flags: official ? moveFlags[moveKey(m.name)] : m.flags,
+            hits: official ? officialHits(m.name, moveFlags[moveKey(m.name)]) : m.hits,
+            single: official ? neverHitsAgain(m.name) : m.single,
           },
         ),
       );
@@ -274,7 +284,10 @@ export class PokemonDb implements PokemonLookup {
     }
     this.items.clear();
     for (const i of data.items)
-      this.items.set(i.id, new Item(i.id, i.name, i.description, i.pocket, itemRules(i.name, game)));
+      this.items.set(
+        i.id,
+        new Item(i.id, i.name, i.description, i.pocket, itemRules(i.name, game)),
+      );
 
     this.shinyTiers.clear();
     for (const [id, tiers] of Object.entries(data.shinyTiers ?? {})) {
