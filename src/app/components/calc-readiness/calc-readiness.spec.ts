@@ -49,7 +49,9 @@ describe('CalcReadiness', () => {
     expect(next.page.querySelector('.grid')).not.toBeNull();
 
     // Another view of the grid, kept too
-    const views = [...next.page.querySelectorAll<HTMLButtonElement>('.unit button')];
+    const views = [
+      ...next.page.querySelectorAll<HTMLButtonElement>('.unit:not(.switch-in) button'),
+    ];
     expect(views.map((view) => view.textContent!.trim())).toEqual(['%', 'HKO', 'HP']);
     views[2].click();
     await next.fixture.whenStable();

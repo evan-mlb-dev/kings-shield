@@ -25,10 +25,10 @@
       } @else if (!state.squad().length) {
         Pick up to six Pokémon to start
       } @else if (unanswered().length) {
-        {{ covered() }} covered · No answer:
+        {{ folded() && state.switchIn() ? 'Switch-in: ' : '' }}{{ covered() }} covered · No answer:
         <strong>{{ unansweredNames() }}</strong>
       } @else {
-        Ready: {{ covered() }} covered
+        {{ folded() && state.switchIn() ? 'Switch-in ready' : 'Ready' }}: {{ covered() }} covered
       }
     </p>
     @if (!folded()) {
@@ -84,18 +84,35 @@
         <thead>
           <tr>
             <td>
-              <div class="unit" role="group" aria-label="What the cells show">
-                @for (choice of views; track choice.id) {
+              <div class="modes">
+                <div class="unit" role="group" aria-label="What the cells show">
+                  @for (choice of views; track choice.id) {
+                    <button
+                      type="button"
+                      [title]="choice.title"
+                      [class.on]="view() === choice.id"
+                      [attr.aria-pressed]="view() === choice.id"
+                      (click)="show(choice.id)"
+                    >
+                      {{ choice.label }}
+                    </button>
+                  }
+                </div>
+                <div class="unit switch-in">
                   <button
                     type="button"
-                    [title]="choice.title"
-                    [class.on]="view() === choice.id"
-                    [attr.aria-pressed]="view() === choice.id"
-                    (click)="show(choice.id)"
+                    title="Your Pokémon comes in on the foe's strongest move, then fights with the HP left. Also in the picks."
+                    [class.on]="state.switchIn()"
+                    role="switch"
+                    [attr.aria-checked]="state.switchIn()"
+                    (click)="state.switchIn.set(!state.switchIn())"
                   >
-                    {{ choice.label }}
+                    Switch-in
+                    <span class="power" aria-hidden="true">{{
+                      state.switchIn() ? 'ON' : 'OFF'
+                    }}</span>
                   </button>
-                }
+                </div>
               </div>
             </td>
             @for (foe of state.foes(); track foe.key) {
@@ -388,7 +405,8 @@
       sooner than you. An orange ! marks a knockout it may survive. Green: you win. Grey: close, one
       more hit would turn it around. Red: you lose. Violet: you fall before you can strike, or three
       times sooner. At the worst rolls, both using their best move. The bars show the HP left, from
-      green to red; gold cells can be knocked out.
+      green to red; gold cells can be knocked out. Switch-in: yours takes the foe's strongest move
+      as it comes in, then fights with the HP left.
     </p>
   }
 </section>

@@ -274,12 +274,26 @@ const duel = ({ out, in: back }: Verdict) => ({
 });
 
 /**
+ * The same duel when the player's Pokémon comes in: it takes the strongest hit first. With no HP
+ * left it is beaten, in 0 turns.
+ * shortcut: Multiscale, a berry or a Focus Sash used on the way in still count as whole after it;
+ * when that misleads, work the duel out again from the HP left
+ */
+export function switchedIn(verdict: Verdict): Verdict {
+  const { in: back } = verdict;
+  const { hp, max = hp } = back;
+  return { ...verdict, in: { ...back, hp: Math.max(0, hp - back.damage[1]), max } };
+}
+
+/**
  * Higher is better: who falls first, at the worst rolls; the speed settles the draws. Above all
  * others: the faster ones that knock out in one hit, the foe never strikes back.
  */
 export function scoreOf(verdict: Verdict): number {
   const { kills, dies } = duel(verdict);
   const { out, in: back, first } = verdict;
+  // Fallen on the way in: under all the others
+  if (!dies) return -20 - kills;
   const untouched = kills === 1 && first > 0 && !out.saved ? 20 : 0;
   return untouched + dies - kills + first / 2 + (out.percent[0] - back.percent[1]) / 10000;
 }
@@ -355,7 +369,7 @@ export function outcomeOf(verdict: Verdict): { wins: boolean; left: number } | n
     const left = share(back, back.damage[1] * (first > 0 ? kills - 1 : kills));
     return { wins, left: Math.max(1, Math.floor(left)) };
   }
-  const left = share(out, out.damage[0] * (first > 0 ? dies : dies - 1));
+  const left = share(out, out.damage[0] * (first > 0 ? dies : Math.max(0, dies - 1)));
   return { wins, left: Math.max(1, Math.ceil(left)) };
 }
 
@@ -802,6 +816,13 @@ export class CalcState {
   /** An HP bar is being dragged: the roster waits for the end to be worked out and sorted again */
   readonly sliding = signal(false);
 
+  /** The player's Pokémon take a hit as they come in, in the matrix and in the picks */
+  readonly switchIn = signal(false);
+  private entering(mine: Fighter, foe: Fighter): Verdict {
+    const verdict = this.verdict(mine, foe);
+    return this.switchIn() ? switchedIn(verdict) : verdict;
+  }
+
   /** Every Pokémon of the player against the chosen one of the trainer */
   readonly verdicts = linkedSignal<boolean, ReadonlyMap<string, Verdict>>({
     source: () => this.sliding(),
@@ -809,7 +830,7 @@ export class CalcState {
       if (sliding && previous) return previous.value;
       const { foe } = this.fighters();
       return new Map(
-        foe ? this.roster().map((mon) => [mon.key, this.verdict(this.fighter(mon), foe)]) : [],
+        foe ? this.roster().map((mon) => [mon.key, this.entering(this.fighter(mon), foe)]) : [],
       );
     },
   });
@@ -830,7 +851,7 @@ export class CalcState {
       const foes = this.foes().map((foe) => this.fighter(foe));
       return this.squad().map((mon) => {
         const mine = this.fighter(mon);
-        return foes.map((foe) => this.verdict(mine, foe));
+        return foes.map((foe) => this.entering(mine, foe));
       });
     },
   });

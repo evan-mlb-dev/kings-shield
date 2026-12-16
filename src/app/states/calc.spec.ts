@@ -3,7 +3,16 @@ import { resolve } from 'node:path';
 import { TestBed } from '@angular/core/testing';
 import { PokemonDb } from '../models/pokemon/pokemon-db';
 import { SaveFileParser } from '../services/save-file-parser';
-import { CalcState, hitsToKo, outcomeOf, scoreOf, toneOf, threatOf, wholePercents } from './calc';
+import {
+  CalcState,
+  hitsToKo,
+  outcomeOf,
+  scoreOf,
+  toneOf,
+  switchedIn,
+  threatOf,
+  wholePercents,
+} from './calc';
 import { GameStateService } from './game-state';
 import { SaveBytesState } from './save-bytes';
 import { SaveEditorSession } from './save-editor-session';
@@ -319,6 +328,27 @@ describe('Run & Bun damage calc', () => {
     expect(threatOf([win, close]).level).toBe('Mid');
     expect(threatOf([close, loss]).level).toBe('High');
     expect(threatOf([loss, loss]).level).toBe('Deadly');
+  });
+
+  it('counts the hit taken on the way in', () => {
+    const verdict = (out: number, back: number, first: number) => ({
+      out: { damage: [out, out] as const, percent: [out, out] as const, hp: 100 },
+      in: { damage: [back, back] as const, percent: [back, back] as const, hp: 100 },
+      first,
+    });
+    expect(toneOf(verdict(50, 34, 1))).toBe('win');
+    const entered = switchedIn(verdict(50, 34, 1));
+    expect(toneOf(entered)).toBe('close');
+    expect(hitsToKo(entered)).toEqual({ out: '2', in: '2' });
+    // 34 on the way in, 34 before its second hit
+    expect(outcomeOf(entered)).toEqual({ wins: true, left: 32 });
+    // Out before it could do anything, even with a knockout of its own
+    const fallen = switchedIn(verdict(100, 100, 1));
+    expect(toneOf(fallen)).toBe('awful');
+    expect(outcomeOf(switchedIn(verdict(100, 100, -1)))).toEqual({ wins: false, left: 100 });
+    expect(scoreOf(fallen)).toBeLessThan(scoreOf(switchedIn(verdict(20, 34, 1))));
+    // Nothing to fear from one that does no damage
+    expect(toneOf(switchedIn(verdict(50, 0, -1)))).toBe('win');
   });
 
   it('puts first those that knock out in one hit before the foe can strike', () => {

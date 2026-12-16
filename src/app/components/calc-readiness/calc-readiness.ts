@@ -98,6 +98,7 @@ export class CalcReadiness {
   protected readonly hitsToKo = hitsToKo;
   protected readonly outcome = outcomeOf;
   protected ending(verdict: Verdict): string {
+    if (!verdict.in.hp) return ' · You fall as you come in';
     const end = outcomeOf(verdict);
     if (!end) return '';
     return end.wins

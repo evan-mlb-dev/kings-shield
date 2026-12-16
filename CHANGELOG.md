@@ -11,6 +11,8 @@ All notable changes to King's Shield. Versions follow [Semantic Versioning](http
 - Radical Red: the level cap is read from the save, in the Save Editor and in the calculator.
 - Calculator: point at a move to see its power, accuracy, PP and description.
 - Calculator: a grey color for the close matchups, those one more hit would turn around.
+- Calculator: "Switch-in" in Battle Readiness counts the hit your Pokémon takes as it comes in, in the
+  matrix and in the picks.
 - Calculator: point at a weather or a terrain to see what it does in the game.
 - Team Building: "Reset" in the Priority section removes every priority.
 
