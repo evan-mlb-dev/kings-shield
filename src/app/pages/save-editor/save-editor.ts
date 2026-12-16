@@ -35,6 +35,7 @@ import { COLOR_TARGETS, personalityForColor, tintOf } from '../../shared/individ
 import { SHINY_TIERS } from '../../shared/shiny-tiers';
 import { Evolution, evolutionsOf } from '../../shared/evolutions';
 import { LearnableMove, learnableMoves, progressStage } from '../../shared/learnset';
+import { moveInsight } from '../../shared/move-insight';
 import { PokemonSprite } from '../../shared/icons/pokemon-sprite';
 import { TypeIcon } from '../../shared/icons/type-icon';
 import { pokemonKey } from '../../states/game-state';
@@ -878,7 +879,7 @@ export class SaveEditorPage {
     const entry = this.selected();
     if (!entry) return [];
     const species = this.evolveTo() ?? entry.parsed.speciesId;
-    return learnableMoves(
+    const moves = learnableMoves(
       species,
       this.level(),
       this.session.ownedTms(),
@@ -886,6 +887,11 @@ export class SaveEditorPage {
       this.stage(),
       entry.parsed.randomMoves,
     );
+    // Sorted again: some powers depend on the Pokémon
+    const user = this.moveUser();
+    const power = (l: LearnableMove) =>
+      (user ? moveInsight(l.move, user).power : l.move.power) ?? 0;
+    return moves.sort((a, b) => Number(b.available) - Number(a.available) || power(b) - power(a));
   });
 
   protected readonly allowedMoves = computed(

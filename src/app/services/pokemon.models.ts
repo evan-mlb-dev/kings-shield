@@ -101,6 +101,8 @@ export type MoveSpread = 'all' | 'foes';
 export interface MoveTraits {
   /** Takes the Hidden Power type of its user */
   hiddenPower?: boolean;
+  /** The heavier its user than the target, the stronger */
+  byWeight?: boolean;
 }
 
 export class Move {
@@ -136,6 +138,8 @@ export interface SpeciesEntry {
   tier: string | null;
   /** Smogon dex page after /dex/, in the highest tier with an analysis */
   smogonPath: string | null;
+  /** In kg; null when not known */
+  weight?: number | null;
 }
 
 export interface PokemonLookup {
@@ -156,6 +160,8 @@ export class Pokemon {
   readonly baseStatTotal: number;
   /** Its types in battle: its own, plus those its abilities add */
   readonly battleTypes: readonly PokemonType[];
+  /** The chosen ability and the unlocked innates */
+  readonly activeAbilities: readonly Ability[];
   private readonly effects: readonly AbilityEffect[];
 
   get smogonUrl(): string | null {
@@ -196,6 +202,8 @@ export class Pokemon {
     public readonly tint: SpriteTint | null = null,
     /** Type of its Hidden Power */
     public readonly hiddenPower: PokemonType | null = null,
+    /** Weight of the species in kg, abilities and item not counted */
+    public readonly weight: number | null = null,
   ) {
     Object.freeze(this.types);
     Object.freeze(this.moves);
@@ -206,7 +214,8 @@ export class Pokemon {
       : 0;
 
     const active = [ability, ...innates.filter((i) => i.unlocked).map((i) => i.ability)];
-    this.effects = [...new Set(active)].map((a) => a?.effect).filter((e) => !!e);
+    this.activeAbilities = [...new Set(active)].filter((a) => !!a);
+    this.effects = this.activeAbilities.map((a) => a.effect).filter((e) => !!e);
     const added = this.effects
       .map((e) => (e.adds ? typeTable?.get(e.adds) : undefined))
       .filter((t): t is PokemonType => !!t);
@@ -287,6 +296,7 @@ export class Pokemon {
       parsed.innateLevels && parsed.hiddenPower === undefined
         ? null
         : (lookup.types?.get(hiddenPowerType(parsed.ivs, parsed.hiddenPower) ?? '') ?? null),
+      species?.weight ?? null,
     );
   }
 

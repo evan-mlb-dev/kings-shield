@@ -24,6 +24,7 @@ import growthRatesJson from '../../data/growth-rates.json';
 import growthRateOverridesJson from '../../data/growth-rate-overrides.json';
 import smogonJson from '../../data/smogon.json';
 import typesJson from '../../data/types.json';
+import weightsJson from '../../data/weights.json';
 import { abilitiesByName, abilityParts } from '../../shared/ability-parts';
 import type { GrowthRate } from '../../shared/experience';
 import type { ShinyTierName } from '../../shared/shiny-tiers';
@@ -37,6 +38,8 @@ interface RawSpecies {
   /** Elite Redux: abilities active on top of the chosen one */
   innateIds?: number[];
   baseStats: Stats;
+  /** In kg; Radical Red and Unbound: see weights.json */
+  weight?: number;
   /** Given directly by the Unbound data, worked out from the Pokédex number for Radical Red */
   growthRate?: string | null;
 }
@@ -88,6 +91,8 @@ interface GameData {
   /** Places by ID; unset: Kanto */
   locations?: Record<string, string>;
   growthRate?: (s: RawSpecies) => GrowthRate | null;
+  /** Species weights in kg, when the species do not carry them */
+  weights?: Record<string, number>;
 }
 
 const growthRates = growthRatesJson as Record<string, string>;
@@ -99,6 +104,7 @@ const RADICAL_RED: GameData = {
   abilities: abilitiesJson,
   items: itemsJson,
   smogon: smogonJson as Record<string, { tier: string; path: string }>,
+  weights: weightsJson['radical-red'],
   growthRate: (s) =>
     s.name in growthOverrides
       ? (growthOverrides[s.name] as GrowthRate | null)
@@ -108,7 +114,10 @@ const RADICAL_RED: GameData = {
 async function loadGameData(game: GameId): Promise<GameData> {
   switch (game) {
     case 'unbound':
-      return (await import('../../data/unbound/game-data.json')).default as unknown as GameData;
+      return {
+        ...((await import('../../data/unbound/game-data.json')).default as unknown as GameData),
+        weights: weightsJson.unbound,
+      };
     case 'elite-redux':
       return (await import('../../data/elite-redux/game-data.json')).default as unknown as GameData;
     case 'renegade-platinum':
@@ -213,6 +222,7 @@ export class PokemonDb implements PokemonLookup {
           : ((s.growthRate as GrowthRate | null | undefined) ?? null),
         tier: data.smogon[id]?.tier ?? null,
         smogonPath: data.smogon[id]?.path ?? null,
+        weight: s.weight ?? data.weights?.[id] ?? null,
       });
     }
 
@@ -231,7 +241,10 @@ export class PokemonDb implements PokemonLookup {
           m.description,
           (m.spread as MoveSpread | undefined) ?? null,
           m.priority ?? 0,
-          { hiddenPower: m.hiddenPower || m.name === 'Hidden Power' },
+          {
+            hiddenPower: m.hiddenPower || m.name === 'Hidden Power',
+            byWeight: m.name === 'Heavy Slam' || m.name === 'Heat Crash',
+          },
         ),
       );
     }

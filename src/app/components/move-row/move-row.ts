@@ -41,8 +41,8 @@ import { typeColor } from '../../shared/type-colors';
         class="power"
         [class.excellent]="excellent()"
         [style.color]="powerColor()"
-        [attr.data-power]="power() ?? '—'"
-        >{{ power() ?? '—' }}</span
+        [attr.data-power]="powerText()"
+        >{{ powerText() }}</span
       >
     } @else {
       <span class="placeholder">{{ placeholder() }}</span>
@@ -69,7 +69,7 @@ import { typeColor } from '../../shared/type-colors';
           <dl class="tooltip-stats">
             <div>
               <dt>Power</dt>
-              <dd>{{ power() ?? '—' }}</dd>
+              <dd>{{ powerText() }}</dd>
             </div>
             <div>
               <dt>Accuracy</dt>
@@ -396,7 +396,15 @@ export class MoveRow implements OnDestroy {
     return move && mon ? moveInsight(move, mon) : null;
   });
   protected readonly type = computed(() => (this.insight()?.type ?? this.move()?.type)?.name ?? '');
-  protected readonly power = computed(() => this.insight()?.power ?? this.move()?.power ?? null);
+  protected readonly power = computed(() => {
+    const insight = this.insight();
+    return insight ? insight.power : (this.move()?.power ?? null);
+  });
+  /** "~80": the power against a typical target */
+  protected readonly powerText = computed(() => {
+    const power = this.power();
+    return power === null ? '—' : `${this.insight()?.approximate ? '~' : ''}${power}`;
+  });
 
   protected readonly powerColor = computed(() => {
     const power = this.power();
