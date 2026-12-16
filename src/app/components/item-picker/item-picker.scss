@@ -145,3 +145,22 @@
     opacity: 0.6;
   }
 }
+
+.tooltip {
+  max-width: 250px;
+  padding: 8px 12px;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: white;
+  /* Never between the pointer and the options */
+  pointer-events: none;
+  background: var(--bg-dark, #121212);
+  border: 1px solid var(--primary-color);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 60%);
+
+  p {
+    margin: 4px 0 0;
+    opacity: 0.8;
+  }
+}

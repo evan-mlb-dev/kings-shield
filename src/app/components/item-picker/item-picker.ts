@@ -1,3 +1,4 @@
+import { type ConnectedPosition, OverlayModule } from '@angular/cdk/overlay';
 import { Component, computed, ElementRef, inject, input, output, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { PokemonDb } from '../../models/pokemon/pokemon-db';
@@ -71,11 +72,12 @@ const normalize = (text: string) =>
 interface ItemOption {
   id: number;
   name: string;
+  description: string;
 }
 
 @Component({
   selector: 'app-item-picker',
-  imports: [ItemIcon, NgTemplateOutlet],
+  imports: [ItemIcon, NgTemplateOutlet, OverlayModule],
   templateUrl: './item-picker.html',
   styleUrl: './item-picker.scss',
   host: {
@@ -99,8 +101,21 @@ export class ItemPicker {
   protected readonly activeId = signal<number | null>(null);
   protected readonly query = signal('');
 
+  /** Beside the option, or under it when there is no room */
+  protected readonly tooltipPositions: ConnectedPosition[] = [
+    { originX: 'end', originY: 'center', overlayX: 'start', overlayY: 'center', offsetX: 12 },
+    { originX: 'start', originY: 'center', overlayX: 'end', overlayY: 'center', offsetX: -12 },
+    { originX: 'center', originY: 'bottom', overlayX: 'center', overlayY: 'top', offsetY: 4 },
+    { originX: 'center', originY: 'top', overlayX: 'center', overlayY: 'bottom', offsetY: -4 },
+  ];
+
   private option(id: number): ItemOption {
-    return { id, name: id ? (this.db.items.get(id)?.name ?? `#${id}`) : 'None' };
+    const item = this.db.items.get(id);
+    return {
+      id,
+      name: id ? (item?.name ?? `#${id}`) : 'None',
+      description: item?.description ?? '',
+    };
   }
 
   private byName(ids: Iterable<number>): ItemOption[] {
