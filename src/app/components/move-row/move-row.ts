@@ -49,6 +49,8 @@ import { typeColor } from '../../shared/type-colors';
       <span
         class="power"
         [class.excellent]="excellent()"
+        [class.blazing]="heat() > 0"
+        [style.--heat]="heat()"
         [style.color]="powerColor()"
         [attr.data-power]="powerText()"
         >{{ powerText() }}</span
@@ -409,6 +411,52 @@ import { typeColor } from '../../shared/type-colors';
       }
     }
 
+    /* Beyond gold: --heat goes from 0 (power 120) to 1 (200). The glow takes the color of the power */
+    .power.blazing {
+      --glow: calc(2px + 9px * var(--heat));
+      --flame: color-mix(in srgb, currentColor 85%, transparent);
+
+      text-shadow:
+        0 0 var(--glow) var(--flame),
+        0 calc(-3px * var(--heat)) var(--glow) var(--flame);
+      animation: power-flicker calc(1.8s - 0.9s * var(--heat)) ease-in-out infinite;
+    }
+
+    /* Flames going up the digits: thin, not to hide the color */
+    .power.blazing::after {
+      background: linear-gradient(
+        0deg,
+        transparent 30%,
+        rgb(255 215 110 / 85%) 50%,
+        transparent 62%
+      );
+      background-clip: text;
+      background-size: 100% 300%;
+      animation: power-flames calc(2.2s - 1s * var(--heat)) linear infinite;
+    }
+
+    @keyframes power-flames {
+      from {
+        background-position: 0 0;
+      }
+      to {
+        background-position: 0 150%;
+      }
+    }
+
+    @keyframes power-flicker {
+      30% {
+        text-shadow:
+          0 0 calc(var(--glow) * 1.5) var(--flame),
+          1px calc(-6px * var(--heat)) calc(var(--glow) * 1.2) var(--flame);
+      }
+      60% {
+        text-shadow:
+          0 0 calc(var(--glow) * 0.7) var(--flame),
+          -1px calc(-2px * var(--heat)) var(--glow) var(--flame);
+      }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       .power.excellent,
       .power.excellent::after {
@@ -486,6 +534,7 @@ export class MoveRow implements OnDestroy {
   protected readonly powerColor = computed(() => {
     const power = this.power();
     if (!power) return null;
+    if (this.heat()) return fireColor(this.heat());
     const strength = Math.round(Math.max(0, Math.min(1, (power - 40) / 80)) * 100);
     return `color-mix(in srgb, #ffc93c ${strength}%, #ffffff)`;
   });
@@ -494,12 +543,26 @@ export class MoveRow implements OnDestroy {
     return spread === 'all' ? 'Hits everyone around, ally included' : 'Hits both foes';
   }
 
+  /** How far the power is beyond gold: 0 up to 120, 1 from 200 */
+  protected readonly heat = computed(() =>
+    Math.max(0, Math.min(1, ((this.power() ?? 0) - 120) / 80)),
+  );
+
   /** Excellent move (power 100+): animated */
   protected readonly excellent = computed(() => (this.power() ?? 0) >= 100);
 
   protected readonly color = computed(() => {
     return this.move() ? typeColor(this.type()) : null;
   });
+}
+
+/** Gold, orange, red-orange then deep red: steps far enough apart to tell 130 from 195 */
+const FIRE = ['#ffc93c', '#ff8f1f', '#ff4f1a', '#ff1a1a'];
+
+function fireColor(heat: number): string {
+  const at = heat * (FIRE.length - 1);
+  const step = Math.min(Math.floor(at), FIRE.length - 2);
+  return `color-mix(in srgb, ${FIRE[step + 1]} ${Math.round((at - step) * 100)}%, ${FIRE[step]})`;
 }
 
 /** Hits of the move on its own */
