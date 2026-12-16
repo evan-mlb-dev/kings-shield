@@ -30,7 +30,7 @@ import { abilitiesByName, abilityParts } from '../../shared/ability-parts';
 import type { GrowthRate } from '../../shared/experience';
 import { itemRules } from '../../shared/item-rules';
 import { type MoveHits, neverHitsAgain, officialHits } from '../../shared/move-hits';
-import { FIXED_TYPE, type MoveRule, officialRules } from '../../shared/move-rules';
+import { ALWAYS_CRITS, FIXED_TYPE, type MoveRule, officialRules } from '../../shared/move-rules';
 import type { ShinyTierName } from '../../shared/shiny-tiers';
 import { metLocationName, metLocationNickname } from '../../shared/met-locations';
 
@@ -69,6 +69,10 @@ interface RawMove {
   hits?: MoveHits;
   /** Elite Redux: no ability makes it hit again */
   single?: boolean;
+  /** Elite Redux: physical or special, whichever is better */
+  bestAttack?: boolean;
+  /** Elite Redux: always a critical hit */
+  crits?: boolean;
 }
 
 interface RawNamed {
@@ -268,6 +272,8 @@ export class PokemonDb implements PokemonLookup {
             flags: official ? moveFlags[moveKey(m.name)] : m.flags,
             hits: official ? officialHits(m.name, moveFlags[moveKey(m.name)]) : m.hits,
             single: official ? neverHitsAgain(m.name) : m.single,
+            bestAttack: official ? m.name === 'Photon Geyser' : m.bestAttack,
+            crits: official ? ALWAYS_CRITS.has(m.name) : m.crits,
           },
         ),
       );

@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { PokemonDb } from '../../models/pokemon/pokemon-db';
 import { type Move, type MoveCategory, Pokemon } from '../../services/pokemon.models';
-import { ParsedPokemon } from '../../services/save-file-parser';
+import { ParsedPokemon, Stats } from '../../services/save-file-parser';
 import {
   type AbilityChoiceOption,
   AbilityPanel,
@@ -20,6 +20,7 @@ import { ChangesTable } from '../../components/changes-table/changes-table';
 import { MonCoverage } from '../../components/mon-coverage/mon-coverage';
 import { MoveFilters } from '../../components/move-filters/move-filters';
 import { MoveLearner } from '../../components/move-learner/move-learner';
+import { MoveDamagePanel } from '../../components/move-damage-panel/move-damage-panel';
 import { MoveRow } from '../../components/move-row/move-row';
 import {
   type MassAction,
@@ -33,6 +34,7 @@ import { ShinyToggle } from '../../components/shiny-toggle/shiny-toggle';
 import { NumberStepper } from '../../components/number-stepper/number-stepper';
 import { COLOR_TARGETS, personalityForColor, tintOf } from '../../shared/individual-colors';
 import { SHINY_TIERS } from '../../shared/shiny-tiers';
+import { averageDefense } from '../../shared/average-defense';
 import { Evolution, evolutionsOf } from '../../shared/evolutions';
 import { LearnableMove, learnableMoves, progressStage } from '../../shared/learnset';
 import { moveInsight } from '../../shared/move-insight';
@@ -68,6 +70,13 @@ interface Entry {
   position: string;
 }
 
+const BATTLE_STATS = ['atk', 'def', 'spe', 'spa', 'spd'] as const;
+const NO_STATS: Stats = { hp: 0, atk: 0, def: 0, spe: 0, spa: 0, spd: 0 };
+
+function withoutStats(mon: ParsedPokemon, ignored: { ivs: boolean; evs: boolean }) {
+  return { ivs: ignored.ivs ? NO_STATS : mon.ivs, evs: ignored.evs ? NO_STATS : mon.evs };
+}
+
 @Component({
   selector: 'app-save-editor-page',
   imports: [
@@ -78,6 +87,7 @@ interface Entry {
     NumberStepper,
     NaturePicker,
     MoveLearner,
+    MoveDamagePanel,
     MoveRow,
     ShinyToggle,
     ColorToggle,
@@ -112,6 +122,11 @@ export class SaveEditorPage {
 
   private readonly levelCapState = inject(LevelCapState);
   protected readonly levelCap = this.levelCapState.cap;
+
+  protected readonly averageDefense = computed(() => {
+    this.db.game(); // Each game has its own Pokémon
+    return averageDefense(this.levelCap(), this.db);
+  });
 
   protected readonly offCap = computed(
     () =>
@@ -566,6 +581,33 @@ export class SaveEditorPage {
   /** Elite Redux: the Pokémon with the level and species of the form */
   protected readonly previewMon = computed(() => (this.isEliteRedux() ? this.moveUser() : null));
 
+  /**
+   * Elite Redux: which IVs and EVs count depends on the difficulty and the options of the run. The
+   * set that gives the stats of the party is the right one.
+   */
+  private readonly ignoredStats = computed(() => {
+    const save = this.session.save();
+    if (!save || !this.isEliteRedux()) return { ivs: false, evs: false };
+    const party = save.team.filter((p) => p.stats);
+    const matches = (ignored: { ivs: boolean; evs: boolean }) =>
+      party.filter((p) => {
+        const stats = Pokemon.fromParsed({ ...p, ...withoutStats(p, ignored) }, this.db).stats;
+        return stats && BATTLE_STATS.every((stat) => stats[stat] === p.stats![stat]);
+      }).length;
+    const evs = !!save.evsDisabled;
+    const options = [
+      { ivs: false, evs },
+      { ivs: false, evs: !evs },
+      { ivs: true, evs },
+      { ivs: true, evs: !evs },
+    ];
+    return options.reduce((best, option) => (matches(option) > matches(best) ? option : best));
+  });
+
+  private countedStats(parsed: ParsedPokemon) {
+    return this.isEliteRedux() ? withoutStats(parsed, this.ignoredStats()) : {};
+  }
+
   /** The Pokémon as the form makes it: its type, weight and abilities change some moves */
   protected readonly moveUser = computed(() => {
     const parsed = this.selected()?.parsed;
@@ -578,6 +620,8 @@ export class SaveEditorPage {
         speciesId,
         level: this.level(),
         heldItem: this.heldItem(),
+        nature: this.nature(),
+        ...this.countedStats(parsed),
         // Same numbering as currentAbility
         ...(ability === this.currentAbility()
           ? {}

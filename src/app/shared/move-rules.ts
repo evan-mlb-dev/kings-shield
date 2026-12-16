@@ -1,6 +1,8 @@
 import type { MoveHits } from './move-hits';
 import type { MoveCategory } from '../services/pokemon.models';
 
+export type AttackStat = 'atk' | 'def' | 'spa' | 'spd' | 'spe';
+
 /** Categories of moves that abilities look at */
 export type MoveFlag = string;
 
@@ -49,6 +51,12 @@ export interface MoveRule {
   strikes?: MoveHits;
   /** Hits only once, at this power */
   single?: number;
+  /** STAB ×2 instead of ×1.5 */
+  fullStab?: boolean;
+  /** Attacks with this stat instead ("bulk": Defense, or Sp. Def for a special move) */
+  uses?: AttackStat | 'bulk';
+  /** Attacks with 20% of this stat on top */
+  plus?: AttackStat | 'bulk';
   /** Any other effect, in words */
   text?: string;
 }
@@ -108,7 +116,7 @@ const EVERYWHERE: Readonly<Record<string, readonly MoveRule[]>> = {
   'Flash Fire': [powersUp('Fire', 1.5, 'after being hit by a Fire move')],
   Technician: [{ maxPower: 60, x: 1.5 }],
   Reckless: [{ flags: ['reckless'], x: 1.2 }],
-  Adaptability: [{ own: true, text: 'STAB ×2 instead of ×1.5' }],
+  Adaptability: [{ own: true, fullStab: true, text: 'STAB ×2 instead of ×1.5' }],
   'Huge Power': [{ category: 'physical', x: 2 }],
   'Pure Power': [{ category: 'physical', x: 2 }],
   Hustle: [{ category: 'physical', x: 1.5 }],
@@ -174,6 +182,11 @@ export function officialRules(ability: string, platinum: boolean): readonly Move
 export const FIXED_TYPE: ReadonlySet<string> = new Set([
   ...['Judgment', 'Multi-Attack', 'Natural Gift', 'Revelation Dance', 'Struggle'],
   ...['Techno Blast', 'Terrain Pulse', 'Weather Ball'],
+]);
+
+/** Moves that always land a critical hit, where they follow the official rules */
+export const ALWAYS_CRITS: ReadonlySet<string> = new Set([
+  ...['Storm Throw', 'Frost Breath', 'Zippy Zap', 'Wicked Blow', 'Surging Strikes', 'Flower Trick'],
 ]);
 
 /**
