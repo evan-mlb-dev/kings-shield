@@ -42,4 +42,29 @@ describe('MonCoverage', () => {
     expect(names('Resists')).toContain('Flying');
     expect(names('Resists')).not.toContain('Steel'); // x2 then x0.5: neutral
   });
+
+  it('tries on the previewed move', async () => {
+    const db = TestBed.inject(PokemonDb);
+    const move = (name: string) => [...db.moves.values()].find((m) => m.name === name)!;
+    const fixture = TestBed.createComponent(MonCoverage);
+    const set = async (preview: string | null) => {
+      fixture.componentRef.setInput('preview', preview && move(preview));
+      await fixture.whenStable();
+      const names = (selector: string) =>
+        [...fixture.nativeElement.querySelectorAll(`.hits ${selector}`)].map((e: Element) =>
+          e.getAttribute('title')!.replace(/ \(.*/, ''),
+        );
+      return { all: names('.type'), added: names('.added'), previewed: names('.previewed') };
+    };
+    fixture.componentRef.setInput('types', [db.types.get('Water')]);
+    fixture.componentRef.setInput('moves', [move('Surf'), null, null, null]);
+
+    expect((await set(null)).all.sort()).toEqual(['Fire', 'Ground', 'Rock']);
+    const withLeaf = await set('Energy Ball');
+    expect(withLeaf.added).toEqual(['Water']);
+    expect(withLeaf.previewed.sort()).toEqual(['Ground', 'Rock', 'Water']);
+    expect(withLeaf.all).toContain('Fire');
+    expect((await set('Toxic')).previewed).toEqual([]);
+    expect((await set(null)).all).toHaveLength(3);
+  });
 });

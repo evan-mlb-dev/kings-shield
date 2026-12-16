@@ -8,7 +8,7 @@ import {
   untracked,
 } from '@angular/core';
 import { PokemonDb } from '../../models/pokemon/pokemon-db';
-import { type MoveCategory, Pokemon } from '../../services/pokemon.models';
+import { type Move, type MoveCategory, Pokemon } from '../../services/pokemon.models';
 import { ParsedPokemon } from '../../services/save-file-parser';
 import {
   type AbilityChoiceOption,
@@ -847,6 +847,15 @@ export class SaveEditorPage {
   protected clearSlot(slot: number): void {
     this.moveSlots.update((slots) => slots.map((id, i) => (i === slot ? 0 : id)));
   }
+
+  /** Move under the pointer, tried on in the coverage */
+  protected readonly hoveredMove = linkedSignal<Move | null>(() => {
+    // A removed row never says the pointer left it
+    this.selectedKey();
+    this.tab();
+    this.moveSlots();
+    return null;
+  });
 
   protected readonly slotMoves = computed(() =>
     this.moveSlots().map((id) => (id ? (this.db.moves.get(id) ?? null) : null)),

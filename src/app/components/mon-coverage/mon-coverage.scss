@@ -43,6 +43,24 @@
   }
 }
 
+.type {
+  transition:
+    opacity 0.12s,
+    box-shadow 0.12s;
+}
+
+.previewing .type {
+  opacity: 0.35;
+
+  &.previewed {
+    opacity: 1;
+  }
+
+  &.added {
+    box-shadow: 0 0 0 2px #7ee08a;
+  }
+}
+
 .none {
   font-size: 0.7rem;
   opacity: 0.4;
