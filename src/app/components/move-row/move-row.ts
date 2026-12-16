@@ -16,7 +16,7 @@ import { typeColor } from '../../shared/type-colors';
       <span class="name">{{ move.name }}</span>
       @if (boost(); as boost) {
         <span class="boost" [class.conditional]="boost.conditional" [attr.aria-label]="boost.label"
-          >▲{{ boost.text }}</span
+          >{{ boost.text }}</span
         >
       }
       <span class="spread-slot">
@@ -49,6 +49,7 @@ import { typeColor } from '../../shared/type-colors';
         [attr.data-power]="powerText()"
         >{{ powerText() }}</span
       >
+      <ng-content select="[rowEnd]" />
     } @else {
       <span class="placeholder">{{ placeholder() }}</span>
     }
@@ -205,11 +206,15 @@ import { typeColor } from '../../shared/type-colors';
 
     /* Boosted by an ability of the Pokémon */
     .boost {
+      box-sizing: border-box;
       flex-shrink: 0;
-      padding: 1px 5px;
+      /* Same width whatever the multiplier: the badges line up from row to row */
+      width: 38px;
+      padding: 1px 0;
       font-size: 0.64rem;
       font-weight: 700;
       color: #0d2b14;
+      text-align: center;
       white-space: nowrap;
       background: #7ee08a;
       border-radius: 999px;
@@ -336,6 +341,10 @@ import { typeColor } from '../../shared/type-colors';
       border-top: 1px solid rgb(255 255 255 / 10%);
     }
 
+    .power {
+      min-width: 34px;
+    }
+
     .accuracy {
       min-width: 40px;
       color: #cfe3ff;
@@ -446,7 +455,7 @@ export class MoveRow implements OnDestroy {
     if (!insight?.boosts.length) return null;
     const always = insight.multiplier > 1;
     return {
-      text: always ? ` ×${insight.multiplier}` : '',
+      text: always ? `×${insight.multiplier}` : '▲',
       conditional: !always,
       label: `Boosted by ${insight.boosts.map((b) => `${b.ability} (${b.text})`).join(', ')}`,
     };
