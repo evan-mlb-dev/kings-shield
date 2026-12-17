@@ -99,8 +99,8 @@ export class Nature {
 
 export type MoveCategory = 'physical' | 'special' | 'status';
 
-/** What a move sets or changes: entry hazards, stat changes, a terrain */
-export type MoveTag = 'hazard' | 'stats' | 'terrain';
+/** What a move does: entry hazards, stat changes, weather or terrain, status condition */
+export type MoveTag = 'hazard' | 'stats' | 'field' | 'ailment';
 
 /** What the moves are filtered by: a category, those that go first, or what they do */
 export type MoveKind = MoveCategory | 'priority' | MoveTag;

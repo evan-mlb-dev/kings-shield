@@ -28,8 +28,19 @@ const TAGGED: Readonly<Record<MoveTag, ReadonlySet<string>>> = {
     tarshot tearfullook thunderouskick tickle tidyup torchsong toxicthread trailblaze tropkick
     venomdrench victorydance withdraw workup zippyzap
   `),
-  /** Set a terrain */
-  terrain: keys('electricterrain grassyterrain mistyterrain psychicterrain'),
+  /** Set a weather or a terrain */
+  field: keys(`
+    chillyreception electricterrain grassyterrain hail mistyterrain psychicterrain raindance
+    sandstorm snowscape sunnyday
+  `),
+  /**
+   * Give a status condition, every time they work. Not those that wait for contact or for a switch
+   */
+  ailment: keys(`
+    darkvoid glare grasswhistle hypnosis inferno lovelykiss mortalspin nuzzle poisongas
+    poisonpowder sing sleeppowder spore stunspore thunderwave toxic toxicthread willowisp yawn
+    zapcannon
+  `),
 };
 
 const TAGS = Object.keys(TAGGED) as MoveTag[];
