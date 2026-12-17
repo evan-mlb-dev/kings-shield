@@ -913,6 +913,10 @@ export class SaveEditorPage {
     this.selectedKey();
     return null;
   });
+  protected readonly moveSearch = linkedSignal<string>(() => {
+    this.selectedKey();
+    return '';
+  });
 
   protected readonly stabTypes = computed(() =>
     (this.previewSpecies()?.types ?? this.selected()?.mon.types ?? []).map((t) => t.name),
