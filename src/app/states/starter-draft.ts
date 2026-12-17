@@ -2,6 +2,12 @@
 export const OFFER_COUNT = 12;
 export const PICKS_EACH = 4;
 
+/**
+ * 1, 2, 2, 2, 1: whether each pick goes to the player who starts. Taking turns one by one, that
+ * player always has the best choice left; here they wait for it, and the teams end up closer.
+ */
+const FIRST_PICKS = [true, false, false, true, true, false, false, true];
+
 export type DraftSide = 'host' | 'guest';
 
 /** The same for both players, as sent to each other */
@@ -18,21 +24,33 @@ const other = (side: DraftSide): DraftSide => (side === 'host' ? 'guest' : 'host
 
 /** Who picks next; null once both teams are full */
 export function turnOf(draft: StarterDraft): DraftSide | null {
-  if (draft.picks.length >= PICKS_EACH * 2) return null;
-  return draft.picks.length % 2 === 0 ? draft.first : other(draft.first);
+  return pickerOf(draft, draft.picks.length);
+}
+
+/** How many Pokémon the player whose turn it is picks before the other one */
+export function picksInARow(draft: StarterDraft): number {
+  const side = turnOf(draft);
+  let count = 0;
+  while (side && pickerOf(draft, draft.picks.length + count) === side) count++;
+  return count;
+}
+
+function pickerOf(draft: StarterDraft, turn: number): DraftSide | null {
+  if (turn >= FIRST_PICKS.length) return null;
+  return FIRST_PICKS[turn] ? draft.first : other(draft.first);
 }
 
 /** Species picked by a player, in order */
 export function picksOf(draft: StarterDraft, side: DraftSide): number[] {
-  const turn = side === draft.first ? 0 : 1;
-  return draft.picks.filter((_, i) => i % 2 === turn).map((index) => draft.offers[index]);
+  return draft.picks
+    .filter((_, turn) => pickerOf(draft, turn) === side)
+    .map((index) => draft.offers[index]);
 }
 
 /** Who took an offer, if anyone did */
 export function ownerOf(draft: StarterDraft, index: number): DraftSide | null {
   const at = draft.picks.indexOf(index);
-  if (at < 0) return null;
-  return at % 2 === 0 ? draft.first : other(draft.first);
+  return at < 0 ? null : pickerOf(draft, at);
 }
 
 /** The draft after a pick; null when it is not allowed */

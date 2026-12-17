@@ -26,8 +26,8 @@
 
 @if (!draft()) {
   <p class="hint">
-    Start an Elite Redux run: 12 random Pokémon, each player picks one in turn up to 4, then gets a
-    save with their team.
+    Start an Elite Redux run: 12 random Pokémon, one player picks 1, then each picks 2 in turn up to
+    4. Both get a save with their team.
   </p>
 } @else if (!ready()) {
   @if (!error()) {
@@ -76,7 +76,7 @@
         } @else if (!connected()) {
           Waiting for {{ partnerName() }} to come back
         } @else if (myTurn()) {
-          Your turn to pick
+          Your turn: pick {{ inARow() === 1 ? '1 Pokémon' : inARow() + ' Pokémon' }}
         } @else {
           {{ partnerName() }} is picking
         }

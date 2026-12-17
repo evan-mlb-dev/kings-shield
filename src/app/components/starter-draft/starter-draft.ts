@@ -24,6 +24,7 @@ import {
   ownerOf,
   picksOf,
   PICKS_EACH,
+  picksInARow,
   turnOf,
 } from '../../states/starter-draft';
 
@@ -110,6 +111,11 @@ export class StarterDraftPanel {
   protected readonly myTurn = computed(
     () => this.connected() && !!this.turn() && this.turn() === this.state()?.side,
   );
+  /** Pokémon left to pick before the other player's turn */
+  protected readonly inARow = computed(() => {
+    const draft = this.draft();
+    return draft ? picksInARow(draft) : 0;
+  });
   protected readonly done = computed(() => !!this.draft() && !this.turn());
 
   protected readonly partnerName = computed(
