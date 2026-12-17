@@ -5,6 +5,7 @@ import type { Move, MoveKind, Pokemon } from '../../services/pokemon.models';
 import { LearnableMove } from '../../shared/learnset';
 import { moveInsight } from '../../shared/move-insight';
 import { isOfKind } from '../../shared/move-tags';
+import { MoveReminder } from '../move-reminder/move-reminder';
 import { MoveRow } from '../move-row/move-row';
 
 /** What is dragged: a learnable move, or a move slot */
@@ -15,7 +16,7 @@ const plain = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '');
 
 @Component({
   selector: 'app-move-learner',
-  imports: [CdkDropListGroup, CdkDropList, CdkDrag, MoveRow],
+  imports: [CdkDropListGroup, CdkDropList, CdkDrag, MoveReminder, MoveRow],
   templateUrl: './move-learner.html',
   styleUrl: './move-learner.scss',
 })
@@ -26,6 +27,10 @@ export class MoveLearner {
   readonly slots = model.required<number[]>();
   /** What the species can learn (sorted by power) */
   readonly learnables = input.required<LearnableMove[]>();
+  /** Moves of a build shown in the empty slots: not known, never saved */
+  readonly reminders = input<readonly (LearnableMove | null)[]>([]);
+  /** Reminder to remove (move ID) */
+  readonly dismissed = output<number>();
   readonly allowed = input.required<ReadonlySet<number>>();
   readonly level = input.required<number>();
   /** Who learns them */

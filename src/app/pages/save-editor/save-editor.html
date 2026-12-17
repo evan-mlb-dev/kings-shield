@@ -274,27 +274,49 @@
 
           <form class="form" (submit)="$event.preventDefault()">
             <div class="tabs-row" [class.with-filters]="tab() === 'moves'">
-              <div class="tabs" role="tablist" aria-label="Edit">
-                <button
-                  type="button"
-                  role="tab"
-                  class="tab"
-                  [class.active]="tab() === 'details'"
-                  [attr.aria-selected]="tab() === 'details'"
-                  (click)="tab.set('details')"
-                >
-                  Details
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  class="tab"
-                  [class.active]="tab() === 'moves'"
-                  [attr.aria-selected]="tab() === 'moves'"
-                  (click)="tab.set('moves')"
-                >
-                  Moves
-                </button>
+              <div class="tabs-start">
+                <div class="tabs" role="tablist" aria-label="Edit">
+                  <button
+                    type="button"
+                    role="tab"
+                    class="tab"
+                    [class.active]="tab() === 'details'"
+                    [attr.aria-selected]="tab() === 'details'"
+                    (click)="tab.set('details')"
+                  >
+                    Details
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    class="tab"
+                    [class.active]="tab() === 'moves'"
+                    [attr.aria-selected]="tab() === 'moves'"
+                    (click)="tab.set('moves')"
+                  >
+                    Moves
+                  </button>
+                </div>
+                @if (isEliteRedux()) {
+                  <app-mass-action-menu
+                    class="build-menu"
+                    label="Recommended build"
+                    heading="Apply to this Pokémon"
+                    [hint]="
+                      buildActions().length
+                        ? 'Give it the nature, ability, item and moves of a build. What it cannot have yet stays a reminder'
+                        : 'No build yet for this Pokémon'
+                    "
+                    [actions]="buildActions()"
+                    [disabled]="!buildActions().length"
+                    (run)="applyBuild(+$event)"
+                  />
+                  <span
+                    class="beta"
+                    title="New: these builds are suggestions, not tried in battle yet"
+                    >Beta</span
+                  >
+                }
               </div>
               @if (tab() === 'moves') {
                 <app-move-filters
@@ -313,6 +335,8 @@
                 [mon]="moveUser()"
                 (hovered)="hoveredMove.set($event)"
                 [allowed]="allowedMoves()"
+                [reminders]="reminderSlots()"
+                (dismissed)="dismissReminder($event)"
                 [level]="level()"
                 [tmsKnown]="!!session.ownedTms()"
                 [typeFilter]="moveTypeFilter()"
@@ -597,6 +621,13 @@
                           ×
                         </button>
                       </app-move-row>
+                    } @else if (reminderSlots()[i]; as reminder) {
+                      <app-move-reminder
+                        [learnable]="reminder"
+                        [mon]="moveUser()"
+                        (learn)="learnReminder(reminder.move.id, i)"
+                        (dismiss)="dismissReminder(reminder.move.id)"
+                      />
                     } @else {
                       <app-move-row placeholder="Empty slot" />
                     }

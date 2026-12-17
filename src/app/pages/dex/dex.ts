@@ -14,12 +14,15 @@ import { PokemonDb } from '../../models/pokemon/pokemon-db';
 import type { Ability, MoveKind } from '../../services/pokemon.models';
 import { GAME_NAMES } from '../../services/save-file-parser';
 import { randomizedAbilityIds } from '../../shared/ability-randomizer';
+import { buildsOf } from '../../shared/builds';
 import { type DexEntry, dexEntries, matchups } from '../../shared/dex';
 import { evolutionLine } from '../../shared/evolutions';
+import { ItemIcon } from '../../shared/icons/item-icon';
 import { PokemonSprite } from '../../shared/icons/pokemon-sprite';
 import { TypeIcon } from '../../shared/icons/type-icon';
 import { learnersOf, type LearnsetMove, learnsetOf } from '../../shared/learnset';
 import { isOfKind } from '../../shared/move-tags';
+import { STAT_LABELS } from '../../shared/training';
 import { TYPE_ORDER } from '../../shared/type-order';
 import { MoveFilters } from '../../components/move-filters/move-filters';
 import { MoveRow } from '../../components/move-row/move-row';
@@ -61,7 +64,7 @@ const plain = (text: string) =>
 /** Pokédex of the game of the loaded save */
 @Component({
   selector: 'app-dex-page',
-  imports: [ScrollingModule, PokemonSprite, TypeIcon, MoveFilters, MoveRow],
+  imports: [ScrollingModule, ItemIcon, PokemonSprite, TypeIcon, MoveFilters, MoveRow],
   templateUrl: './dex.html',
   styleUrl: './dex.scss',
 })
@@ -312,6 +315,22 @@ export class DexPage {
     const active = new Set([this.ability()?.ability, ...this.innates()]);
     const effects = [...active].map((a) => a?.effect).filter((e) => !!e);
     return matchups(entry.species.types, effects, this.db.types);
+  });
+
+  protected readonly builds = computed(() => {
+    const entry = this.selected();
+    return entry ? buildsOf(entry.id, this.db) : [];
+  });
+  /** Place of the build shown */
+  protected readonly buildIndex = linkedSignal(() => this.builds() && 0);
+  protected readonly build = computed(() => this.builds()[this.buildIndex()] ?? null);
+  /** "+SpA −Atk" */
+  protected readonly natureEffect = computed(() => {
+    const nature = this.build()?.nature;
+    const label = (stat?: string | null) => STAT_LABELS.find(([key]) => key === stat)?.[1];
+    const up = label(nature?.increasedStat);
+    const down = label(nature?.decreasedStat);
+    return up && down ? `+${up} −${down}` : '';
   });
 
   protected readonly line = computed(() => {

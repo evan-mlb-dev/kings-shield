@@ -21,6 +21,7 @@ import { MonCoverage } from '../../components/mon-coverage/mon-coverage';
 import { MoveFilters } from '../../components/move-filters/move-filters';
 import { MoveLearner } from '../../components/move-learner/move-learner';
 import { MoveDamagePanel } from '../../components/move-damage-panel/move-damage-panel';
+import { MoveReminder } from '../../components/move-reminder/move-reminder';
 import { MoveRow } from '../../components/move-row/move-row';
 import {
   type MassAction,
@@ -34,6 +35,7 @@ import { ShinyToggle } from '../../components/shiny-toggle/shiny-toggle';
 import { NumberStepper } from '../../components/number-stepper/number-stepper';
 import { COLOR_TARGETS, personalityForColor, tintOf } from '../../shared/individual-colors';
 import { SHINY_TIERS } from '../../shared/shiny-tiers';
+import { buildChoices } from '../../shared/builds';
 import { averageDefense } from '../../shared/average-defense';
 import { Evolution, evolutionsOf } from '../../shared/evolutions';
 import { LearnableMove, learnableMoves, progressStage } from '../../shared/learnset';
@@ -44,6 +46,7 @@ import { pokemonKey } from '../../states/game-state';
 import { randomizedAbilityIds } from '../../shared/ability-randomizer';
 import { BallPicker } from '../../components/ball-picker/ball-picker';
 import { BallMatcher } from '../../services/ball-matcher';
+import { MoveRemindersState } from '../../states/move-reminders';
 import { LevelCapState } from '../../states/level-cap';
 import {
   ABILITY_ITEMS,
@@ -110,6 +113,7 @@ function withoutStats(mon: ParsedPokemon, ignored: { ivs: boolean; evs: boolean 
     NaturePicker,
     MoveLearner,
     MoveDamagePanel,
+    MoveReminder,
     MoveRow,
     ShinyToggle,
     ColorToggle,
@@ -958,6 +962,96 @@ export class SaveEditorPage {
     noMoves(this.moveSlots()) ? (this.selected()?.mon.moves.map((m) => m.name) ?? []) : [],
   );
 
+  // ---------- Recommended build ----------
+  private readonly reminders = inject(MoveRemindersState);
+
+  private readonly builds = computed(() => {
+    const entry = this.selected();
+    this.db.game();
+    return entry ? buildChoices(this.evolveTo() ?? entry.parsed.speciesId, this.db) : [];
+  });
+
+  private readonly ownedItems = computed(() => {
+    const bag = this.session.holdableItems();
+    return new Set([...(bag?.items ?? []), ...(bag?.berries ?? [])]);
+  });
+
+  private canHold(itemId: number): boolean {
+    return this.ownedItems().has(itemId) || this.selected()?.parsed.heldItem === itemId;
+  }
+
+  protected readonly buildActions = computed<MassAction[]>(() =>
+    this.builds().map(({ name, build }, place) => ({
+      id: String(place),
+      label: name,
+      itemId: build.item.id,
+      note: this.canHold(build.item.id) ? undefined : `${build.item.name} not in the bag`,
+    })),
+  );
+
+  /**
+   * Gives the Pokémon what it can have now. The moves out of reach (level, TM, tutor) are kept on
+   * the side as reminders: their slots are empty in the save.
+   */
+  protected applyBuild(place: number): void {
+    const entry = this.selected();
+    const choice = this.builds()[place];
+    if (!entry || !choice) return;
+    const { speciesId, build, mega } = choice;
+    const allowed = this.allowedMoves();
+    const waiting = build.moves.filter((m) => !allowed.has(m.id));
+    this.reminders.set(
+      entry.key,
+      waiting.map((m) => m.id),
+    );
+    this.moveSlots.set(build.moves.map((m) => (allowed.has(m.id) ? m.id : 0)));
+    this.nature.set(build.nature.id);
+    const held = this.canHold(build.item.id);
+    if (held) this.heldItem.set(build.item.id);
+    // The ability of a Mega comes with the stone; a random one is not known
+    if (!mega && !entry.parsed.unknown?.abilities) {
+      const id = this.db.species.get(speciesId)?.abilityIds?.indexOf(build.ability.id) ?? -1;
+      if (id >= 0) this.ability.set((id === 0 ? 2 : id - 1) as AbilityChoice);
+    }
+    const missing = [
+      waiting.length
+        ? `${waiting.map((m) => m.name).join(', ')}: not available yet, shown as a reminder. Not on the Pokémon in the save`
+        : '',
+      held ? '' : `${build.item.name}: not in the bag`,
+    ].filter(Boolean);
+    this.message.set({
+      kind: 'ok',
+      text: `Build applied.${missing.length ? ` ${missing.join('. ')}.` : ''}`,
+    });
+  }
+
+  /** What each empty slot reminds of */
+  protected readonly reminderSlots = computed<(LearnableMove | null)[]>(() => {
+    const entry = this.selected();
+    const slots = this.moveSlots();
+    if (!entry) return slots.map(() => null);
+    const byId = new Map(this.learnables().map((l) => [l.move.id, l]));
+    const waiting = this.reminders
+      .of(entry.key)
+      .filter((id) => !slots.includes(id))
+      .flatMap((id) => byId.get(id) ?? []);
+    return slots.map((id) => (id ? null : (waiting.shift() ?? null)));
+  });
+
+  protected learnReminder(moveId: number, slot: number): void {
+    if (!this.allowedMoves().has(moveId)) return;
+    this.moveSlots.update((slots) => slots.map((id, i) => (i === slot ? moveId : id)));
+  }
+
+  protected dismissReminder(moveId: number): void {
+    const key = this.selected()?.key;
+    if (key)
+      this.reminders.set(
+        key,
+        this.reminders.of(key).filter((id) => id !== moveId),
+      );
+  }
+
   protected clearSlot(slot: number): void {
     this.moveSlots.update((slots) => slots.map((id, i) => (i === slot ? 0 : id)));
   }
@@ -1154,6 +1248,7 @@ export class SaveEditorPage {
   }
 
   protected discard(): void {
+    for (const { key } of this.session.changes()) this.reminders.set(key, []);
     this.session.restart();
     this.message.set(null);
   }

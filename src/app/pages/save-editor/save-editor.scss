@@ -388,6 +388,23 @@ app-move-learner {
   }
 }
 
+.tabs-start {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  align-self: flex-start;
+}
+
+.beta {
+  padding: 1px 7px;
+  margin-left: -4px;
+  font-size: 0.62rem;
+  color: #c4baff;
+  background: rgb(135 116 245 / 25%);
+  border-radius: 999px;
+}
+
 .tabs {
   display: inline-flex;
   gap: 4px;

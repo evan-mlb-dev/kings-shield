@@ -28,6 +28,7 @@ import smogonJson from '../../data/smogon.json';
 import typesJson from '../../data/types.json';
 import weightsJson from '../../data/weights.json';
 import { abilitiesByName, abilityParts } from '../../shared/ability-parts';
+import type { RawBuild } from '../../shared/builds';
 import type { GrowthRate } from '../../shared/experience';
 import { itemRules } from '../../shared/item-rules';
 import { type MoveHits, neverHitsAgain, officialHits } from '../../shared/move-hits';
@@ -115,6 +116,8 @@ interface GameData {
   growthRate?: (s: RawSpecies) => GrowthRate | null;
   /** Elite Redux: species the Soul Link draft can offer */
   draftPool?: number[];
+  /** Elite Redux: recommended builds, by species ID */
+  builds?: Record<string, RawBuild[]>;
   /** Species weights in kg, when the species do not carry them */
   weights?: Record<string, number>;
 }
@@ -145,8 +148,13 @@ async function loadGameData(game: GameId): Promise<GameData> {
         ...((await import('../../data/unbound/game-data.json')).default as unknown as GameData),
         weights: weightsJson.unbound,
       };
-    case 'elite-redux':
-      return (await import('../../data/elite-redux/game-data.json')).default as unknown as GameData;
+    case 'elite-redux': {
+      const [data, builds] = await Promise.all([
+        import('../../data/elite-redux/game-data.json'),
+        import('../../data/elite-redux/builds.json'),
+      ]);
+      return { ...(data.default as unknown as GameData), builds: builds.default };
+    }
     case 'renegade-platinum':
       return (await import('../../data/renegade-platinum/game-data.json'))
         .default as unknown as GameData;
@@ -179,6 +187,8 @@ export class PokemonDb implements PokemonLookup {
   evolutions?: unknown;
   /** Elite Redux: species the Soul Link draft can offer */
   draftPool: readonly number[] = [];
+  /** Elite Redux: recommended builds, by species ID */
+  builds: Readonly<Record<string, RawBuild[]>> = {};
 
   private sprites: Record<string, number | string> = {};
   private locations: Record<string, string> | null = null;
@@ -321,5 +331,6 @@ export class PokemonDb implements PokemonLookup {
     this.learnsets = data.learnsets;
     this.evolutions = data.evolutions;
     this.draftPool = data.draftPool ?? [];
+    this.builds = data.builds ?? {};
   }
 }

@@ -4,19 +4,19 @@
   aria-haspopup="menu"
   [attr.aria-expanded]="open()"
   [disabled]="disabled()"
-  title="Actions on every Pokémon of the team and the PC"
+  [title]="hint()"
   (click)="toggle()"
   (keydown)="onKeydown($event)"
 >
-  Mass action
+  {{ label() }}
   <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true">
     <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.5" />
   </svg>
 </button>
 
 @if (open()) {
-  <ul class="popup" role="menu" aria-label="Mass action">
-    <li class="group" role="presentation">Every Pokémon</li>
+  <ul class="popup" role="menu" [attr.aria-label]="label()">
+    <li class="group" role="presentation">{{ heading() }}</li>
     @for (action of actions(); track action.id) {
       <li
         class="option"
@@ -34,8 +34,8 @@
           }
         </span>
         <span class="name">{{ action.label }}</span>
-        @if (action.blocked) {
-          <span class="note">{{ action.blocked }}</span>
+        @if (action.blocked ?? action.note; as note) {
+          <span class="note">{{ note }}</span>
         }
       </li>
     }

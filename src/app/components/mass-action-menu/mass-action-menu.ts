@@ -8,6 +8,8 @@ export interface MassAction {
   itemId?: number;
   /** Why the action cannot run (greyed out) */
   blocked?: string;
+  /** Shown at the end of the line, the action can run all the same */
+  note?: string;
 }
 
 @Component({
@@ -24,6 +26,10 @@ export class MassActionMenu {
 
   readonly actions = input.required<readonly MassAction[]>();
   readonly disabled = input(false);
+  readonly label = input('Mass action');
+  /** Title of the open menu */
+  readonly heading = input('Every Pokémon');
+  readonly hint = input('Actions on every Pokémon of the team and the PC');
   readonly run = output<string>();
 
   protected readonly open = signal(false);
