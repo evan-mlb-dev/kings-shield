@@ -1,5 +1,7 @@
 import type { SpriteTint } from '../../shared/individual-colors';
 import type { AbilityRandomizer } from '../../shared/ability-randomizer';
+import type { EliteReduxRandomizer } from '../../shared/elite-redux-randomizer';
+import type { MoveRandomizer } from '../../shared/move-randomizer';
 export interface Stats {
   hp: number;
   atk: number;
@@ -38,9 +40,13 @@ export interface ParsedPokemon {
   /** Has the species' hidden ability (when it has one) */
   hiddenAbility?: boolean;
   /** Set when the run randomizes abilities: the species slots are remapped */
-  randomAbilities?: AbilityRandomizer;
-  /** Set when the run randomizes learnsets: level-up moves are remapped */
-  randomMoves?: AbilityRandomizer;
+  randomAbilities?: AbilityRandomizer | EliteReduxRandomizer;
+  /** Set when the run randomizes learnsets: level-up (and Elite Redux tutor) moves are remapped */
+  randomMoves?: MoveRandomizer;
+  /** Elite Redux: set when the run randomizes types */
+  randomTypes?: EliteReduxRandomizer;
+  /** Elite Redux: set when the run randomizes innates */
+  randomInnates?: EliteReduxRandomizer;
   /** Stored in the save (Elite Redux); worked out from the personality elsewhere */
   nature?: number;
   /** Stored in the save (Elite Redux); worked out from the IVs elsewhere */

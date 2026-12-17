@@ -60,7 +60,9 @@ describe.skipIf(!existsSync(SAVE_PATH))('Randomizer options in a real save', () 
     expect(random.randomizer?.abilities).toBe(true);
     const db = TestBed.inject(PokemonDb);
     const mon = random.team[0];
-    expect(mon.randomAbilities?.otId).toBe((plain.secretId * 0x10000 + plain.trainerId) >>> 0);
+    expect(mon.randomAbilities).toMatchObject({
+      otId: (plain.secretId * 0x10000 + plain.trainerId) >>> 0,
+    });
     const species = db.species.get(mon.speciesId)!;
     const expected = randomizedAbilityIds(species.abilityIds, mon.speciesId, mon.randomAbilities);
     const slot = (mon.hiddenAbility && expected[0]) || expected[1 + mon.abilitySlot] || expected[1];

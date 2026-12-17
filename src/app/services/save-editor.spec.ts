@@ -304,7 +304,9 @@ describe.skipIf(!hasSave)('SaveEditor (real save)', () => {
     const reread = reparse();
     expect([reread.trainerId, reread.secretId]).toEqual([4242, 777]);
     for (const mon of [...reread.team, ...reread.pc]) {
-      if (mon.randomAbilities) expect(mon.randomAbilities.otId).toBe(((777 << 16) | 4242) >>> 0);
+      if (mon.randomAbilities) {
+        expect(mon.randomAbilities).toMatchObject({ otId: ((777 << 16) | 4242) >>> 0 });
+      }
     }
     expect(reread.team.map((m) => m.trainerId)).toEqual(save.team.map((m) => m.trainerId));
     expect(() => editor.setPlayerTrainerId(70000, 0)).toThrow();

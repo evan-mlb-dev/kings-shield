@@ -154,7 +154,16 @@ export class EliteReduxEditor extends SaveEditor {
   override setPersonality(mon: ParsedPokemon, personality: number): ParsedPokemon {
     this.locate(mon).setU32(0, personality);
     const tint = mon.tint && !mon.isAlpha ? tintOf(personality, true, false) : mon.tint;
-    return { ...mon, personality, tint };
+    // A random run works the moves, types, abilities and innates out from the personality
+    return {
+      ...mon,
+      personality,
+      tint,
+      ...(mon.randomMoves ? { randomMoves: { personality } } : {}),
+      ...(mon.randomTypes ? { randomTypes: { personality } } : {}),
+      ...(mon.randomAbilities ? { randomAbilities: { personality } } : {}),
+      ...(mon.randomInnates ? { randomInnates: { personality } } : {}),
+    };
   }
 
   override setNickname(mon: ParsedPokemon, name: string): ParsedPokemon {

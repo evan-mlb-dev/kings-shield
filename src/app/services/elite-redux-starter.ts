@@ -157,7 +157,7 @@ export function createStarterSave(
     mon = editor.setAbility(mon, 0);
     mon = editor.setNatureAndShiny(mon, { nature: random(25), shinyTier: 0 });
     mon = editor.setBall(mon, POKE_BALL);
-    editor.setMoves(mon, startingMoves(id, copy.level!, lookup));
+    editor.setMoves(mon, startingMoves(id, copy.level!, lookup, copy.randomMoves));
   });
   return writer.toBytes();
 }

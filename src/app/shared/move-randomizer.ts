@@ -5,9 +5,13 @@
 // https://github.com/sangvo1991/Radical-Red-Pokedex
 
 import type { AbilityRandomizer } from './ability-randomizer';
+import { type EliteReduxRandomizer, randomizeEliteReduxMove } from './elite-redux-randomizer';
 
-/** Same inputs as the ability randomizer: player trainer ID and Restricted mode */
-export type MoveRandomizer = AbilityRandomizer;
+/**
+ * Radical Red: same inputs as the ability randomizer, player trainer ID and Restricted mode.
+ * Elite Redux: the personality of the Pokémon.
+ */
+export type MoveRandomizer = AbilityRandomizer | EliteReduxRandomizer;
 
 const STRUGGLE = 165;
 
@@ -129,11 +133,21 @@ const MOVES_RESTRICTED = [
   0x339, 0x33a, 0x33b, 0x33c,
 ];
 
+/** Tutors teach random moves too in Elite Redux, not in Radical Red */
+export function randomizeTutorMove(
+  moveId: number,
+  speciesId: number,
+  r: MoveRandomizer | null | undefined,
+): number {
+  return r && 'personality' in r ? randomizeEliteReduxMove(moveId, speciesId, r) : moveId;
+}
+
 export function randomizeMove(
   moveId: number,
   speciesId: number,
   r: MoveRandomizer | null | undefined,
 ): number {
+  if (r && 'personality' in r) return randomizeEliteReduxMove(moveId, speciesId, r);
   if (!r || moveId === 0 || moveId === STRUGGLE) return moveId;
   const pool = r.restricted ? MOVES_RESTRICTED : MOVES_NORMAL;
   const otId = Math.max(1, r.otId) >>> 0;

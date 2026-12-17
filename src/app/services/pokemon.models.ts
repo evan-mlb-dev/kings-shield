@@ -3,6 +3,10 @@ import type { AbilityPart } from '../shared/ability-parts';
 import type { ArchetypeId } from '../shared/archetypes';
 import type { SpriteTint } from '../shared/individual-colors';
 import { randomizedAbilityIds } from '../shared/ability-randomizer';
+import {
+  randomizeEliteReduxAbility,
+  randomizeEliteReduxTypes,
+} from '../shared/elite-redux-randomizer';
 import { type GrowthRate, levelFromExperience } from '../shared/experience';
 import { hiddenPowerType } from '../shared/hidden-power';
 import type { MoveHits } from '../shared/move-hits';
@@ -335,7 +339,10 @@ export class Pokemon {
     const innates = parsed.unknown?.innates
       ? []
       : (species?.innateIds ?? []).flatMap((id, i): Innate[] => {
-          const ability = lookup.abilities.get(id);
+          const random = parsed.randomInnates;
+          const ability = lookup.abilities.get(
+            random ? randomizeEliteReduxAbility(id, parsed.speciesId, random) : id,
+          );
           const unlock = parsed.innateLevels?.[i] ?? 1;
           return ability ? [{ ability, level: unlock, unlocked: (level ?? 100) >= unlock }] : [];
         });
@@ -344,7 +351,7 @@ export class Pokemon {
       parsed.speciesId,
       speciesName,
       parsed.nickname || speciesName,
-      parsed.unknown?.types ? [] : (species?.types ?? []),
+      parsed.unknown?.types ? [] : Pokemon.typesOf(parsed, parsed.speciesId, lookup),
       parsed.moves.map((id) => lookup.moves.get(id)).filter((m): m is Move => !!m),
       parsed.unknown?.abilities
         ? null
@@ -384,6 +391,21 @@ export class Pokemon {
       species?.weight ?? null,
       species?.heads ?? 1,
     );
+  }
+
+  /** Types of the species, or those the run gave this Pokémon when they are random */
+  static typesOf(
+    parsed: Pick<ParsedPokemon, 'randomTypes'>,
+    speciesId: number,
+    lookup: PokemonLookup,
+  ): readonly PokemonType[] {
+    const types = lookup.species.get(speciesId)?.types ?? [];
+    if (!parsed.randomTypes || !lookup.types) return types;
+    return randomizeEliteReduxTypes(
+      types.map((t) => t.name),
+      speciesId,
+      parsed.randomTypes,
+    ).flatMap((name) => lookup.types?.get(name) ?? []);
   }
 
   private static resolveAbility(
