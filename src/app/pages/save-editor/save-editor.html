@@ -194,8 +194,8 @@
           <div
             class="panel mon-head type-tint"
             [class.previewing]="!!preview"
-            [style.--type-1]="typeColor(types[0].name)"
-            [style.--type-2]="typeColor((types[1] ?? types[0]).name)"
+            [style.--type-1]="typeColor(types[0]?.name)"
+            [style.--type-2]="typeColor((types[1] ?? types[0])?.name)"
           >
             <app-pokemon-sprite
               [speciesId]="preview?.id ?? entry.mon.speciesId"
