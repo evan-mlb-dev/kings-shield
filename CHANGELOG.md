@@ -4,6 +4,19 @@ All notable changes to King's Shield. Versions follow [Semantic Versioning](http
 **major** for breaking changes (old saves or runs no longer read), **minor** for new features,
 **patch** for fixes.
 
+## [1.5.1] - 2026-12-17
+
+### Added
+
+- Save Editor: filters for the moves that set entry hazards, give a status condition, change stats,
+  or set a weather or a terrain. Status conditions and stat changes only list the moves whose effect
+  is guaranteed.
+
+### Changed
+
+- Save Editor: the move filters are grouped, with the categories first, then what the moves do, and
+  the types below. Their icons now have the same size.
+
 ## [1.5.0] - 2026-12-17
 
 ### Added
@@ -165,6 +178,7 @@ First public release.
   history and fainted box.
 - Deployment on GitHub Pages.
 
+[1.5.1]: https://github.com/evan-mlb-dev/kings-shield/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/evan-mlb-dev/kings-shield/compare/v1.4.1...v1.5.0
 [1.4.1]: https://github.com/evan-mlb-dev/kings-shield/compare/v1.4.0...v1.4.1
 [1.4.0]: https://github.com/evan-mlb-dev/kings-shield/compare/v1.3.0...v1.4.0
