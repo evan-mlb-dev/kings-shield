@@ -27,6 +27,6 @@ export class EndRun {
   protected end(wipedOut: Blame | null): void {
     this.open.set(false);
     this.soulLink.endRun(wipedOut);
-    this.router.navigate(['/history']);
+    this.router.navigate(['/soul-link/history']);
   }
 }
