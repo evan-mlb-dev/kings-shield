@@ -153,3 +153,68 @@ export function learnableMoves(
       a.move.name.localeCompare(b.move.name),
   );
 }
+
+/** One way to learn a move */
+export interface LearnsetMove {
+  move: Move;
+  /** "Lv 12", "TM05", "Evolution", empty for a tutor */
+  label: string;
+  /** Where the tutor is, when it is known */
+  place: string;
+}
+
+export interface Learnset {
+  levelUp: LearnsetMove[];
+  tms: LearnsetMove[];
+  tutors: LearnsetMove[];
+}
+
+/** Everything a species learns, by source, whatever the progress in the game */
+export function learnsetOf(
+  speciesId: number,
+  lookup: PokemonLookup,
+  randomMoves: MoveRandomizer | null = null,
+): Learnset {
+  const t = tablesFor(lookup);
+  const data = t.data.species[speciesId];
+  const entry = (id: number | undefined, label: string, place = ''): LearnsetMove[] => {
+    const move = id ? lookup.moves.get(id) : undefined;
+    return move ? [{ move, label, place }] : [];
+  };
+  return {
+    levelUp: [...(data?.levelup ?? [])]
+      .sort((a, b) => a[1] - b[1])
+      .flatMap(([id, level]) =>
+        entry(randomizeMove(id, speciesId, randomMoves), level === 0 ? 'Evolution' : `Lv ${level}`),
+      ),
+    tms: [...(data?.tm ?? [])]
+      .sort((a, b) => a - b)
+      .flatMap((tm) => entry(t.tmMoves.get(tm), tmLabel(tm))),
+    tutors: (data?.tutor ?? [])
+      .flatMap((index) => {
+        const tutor = t.tutors.get(index);
+        return entry(tutor?.move, '', tutor?.place);
+      })
+      .sort((a, b) => a.move.name.localeCompare(b.move.name)),
+  };
+}
+
+/** The species that learn one of these moves, one way or another */
+export function learnersOf(
+  moveIds: ReadonlySet<number>,
+  lookup: PokemonLookup,
+  randomMoves: MoveRandomizer | null = null,
+): Set<number> {
+  const t = tablesFor(lookup);
+  const has = (id: number | undefined) => id !== undefined && moveIds.has(id);
+  return new Set(
+    Object.entries(t.data.species)
+      .filter(
+        ([id, data]) =>
+          data.levelup.some(([move]) => has(randomizeMove(move, Number(id), randomMoves))) ||
+          data.tm.some((tm) => has(t.tmMoves.get(tm))) ||
+          !!data.tutor?.some((index) => has(t.tutors.get(index)?.move)),
+      )
+      .map(([id]) => Number(id)),
+  );
+}

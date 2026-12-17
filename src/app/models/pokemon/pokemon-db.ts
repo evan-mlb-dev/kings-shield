@@ -244,6 +244,7 @@ export class PokemonDb implements PokemonLookup {
     for (const [id, s] of Object.entries(data.species)) {
       this.species.set(Number(id), {
         name: s.name,
+        dex: s.dex,
         types: s.types.map((name) => types.get(name)).filter((t): t is PokemonType => !!t),
         abilityIds: s.abilityIds,
         innateIds: s.innateIds ?? [],

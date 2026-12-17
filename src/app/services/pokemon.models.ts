@@ -152,6 +152,8 @@ export class Move {
 /** Species data needed to build a Pokémon. */
 export interface SpeciesEntry {
   name: string;
+  /** National Pokédex number, shared by the forms of a species (0: not a real one) */
+  dex?: number;
   types: readonly PokemonType[];
   /** [hidden, ability 1, ability 2], 0 = empty slot */
   abilityIds: readonly number[];
