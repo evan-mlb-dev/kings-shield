@@ -266,6 +266,9 @@
             @for (option of abilities(); track option.slot) {
               @let picked = abilitiesCount() && option.slot === ability()?.slot;
               <li [class.picked]="picked">
+                @if (option.ability.archetype; as archetype) {
+                  <app-archetype-icon [archetype]="archetype" />
+                }
                 @if (abilitiesCount()) {
                   <button
                     type="button"
@@ -293,6 +296,9 @@
             <ul class="abilities">
               @for (innate of innates(); track $index) {
                 <li>
+                  @if (innate.archetype; as archetype) {
+                    <app-archetype-icon [archetype]="archetype" />
+                  }
                   <b class="ability-name">{{ innate.name }}</b>
                   <span class="description">{{ innate.fullDescription }}</span>
                 </li>
@@ -335,7 +341,12 @@
                 <dl class="build-parts">
                   <div>
                     <dt>Ability</dt>
-                    <dd [title]="build.ability.fullDescription">{{ build.ability.name }}</dd>
+                    <dd [title]="build.ability.fullDescription">
+                      @if (build.ability.archetype; as archetype) {
+                        <app-archetype-icon [archetype]="archetype" />
+                      }
+                      {{ build.ability.name }}
+                    </dd>
                   </div>
                   <div>
                     <dt>Item</dt>

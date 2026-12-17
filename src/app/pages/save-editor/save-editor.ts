@@ -600,6 +600,7 @@ export class SaveEditorPage {
             name: ability?.name ?? `#${id}`,
             description: ability?.description ?? '',
             parts: ability?.parts,
+            archetype: ability?.archetype,
           };
     });
   });

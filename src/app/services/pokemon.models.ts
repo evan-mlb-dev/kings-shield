@@ -1,5 +1,6 @@
 import { computeStats } from '../shared/battle-stats';
 import type { AbilityPart } from '../shared/ability-parts';
+import type { ArchetypeId } from '../shared/archetypes';
 import type { SpriteTint } from '../shared/individual-colors';
 import { randomizedAbilityIds } from '../shared/ability-randomizer';
 import { type GrowthRate, levelFromExperience } from '../shared/experience';
@@ -50,6 +51,8 @@ export class Ability {
     public readonly parts: readonly AbilityPart[] = [],
     /** What it does to the moves of its owner */
     public readonly rules: readonly MoveRule[] = [],
+    /** What it is mostly about (Elite Redux) */
+    public readonly archetype: ArchetypeId | null = null,
   ) {
     Object.freeze(this);
   }
