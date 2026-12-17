@@ -5,19 +5,24 @@ import { GAME_NAMES, type GameId, ParsedPokemon } from '../services/save-file-pa
 import { GameStateService, MAX_TEAM_SIZE, pokemonKey } from './game-state';
 import { LevelCapState } from './level-cap';
 import { Run, RunMon, RunsState, swapRun } from './runs';
+import { type DraftSide, pickOffer, type StarterDraft, turnOf } from './starter-draft';
 
 const ENABLED_KEY = 'king_shield_soul_link';
 const LINKS_KEY = 'king_shield_soul_links';
 const DEATHS_KEY = 'king_shield_soul_deaths';
 const RUN_KEY = 'king_shield_soul_run';
 const PEER_PREFIX = 'kings-shield-soul-link-';
-const PROTOCOL = 5;
+const PROTOCOL = 6;
 /** Room codes: no 0/O or 1/I, easy to read out loud */
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const CODE_LENGTH = 6;
 
 export type ConnectionStatus =
   'idle' | 'opening' | 'waiting' | 'connecting' | 'connected' | 'reconnecting';
+
+// So does the draft that starts a run
+const STARTER_KEY = 'king_shield_starter_draft';
+const PLAYER_NAME_KEY = 'king_shield_player_name';
 
 // The room survives a reload of the tab (sessionStorage), not its closing
 const SESSION_KEY = 'king_shield_soul_session';
@@ -59,6 +64,28 @@ function writeSession(session: RoomSession | null): void {
     else sessionStorage.removeItem(SESSION_KEY);
   } catch {
     // Storage unavailable: no resume after a reload
+  }
+}
+
+/** The draft that starts a run, and which player I am in it */
+export interface StarterState {
+  draft: StarterDraft;
+  side: DraftSide;
+}
+
+function readStarter(): StarterState | null {
+  try {
+    return JSON.parse(sessionStorage.getItem(STARTER_KEY) ?? 'null') as StarterState | null;
+  } catch {
+    return null;
+  }
+}
+
+function readPlayerName(): string {
+  try {
+    return localStorage.getItem(PLAYER_NAME_KEY) ?? '';
+  } catch {
+    return '';
   }
 }
 
@@ -116,7 +143,14 @@ type Message =
       deaths: Death[] | null;
       run: RunState | null;
       levelCap: number | null;
+      /** Of the host; null: none */
+      starter: StarterDraft | null;
+      playerName: string;
     }
+  /** A new draft, instead of the one with this ID, or the whole draft again */
+  | { type: 'starter'; draft: StarterDraft; replaces: string | null }
+  | { type: 'starter-pick'; id: string; index: number; turn: number }
+  | { type: 'player-name'; name: string }
   | { type: 'level-cap'; cap: number }
   | { type: 'new-run'; startedAt: number }
   | { type: 'faint'; death: Death }
@@ -235,12 +269,21 @@ export class SoulLinkService {
 
   readonly draft = signal<DraftState | null>(null);
 
+  /** Draft that starts a run: kept when the connection drops */
+  readonly starter = signal<StarterState | null>(readStarter());
+  /** Trainer name each player wants in the new run */
+  readonly myStarterName = signal(readPlayerName());
+  readonly partnerStarterName = signal('');
+
   private peer: Peer | null = null;
   private conn: DataConnection | null = null;
   /** The room was set up once: losing it means reconnecting, not failing */
   private established = false;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
   private retryCount = 0;
+  /** Last save received, even when it is from another game than mine */
+  private receivedSave: SharedSave | null = null;
+  private gameMismatch: string | null = null;
   private reconnectingSince: number | null = null;
 
   private readonly myMons = computed<ParsedPokemon[]>(() => {
@@ -600,6 +643,54 @@ export class SoulLinkService {
     this.send({ type: 'draft-end' });
   }
 
+  startStarterDraft(draft: StarterDraft): void {
+    if (this.status() !== 'connected') return;
+    const replaces = this.starter()?.draft.id ?? null;
+    this.starter.set({ draft, side: this.isHost() ? 'host' : 'guest' });
+    this.send({ type: 'starter', draft, replaces });
+  }
+
+  pickStarter(index: number): void {
+    const current = this.starter();
+    if (!current || this.status() !== 'connected') return;
+    const draft = pickOffer(current.draft, current.side, index);
+    if (!draft) return;
+    this.starter.set({ ...current, draft });
+    this.send({ type: 'starter-pick', id: draft.id, index, turn: current.draft.picks.length });
+  }
+
+  setStarterName(name: string): void {
+    this.myStarterName.set(name);
+    try {
+      localStorage.setItem(PLAYER_NAME_KEY, name);
+    } catch {
+      // Storage unavailable: typed again next time
+    }
+    this.send({ type: 'player-name', name });
+  }
+
+  private receiveStarter(draft: StarterDraft, replaces: string | null): void {
+    const mine = this.starter()?.draft;
+    // Both started one at once, or the guest missed something: the one of the host counts
+    if (this.isHost() && mine && mine.id !== replaces) {
+      this.send({ type: 'starter', draft: mine, replaces: draft.id });
+      return;
+    }
+    this.starter.set({ draft, side: this.isHost() ? 'host' : 'guest' });
+  }
+
+  private receiveStarterPick(id: string, index: number, turn: number): void {
+    const current = this.starter();
+    if (!current) return;
+    const { draft, side } = current;
+    const next =
+      draft.id === id && draft.picks.length === turn
+        ? pickOffer(draft, side === 'host' ? 'guest' : 'host', index)
+        : null;
+    if (next) this.starter.set({ draft: next, side });
+    else if (this.isHost()) this.send({ type: 'starter', draft, replaces: id });
+  }
+
   constructor() {
     const session = readSession();
     if (session && this.enabled()) void this.resume(session);
@@ -621,6 +712,16 @@ export class SoulLinkService {
       if (!this.draft() || this.pickablePairs().length > 0) return;
       const team = this.gameState.team();
       if (team.length > 0) untracked(() => this.gameState.setResetTeam(team));
+    });
+
+    effect(() => {
+      const starter = this.starter();
+      try {
+        if (starter) sessionStorage.setItem(STARTER_KEY, JSON.stringify(starter));
+        else sessionStorage.removeItem(STARTER_KEY);
+      } catch {
+        // Storage unavailable: a reload loses the draft
+      }
     });
 
     effect(() => {
@@ -670,7 +771,11 @@ export class SoulLinkService {
             game: data.game ?? 'radical-red',
           }
         : null;
-      untracked(() => this.send({ type: 'save', save }));
+      untracked(() => {
+        this.send({ type: 'save', save });
+        // I may have just switched to the game of the partner
+        if (this.receivedSave) this.adoptPartnerSave();
+      });
     });
     effect(() => {
       const team: SharedTeam = {
@@ -695,6 +800,7 @@ export class SoulLinkService {
   /** Opens a room and waits for the other player */
   async host(): Promise<void> {
     if (this.status() !== 'idle') return;
+    this.starter.set(null);
     await this.openRoom(randomCode(), false);
   }
 
@@ -722,6 +828,7 @@ export class SoulLinkService {
   async join(rawCode: string): Promise<void> {
     const code = rawCode.trim().toUpperCase();
     if (this.status() !== 'idle' || !code) return;
+    this.starter.set(null);
     await this.joinRoom(code, false);
   }
 
@@ -837,6 +944,8 @@ export class SoulLinkService {
         deaths: this.isHost() ? this._deaths() : null,
         run: this.isHost() ? this.runState() : null,
         levelCap: this.isHost() ? this.levelCap.explicit() : null,
+        starter: this.isHost() ? (this.starter()?.draft ?? null) : null,
+        playerName: this.myStarterName(),
       });
       this.status.set('connected');
       this.established = true;
@@ -869,6 +978,7 @@ export class SoulLinkService {
   }
 
   private clearPartner(): void {
+    this.receivedSave = null;
     this.partnerSave.set(null);
     this.partnerTeam.set(EMPTY_TEAM);
     this.draft.set(null);
@@ -885,6 +995,10 @@ export class SoulLinkService {
         if (message.deaths) this._deaths.set(message.deaths.map(swapDeath));
         if (message.run) this.runState.set(message.run);
         if (message.levelCap) this.applyLevelCap(message.levelCap);
+        if (!this.isHost()) {
+          this.starter.set(message.starter ? { draft: message.starter, side: 'guest' } : null);
+        }
+        this.partnerStarterName.set(message.playerName);
         break;
       case 'faint': {
         const death = swapDeath(message.death);
@@ -917,21 +1031,10 @@ export class SoulLinkService {
         if (mon) this.gameState.revive(mon);
         break;
       }
-      case 'save': {
-        // Species IDs only mean something within one game
-        const theirs = message.save?.game ?? 'radical-red';
-        const mine = this.gameState.pkmnData()?.game ?? 'radical-red';
-        if (message.save && theirs !== mine) {
-          this.partnerSave.set(null);
-          this.error.set(
-            `The other player loaded a ${GAME_NAMES[theirs]} save and you a ${GAME_NAMES[mine]} one: ` +
-              'Soul Link needs both players on the same game.',
-          );
-          break;
-        }
-        this.partnerSave.set(message.save);
+      case 'save':
+        this.receivedSave = message.save;
+        this.adoptPartnerSave();
         break;
-      }
       case 'team':
         this.partnerTeam.set(message.team);
         break;
@@ -953,7 +1056,39 @@ export class SoulLinkService {
       case 'draft-end':
         this.draft.set(null);
         break;
+      case 'starter':
+        this.receiveStarter(message.draft, message.replaces);
+        break;
+      case 'starter-pick':
+        this.receiveStarterPick(message.id, message.index, message.turn);
+        break;
+      case 'player-name':
+        this.partnerStarterName.set(message.name);
+        break;
     }
+  }
+
+  /** The partner's save counts once both players are on the same game */
+  private adoptPartnerSave(): void {
+    const save = this.receivedSave;
+    // Species IDs only mean something within one game
+    const theirs = save?.game ?? 'radical-red';
+    const mine = this.gameState.pkmnData()?.game ?? 'radical-red';
+    const mismatch =
+      `The other player loaded a ${GAME_NAMES[theirs]} save and you a ${GAME_NAMES[mine]} one: ` +
+      'Soul Link needs both players on the same game.';
+    if (save && theirs !== mine) {
+      this.partnerSave.set(null);
+      // After a draft, one player makes their save before the other
+      const starter = this.starter()?.draft;
+      if (starter && !turnOf(starter)) return;
+      this.gameMismatch = mismatch;
+      this.error.set(mismatch);
+      return;
+    }
+    if (this.gameMismatch && this.error() === this.gameMismatch) this.error.set(null);
+    this.gameMismatch = null;
+    this.partnerSave.set(save);
   }
 
   /** Level cap set by the partner (not sent back) */

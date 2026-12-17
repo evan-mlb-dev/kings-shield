@@ -1,0 +1,125 @@
+import { createEnvironmentInjector, EnvironmentInjector } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { PokemonDb } from '../models/pokemon/pokemon-db';
+import { GameStateService } from './game-state';
+import { SoulLinkService } from './soul-link';
+import { newDraft, ownerOf, picksOf, pickOffer, type StarterDraft, turnOf } from './starter-draft';
+
+const draft = (more: Partial<StarterDraft> = {}): StarterDraft => ({
+  id: 'a',
+  offers: Array.from({ length: 12 }, (_, i) => 100 + i),
+  first: 'host',
+  picks: [],
+  ...more,
+});
+
+describe('Starter draft', () => {
+  it('offers 12 different Pokémon, one form of each at most', async () => {
+    const db = TestBed.inject(PokemonDb);
+    await db.useGame('elite-redux');
+    for (let n = 0; n < 200; n++) {
+      const { offers } = newDraft(db.draftPool, db.forms);
+      expect(new Set(offers.map((id) => db.forms.get(id)?.[0] ?? id)).size).toBe(12);
+    }
+    expect(db.draftPool.some((id) => / (Mega|Primal)\b/.test(db.species.get(id)!.name))).toBe(
+      false,
+    );
+    await db.useGame('radical-red');
+  });
+
+  it('alternates until both have 4 Pokémon', () => {
+    let current = draft({ first: 'guest' });
+    for (let i = 0; i < 8; i++) {
+      const side = i % 2 ? 'host' : 'guest';
+      expect(turnOf(current)).toBe(side);
+      expect(pickOffer(current, side === 'host' ? 'guest' : 'host', i)).toBeNull();
+      current = pickOffer(current, side, i)!;
+    }
+    expect(turnOf(current)).toBeNull();
+    expect(pickOffer(current, 'guest', 9)).toBeNull();
+    expect(picksOf(current, 'guest')).toEqual([100, 102, 104, 106]);
+    expect(picksOf(current, 'host')).toEqual([101, 103, 105, 107]);
+    expect([ownerOf(current, 0), ownerOf(current, 1), ownerOf(current, 11)]).toEqual([
+      'guest',
+      'host',
+      null,
+    ]);
+  });
+
+  it('refuses a Pokémon already picked or not offered', () => {
+    const current = draft({ picks: [3] });
+    expect(pickOffer(current, 'guest', 3)).toBeNull();
+    expect(pickOffer(current, 'guest', 12)).toBeNull();
+  });
+
+  describe('between two players', () => {
+    /** Internals the connection normally drives */
+    interface Wired {
+      conn: unknown;
+      receive(message: unknown): void;
+    }
+    let host: SoulLinkService;
+    let guest: SoulLinkService;
+    let online: boolean;
+
+    beforeEach(() => {
+      localStorage.clear();
+      sessionStorage.clear();
+      online = true;
+      const player = () =>
+        createEnvironmentInjector(
+          [SoulLinkService, GameStateService],
+          TestBed.inject(EnvironmentInjector),
+        ).get(SoulLinkService);
+      [host, guest] = [player(), player()];
+      const wire = (from: SoulLinkService, to: SoulLinkService) => {
+        const target = to as unknown as Wired;
+        (from as unknown as Wired).conn = {
+          open: true,
+          send: (m: unknown) => online && target.receive(structuredClone(m)),
+        };
+        from.status.set('connected');
+      };
+      wire(host, guest);
+      wire(guest, host);
+      host.isHost.set(true);
+    });
+    afterEach(() => sessionStorage.clear());
+
+    const same = () => expect(guest.starter()?.draft).toEqual(host.starter()?.draft);
+
+    it('keeps the same draft on both sides', () => {
+      guest.startStarterDraft(draft());
+      same();
+      expect([host.starter()?.side, guest.starter()?.side]).toEqual(['host', 'guest']);
+      guest.pickStarter(0); // not their turn
+      expect(host.starter()?.draft.picks).toEqual([]);
+      host.pickStarter(5);
+      guest.pickStarter(5); // taken
+      guest.pickStarter(2);
+      expect(host.starter()?.draft.picks).toEqual([5, 2]);
+      same();
+      host.setStarterName('Ash');
+      expect(guest.partnerStarterName()).toBe('Ash');
+      guest.startStarterDraft(draft({ id: 'b' }));
+      expect(host.starter()?.draft).toMatchObject({ id: 'b', picks: [] });
+      same();
+    });
+
+    it('follows the host when both start at once or a pick gets lost', () => {
+      online = false;
+      host.startStarterDraft(draft({ id: 'h' }));
+      online = true;
+      guest.startStarterDraft(draft({ id: 'g' }));
+      expect(guest.starter()?.draft.id).toBe('h');
+      same();
+      online = false;
+      host.pickStarter(1);
+      guest.starter.set({ side: 'guest', draft: draft({ id: 'h', first: 'guest' }) });
+      online = true;
+      guest.pickStarter(4);
+      expect(guest.starter()?.draft.picks).toEqual([1]);
+      same();
+    });
+  });
+});

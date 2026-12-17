@@ -319,6 +319,10 @@ for (const s of er.species) {
 // Species sharing a Pokédex number, without those that only exist in battle (Megas, Primals…)
 // or follow a held item
 const battleOnly = new Set();
+// What the Soul Link draft offers: no battle form, no form the player switches to, no look-alike
+const draftPool = [];
+const NOT_DRAFTED =
+  /^ {2}((mega|primal|battle_form) \{|form_shift_of:|randomizer_banned: (IN_BATTLE|BANNED_OTHER))/m;
 // Rare and legendary shinies: [species ID, tier, palette file, picture file]
 const tierSprites = [];
 const shinyTiers = {};
@@ -327,6 +331,7 @@ for (const block of blocks(await (await get(`${CONFIG}SpeciesList.textproto`)).t
   if (/^ {2}(mega|primal|battle_form) \{/m.test(block))
     battleOnly.add(/^ {2}id: (\w+)/m.exec(block)?.[1]);
   const id = speciesId.get(/^ {2}id: (\w+)/m.exec(block)?.[1]);
+  if (species[id] && !NOT_DRAFTED.test(block)) draftPool.push(id);
   // Multi-Headed: one hit per head
   const heads = /^ {2}heads: (\d)/m.exec(block)?.[1];
   if (heads && species[id]) species[id].heads = Number(heads);
@@ -404,6 +409,7 @@ await writeFile(
     sprites,
     itemIcons,
     locations,
+    draftPool: draftPool.sort((a, b) => a - b),
   }),
 );
 console.log(

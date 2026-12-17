@@ -1,0 +1,253 @@
+import { Component, computed, inject, linkedSignal, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { PokemonDb } from '../../models/pokemon/pokemon-db';
+import {
+  createStarterSave,
+  isTrainerName,
+  STARTER_SAVE_NAME,
+  TRAINER_NAME_LENGTH,
+} from '../../services/elite-redux-starter';
+import { SaveFileParser } from '../../services/save-file-parser';
+import { PokemonSprite } from '../../shared/icons/pokemon-sprite';
+import { TypeIcon } from '../../shared/icons/type-icon';
+import { GameStateService } from '../../states/game-state';
+import { SaveBytesState } from '../../states/save-bytes';
+import { SaveEditorSession } from '../../states/save-editor-session';
+import { SoulLinkService } from '../../states/soul-link';
+import {
+  type DraftSide,
+  newDraft,
+  ownerOf,
+  picksOf,
+  PICKS_EACH,
+  turnOf,
+} from '../../states/starter-draft';
+
+/** Draft whose save was already made, after a reload */
+const CREATED_KEY = 'king_shield_starter_created';
+
+function readCreated(): string | null {
+  try {
+    return sessionStorage.getItem(CREATED_KEY);
+  } catch {
+    return null;
+  }
+}
+
+const STATS = [
+  ['hp', 'HP'],
+  ['atk', 'Atk'],
+  ['def', 'Def'],
+  ['spa', 'SpA'],
+  ['spd', 'SpD'],
+  ['spe', 'Spe'],
+] as const;
+
+interface Offer {
+  id: number;
+  name: string;
+  types: string[];
+  total: number;
+}
+
+/** Champ select of an Elite Redux run: both players pick in turn, then each gets a save */
+@Component({
+  selector: 'app-starter-draft',
+  imports: [PokemonSprite, RouterLink, TypeIcon],
+  templateUrl: './starter-draft.html',
+  styleUrl: './starter-draft.scss',
+  // Elite Redux data of its own: the save loaded on the site may be from another game
+  providers: [PokemonDb],
+})
+export class StarterDraftPanel {
+  private readonly db = inject(PokemonDb, { self: true });
+  private readonly siteDb = inject(PokemonDb, { skipSelf: true });
+  private readonly parser = inject(SaveFileParser);
+  private readonly gameState = inject(GameStateService);
+  private readonly saveBytes = inject(SaveBytesState);
+  private readonly session = inject(SaveEditorSession);
+  protected readonly soulLink = inject(SoulLinkService);
+
+  protected readonly nameLength = TRAINER_NAME_LENGTH;
+  protected readonly slots = Array.from({ length: PICKS_EACH }, (_, i) => i);
+  protected readonly stats = STATS;
+
+  protected readonly ready = computed(() => this.db.game() === 'elite-redux');
+  protected readonly error = signal<string | null>(null);
+  protected readonly busy = signal(false);
+
+  protected readonly connected = computed(() => this.soulLink.status() === 'connected');
+  private readonly state = this.soulLink.starter;
+  protected readonly draft = computed(() => this.state()?.draft ?? null);
+  private readonly turn = computed(() => {
+    const draft = this.draft();
+    return draft ? turnOf(draft) : null;
+  });
+  protected readonly myTurn = computed(
+    () => this.connected() && !!this.turn() && this.turn() === this.state()?.side,
+  );
+  protected readonly done = computed(() => !!this.draft() && !this.turn());
+
+  protected readonly partnerName = computed(
+    () =>
+      this.soulLink.partnerStarterName() ||
+      this.soulLink.partnerSave()?.trainerName ||
+      'Your partner',
+  );
+  protected readonly name = this.soulLink.myStarterName;
+  protected readonly nameValid = computed(() => isTrainerName(this.name()));
+
+  protected readonly offers = computed(() => {
+    const state = this.state();
+    if (!state || !this.ready()) return [];
+    return state.draft.offers.map((id, index) => ({
+      ...this.offer(id),
+      index,
+      owner: this.ownerLabel(ownerOf(state.draft, index), state.side),
+    }));
+  });
+
+  protected readonly teams = computed(() => {
+    const state = this.state();
+    if (!state || !this.ready()) return null;
+    const partner: DraftSide = state.side === 'host' ? 'guest' : 'host';
+    return {
+      mine: picksOf(state.draft, state.side).map((id) => this.offer(id)),
+      theirs: picksOf(state.draft, partner).map((id) => this.offer(id)),
+    };
+  });
+
+  /** Position of the offer chosen but not picked yet */
+  protected readonly selected = linkedSignal<number | null>(() => {
+    const draft = this.draft();
+    void draft?.picks.length;
+    return null;
+  });
+  protected readonly hovered = signal<number | null>(null);
+
+  protected readonly selectedOffer = computed(
+    () => this.offers().find((o) => o.index === this.selected()) ?? null,
+  );
+
+  /** Pokémon described under the offers */
+  protected readonly detail = computed(() => {
+    const index = this.hovered() ?? this.selected();
+    const offer = this.offers().find((o) => o.index === index);
+    const species = offer && this.db.species.get(offer.id);
+    if (!offer || !species) return null;
+    const abilities = (ids: readonly number[]) =>
+      [...new Set(ids)].map((id) => this.db.abilities.get(id)).filter((a) => !!a);
+    return {
+      ...offer,
+      baseStats: species.baseStats,
+      abilities: abilities(species.abilityIds),
+      innates: abilities(species.innateIds ?? []),
+    };
+  });
+
+  private readonly createdFor = signal(readCreated());
+  protected readonly created = computed(
+    () => this.done() && this.createdFor() === this.draft()?.id && !!this.gameState.pkmnData(),
+  );
+  protected readonly canDownload = this.session.canDownload;
+  /** Save that making the new one replaces */
+  protected readonly replacedSave = computed(() =>
+    this.gameState.pkmnData() ? this.gameState.saveName() : null,
+  );
+  protected readonly unsaved = computed(() => this.session.canDownload());
+
+  constructor() {
+    this.db.useGame('elite-redux').catch((error: unknown) => {
+      console.error('Elite Redux data not loaded:', error);
+      this.error.set('The Elite Redux data could not be loaded. Reload the page to try again.');
+    });
+  }
+
+  protected start(): void {
+    const draft = this.draft();
+    const losing = draft && draft.picks.length > 0 && !this.created();
+    if (losing && !confirm('Draw 12 new Pokémon? The current picks are lost for both players.')) {
+      return;
+    }
+    this.soulLink.startStarterDraft(newDraft(this.db.draftPool, this.db.forms));
+  }
+
+  protected select(index: number): void {
+    if (!this.myTurn()) return;
+    this.selected.update((current) => (current === index ? null : index));
+  }
+
+  protected pick(): void {
+    const index = this.selected();
+    if (index !== null) this.soulLink.pickStarter(index);
+  }
+
+  protected async createSave(): Promise<void> {
+    const state = this.state();
+    if (!state || !this.done() || this.busy()) return;
+    if (
+      this.unsaved() &&
+      !confirm(
+        `${this.replacedSave()} has changes you did not download: they will be lost. Continue?`,
+      )
+    ) {
+      return;
+    }
+    this.busy.set(true);
+    this.error.set(null);
+    try {
+      const response = await fetch(STARTER_SAVE_NAME);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const trainerName = this.name().trim();
+      const bytes = createStarterSave(
+        new Uint8Array(await response.arrayBuffer()),
+        { trainerName, species: picksOf(state.draft, state.side) },
+        this.db,
+        this.parser,
+      );
+      const parsed = this.parser.parseSaveFile(bytes.slice().buffer);
+      if (!parsed) throw new Error('unreadable save');
+      await this.siteDb.useGame('elite-redux');
+      // A new run: nobody fainted, no locked Pokémon
+      this.gameState.endRun();
+      this.gameState.setSaveName(`elite-redux-${trainerName.replace(/[^\w-]+/g, '_')}.sav`);
+      this.gameState.setPkmnData(parsed);
+      this.saveBytes.set(bytes, true);
+      this.createdFor.set(state.draft.id);
+      try {
+        sessionStorage.setItem(CREATED_KEY, state.draft.id);
+      } catch {
+        // Storage unavailable: a reload offers to make the save again
+      }
+    } catch (error) {
+      console.error('Starting save not made:', error);
+      this.error.set(
+        `The save could not be made: ${error instanceof Error ? error.message : error}`,
+      );
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected download(): void {
+    try {
+      this.session.download();
+    } catch (error) {
+      this.error.set(error instanceof Error ? error.message : String(error));
+    }
+  }
+
+  private ownerLabel(owner: DraftSide | null, side: DraftSide): 'mine' | 'theirs' | null {
+    return owner && (owner === side ? 'mine' : 'theirs');
+  }
+
+  private offer(id: number): Offer {
+    const species = this.db.species.get(id);
+    return {
+      id,
+      name: species?.name ?? `#${id}`,
+      types: species?.types.map((t) => t.name) ?? [],
+      total: Object.values(species?.baseStats ?? {}).reduce((sum, n) => sum + n, 0),
+    };
+  }
+}

@@ -109,6 +109,8 @@ interface GameData {
   /** Places by ID; unset: Kanto */
   locations?: Record<string, string>;
   growthRate?: (s: RawSpecies) => GrowthRate | null;
+  /** Elite Redux: species the Soul Link draft can offer */
+  draftPool?: number[];
   /** Species weights in kg, when the species do not carry them */
   weights?: Record<string, number>;
 }
@@ -171,6 +173,8 @@ export class PokemonDb implements PokemonLookup {
   /** Learnsets and evolutions of the loaded game, when it is not Radical Red */
   learnsets?: unknown;
   evolutions?: unknown;
+  /** Elite Redux: species the Soul Link draft can offer */
+  draftPool: readonly number[] = [];
 
   private sprites: Record<string, number | string> = {};
   private locations: Record<string, string> | null = null;
@@ -308,5 +312,6 @@ export class PokemonDb implements PokemonLookup {
     this.locations = data.locations ?? null;
     this.learnsets = data.learnsets;
     this.evolutions = data.evolutions;
+    this.draftPool = data.draftPool ?? [];
   }
 }

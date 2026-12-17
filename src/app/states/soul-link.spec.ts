@@ -68,6 +68,20 @@ describe('SoulLinkService', () => {
     expect(soulLink.unlinkedTheirs()).toEqual([y, z]);
   });
 
+  it('reads the save of the partner once I am on the same game', () => {
+    const receive = (message: unknown) =>
+      (soulLink as unknown as { receive(m: unknown): void }).receive(message);
+    soulLink.status.set('connected');
+    receive({ type: 'save', save: { trainerName: 'You', mons: [x], game: 'elite-redux' } });
+    expect(soulLink.partnerSave()).toBeNull();
+    expect(soulLink.error()).toContain('same game');
+
+    gameState.pkmnData.update((data) => ({ ...data!, game: 'elite-redux' }));
+    TestBed.tick();
+    expect(soulLink.partnerSave()?.trainerName).toBe('You');
+    expect(soulLink.error()).toBeNull();
+  });
+
   it('links by hand and undoes links', () => {
     soulLink.link(b, y);
     soulLink.link(d, z);
