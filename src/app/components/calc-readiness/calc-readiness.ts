@@ -69,7 +69,7 @@ export class CalcReadiness {
   /** What the cells of the grid say */
   protected readonly views = VIEWS;
   protected readonly view = signal<View>(storedView());
-  protected show(view: View): void {
+  protected showIn(view: View): void {
     this.view.set(view);
     write(VIEW_KEY, view);
   }
@@ -206,6 +206,19 @@ export class CalcReadiness {
         ),
       });
     }
+  }
+
+  /** A cell of the grid: the duel, and what the foe does to the team */
+  protected face(mineKey: string, foe: number): void {
+    this.open(mineKey, foe);
+    this.picked.set({ side: 'foe', index: foe });
+  }
+
+  /** The moves of the other one of the duel */
+  protected show(side: SideId): void {
+    const mine = this.state.squad().findIndex((mon) => mon.key === this.state.mine()?.key);
+    const index = side === 'mine' ? Math.max(0, mine) : this.state.foeIndex();
+    this.picked.set({ side, index });
   }
 
   protected open(mineKey: string, foe: number): void {

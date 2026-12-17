@@ -79,14 +79,21 @@ header {
 }
 
 // In the empty corner of the grid
+thead td:first-child {
+  text-align: center;
+  vertical-align: middle;
+}
+
 // As wide as the choice of the cells, both of them
 .modes {
   display: inline-grid;
+  vertical-align: middle;
   gap: 2px;
 }
 
 .unit {
   display: inline-flex;
+  vertical-align: middle;
   padding: 2px;
   background: var(--tile);
   border: 1px solid var(--tile-border);
@@ -512,6 +519,11 @@ h3 {
 
   .out {
     transform: translateY(-0.24em);
+  }
+
+  .risk {
+    font-weight: 900;
+    color: #ff9d3c;
   }
 
   .in {

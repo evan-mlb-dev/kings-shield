@@ -92,7 +92,7 @@
                       [title]="choice.title"
                       [class.on]="view() === choice.id"
                       [attr.aria-pressed]="view() === choice.id"
-                      (click)="show(choice.id)"
+                      (click)="showIn(choice.id)"
                     >
                       {{ choice.label }}
                     </button>
@@ -219,9 +219,9 @@
                         (verdict.out.saved ? ' · ' + verdict.out.saved : '') +
                         ' · Open this duel'
                       "
-                      (click)="open(mon.key, $index)"
+                      (click)="face(mon.key, $index)"
                     >
-                      @if (verdict.out.saved) {
+                      @if (verdict.out.saved && view() !== 'hits') {
                         <span class="ko-risk" aria-label="Can survive">!</span>
                       }
                       @if (view() === 'left') {
@@ -235,8 +235,12 @@
                       } @else if (view() === 'hits') {
                         @let hits = hitsToKo(verdict);
                         <span class="hits">
-                          <span class="out">{{ hits.out }}</span><i>/</i
-                          ><span class="in">{{ hits.in }}</span>
+                          <span class="out"
+                            >{{ hits.out }}
+                            @if (verdict.out.saved) {
+                              <b class="risk" aria-label="Can survive">!</b>
+                            }</span
+                          ><i>/</i><span class="in">{{ hits.in }}</span>
                         </span>
                       } @else {
                         <span class="out">{{ whole(verdict).out }}</span>
@@ -308,7 +312,29 @@
           <table class="grid moves">
             <thead>
               <tr>
-                <td></td>
+                <td>
+                  <div class="unit" role="group" aria-label="Whose moves are shown">
+                    <button
+                      type="button"
+                      title="The moves of your Pokémon on the opposing team"
+                      [class.on]="d.side === 'mine'"
+                      [attr.aria-pressed]="d.side === 'mine'"
+                      [disabled]="!state.squad().length"
+                      (click)="show('mine')"
+                    >
+                      Ally
+                    </button>
+                    <button
+                      type="button"
+                      title="The moves of the foe on your team"
+                      [class.on]="d.side === 'foe'"
+                      [attr.aria-pressed]="d.side === 'foe'"
+                      (click)="show('foe')"
+                    >
+                      Enemy
+                    </button>
+                  </div>
+                </td>
                 @for (target of d.targets; track target.key) {
                   <th scope="col">
                     <span class="target-head">
