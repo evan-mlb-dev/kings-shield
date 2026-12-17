@@ -704,6 +704,103 @@ app-move-learner {
   }
 }
 
+/* With the EVs and IVs of the runs that use them */
+.trained .stat-row {
+  grid-template-columns: 30px 32px minmax(20px, 1fr) 80px 48px 36px;
+}
+
+.stat-head {
+  font-size: 0.65rem;
+  text-align: center;
+  opacity: 0.55;
+
+  span:last-child {
+    text-align: right;
+  }
+}
+
+.spread-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 24px;
+  padding: 0 4px;
+  font-size: 0.72rem;
+  text-align: center;
+  appearance: textfield;
+
+  .field & {
+    width: 100%;
+  }
+
+  &::-webkit-outer-spin-button,
+  &::-webkit-inner-spin-button {
+    margin: 0;
+    appearance: none;
+  }
+}
+
+.ev-box {
+  position: relative;
+
+  .spread-input {
+    padding-right: 34px;
+  }
+}
+
+.ev-max {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  bottom: 3px;
+  width: 30px;
+  padding: 0;
+  font: inherit;
+  font-size: 0.58rem;
+  color: white;
+  cursor: pointer;
+  background: rgb(135 116 245 / 30%);
+  border: none;
+  border-radius: 5px;
+
+  &:hover:not(:disabled) {
+    background: var(--primary-color);
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.35;
+  }
+}
+
+.fixed-iv {
+  text-align: center;
+  opacity: 0.55;
+}
+
+.final-stat {
+  color: #f0d58c;
+  text-align: right;
+}
+
+.ev-total {
+  text-align: center;
+  white-space: nowrap;
+  opacity: 0.7;
+
+  &.full {
+    color: #b9f5c2;
+    opacity: 1;
+  }
+}
+
+.spread-actions {
+  display: flex;
+  gap: 14px;
+  justify-content: flex-end;
+  margin-top: 2px;
+}
+
 .stat-bar {
   height: 6px;
   overflow: hidden;

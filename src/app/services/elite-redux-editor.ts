@@ -19,6 +19,7 @@ import { PlatinumEditor } from './platinum-editor';
 import type { PokemonLookup } from './pokemon.models';
 import {
   type AbilityChoice,
+  checkSpread,
   computeStats,
   encodeText,
   MAX_FRIENDSHIP,
@@ -27,6 +28,7 @@ import {
   range,
   SaveEditError,
   SaveEditor,
+  SPREAD_ORDER,
 } from './save-editor';
 import { tintOf } from '../shared/individual-colors';
 import type { ParsedPokemon, ParsedSave, Stats } from './save-file-parser';
@@ -35,7 +37,11 @@ import type { SaveFileWriter } from './save-file-writer';
 const OT_ID = 0x04;
 const NICKNAME = 0x26;
 export const ELITE_REDUX_NAME_LENGTH = 12;
+/** hp, atk, def, spe, spa, spd: a byte each */
+const EVS = 0x18;
 const FLAGS = 0x32;
+/** In the flags: the Speed IV is 0 */
+const SPEED_DOWN = 0x20;
 
 /** Bit fields, as [offset of the 32-bit word, first bit, width] */
 type Field = readonly [number, number, number];
@@ -173,6 +179,21 @@ export class EliteReduxEditor extends SaveEditor {
     return { ...mon, ball };
   }
 
+  /** The game has no IVs of its own: 31 everywhere, but for a Speed that can be brought to 0 */
+  override setSpread(mon: ParsedPokemon, ivs: Stats, evs: Stats): ParsedPokemon {
+    checkSpread(mon, ivs, evs);
+    if (SPREAD_ORDER.some((key) => ivs[key] !== 31 && (key !== 'spe' || ivs.spe !== 0))) {
+      throw new SaveEditError('In this game, only the Speed IV changes: 31 or 0.');
+    }
+    const bytes = this.locate(mon);
+    return this.keepingStats(bytes, mon, () => {
+      SPREAD_ORDER.forEach((key, i) => bytes.setU8(EVS + i, evs[key]));
+      const flags = bytes.getU8(FLAGS) & ~SPEED_DOWN;
+      bytes.setU8(FLAGS, ivs.spe === 0 ? flags | SPEED_DOWN : flags);
+      return { ...mon, ivs: { ...ivs }, evs: { ...evs } };
+    });
+  }
+
   override setHeldItem(mon: ParsedPokemon, itemId: number): ParsedPokemon {
     if (itemId !== 0 && !this.lookup.items.has(itemId)) {
       throw new SaveEditError(`Unknown item #${itemId}.`);
@@ -253,25 +274,37 @@ export class EliteReduxEditor extends SaveEditor {
   ): ParsedPokemon {
     if (mon.location !== 'party') return change();
     const oldMax = bytes.getU16(MAX_HP);
-    const spread =
-      [
-        { ivs: mon.ivs, evs: mon.evs },
-        { ivs: mon.ivs, evs: NO_STATS },
-        { ivs: NO_STATS, evs: mon.evs },
-        { ivs: NO_STATS, evs: NO_STATS },
-      ].find(({ ivs, evs }) => {
-        const stats = this.stats(mon, bytes.getU8(LEVEL), ivs, evs);
-        return (
-          stats.hp === oldMax &&
-          BATTLE_STATS.every((stat, i) => stats[stat] === bytes.getU16(STATS + i * 2))
-        );
-      }) ?? mon;
+    const counted = [
+      { ivs: true, evs: true },
+      { ivs: true, evs: false },
+      { ivs: false, evs: true },
+      { ivs: false, evs: false },
+    ].find((counted) => {
+      const stats = this.countedStats(mon, bytes.getU8(LEVEL), counted);
+      return (
+        stats.hp === oldMax &&
+        BATTLE_STATS.every((stat, i) => stats[stat] === bytes.getU16(STATS + i * 2))
+      );
+    }) ?? { ivs: true, evs: true };
     const edited = change();
-    const stats = this.stats(edited, bytes.getU8(LEVEL), spread.ivs, spread.evs);
+    const stats = this.countedStats(edited, bytes.getU8(LEVEL), counted);
     const hp = bytes.getU16(CURRENT_HP);
     const current = hp === 0 ? 0 : Math.max(1, Math.min(stats.hp, hp + stats.hp - oldMax));
     this.writeStats(bytes, stats, current);
     return edited;
+  }
+
+  private countedStats(
+    mon: ParsedPokemon,
+    level: number,
+    counted: { ivs: boolean; evs: boolean },
+  ): Stats {
+    return this.stats(
+      mon,
+      level,
+      counted.ivs ? mon.ivs : NO_STATS,
+      counted.evs ? mon.evs : NO_STATS,
+    );
   }
 
   private stats(mon: ParsedPokemon, level: number, ivs: Stats, evs: Stats): Stats {

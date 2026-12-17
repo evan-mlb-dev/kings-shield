@@ -2,6 +2,7 @@ import { computeStats } from '../shared/battle-stats';
 import type { PokemonLookup } from './pokemon.models';
 import type { ParsedPokemon, ParsedSave, Stats } from './save-file-parser';
 import { SaveFileWriter } from './save-file-writer';
+import { evTotal, MAX_EV, MAX_IV, MAX_TOTAL_EVS, STAT_LABELS } from '../shared/training';
 import { BALLS } from '../shared/balls';
 import { SYMBOL_BYTES } from './gen3-text';
 import {
@@ -50,6 +51,8 @@ const PARTY = {
   maxHp: 0x58,
   /** atk, def, spe, spa, spd: u16 each, in this order */
   stats: 0x5a,
+  /** hp, atk, def, spe, spa, spd: a byte each */
+  evs: 0x38,
   /** IVs / egg / hidden ability flag (u32), in the Misc data */
   ivWord: 0x48,
 } as const;
@@ -64,6 +67,8 @@ const BOX = {
   ppBonuses: 0x24,
   /** 4 moves x 10 bits, packed over 5 bytes */
   moves: 0x27,
+  /** hp, atk, def, spe, spa, spd: a byte each */
+  evs: 0x2c,
   /** IVs / egg / hidden ability flag (u32) */
   ivWord: 0x36,
 } as const;
@@ -72,6 +77,8 @@ export const MAX_FRIENDSHIP = 255;
 
 /** Highest move ID the PC format can hold (10 bits) */
 const MAX_BOX_MOVE_ID = 0x3ff;
+/** Order of the EVs and IVs in every game */
+export const SPREAD_ORDER = ['hp', 'atk', 'def', 'spe', 'spa', 'spd'] as const;
 const BATTLE_STATS = ['atk', 'def', 'spe', 'spa', 'spd'] as const;
 
 export { computeStats };
@@ -81,6 +88,27 @@ export class SaveEditError extends Error {}
 /** Elite Redux stores the nature; elsewhere the personality decides it */
 export function natureOf(mon: ParsedPokemon): number {
   return mon.nature ?? mon.personality % 25;
+}
+
+/** Throws when a spread is not one the games allow (one they already have may stay) */
+export function checkSpread(mon: ParsedPokemon, ivs: Stats, evs: Stats): void {
+  for (const [key, label] of STAT_LABELS) {
+    if (!Number.isInteger(ivs[key]) || ivs[key] < 0 || ivs[key] > MAX_IV) {
+      throw new SaveEditError(`The ${label} IV must be between 0 and ${MAX_IV}.`);
+    }
+    const max = Math.max(MAX_EV, mon.evs[key]);
+    if (!Number.isInteger(evs[key]) || evs[key] < 0 || evs[key] > max) {
+      throw new SaveEditError(`The ${label} EVs must be between 0 and ${MAX_EV}.`);
+    }
+  }
+  if (evTotal(evs) > Math.max(MAX_TOTAL_EVS, evTotal(mon.evs))) {
+    throw new SaveEditError(`A Pokémon has at most ${MAX_TOTAL_EVS} EVs in total.`);
+  }
+}
+
+/** The IVs in a word that also holds two flags, which stay */
+export function withIvs(word: number, ivs: Stats): number {
+  return SPREAD_ORDER.reduce((w, key, i) => w | (ivs[key] << (5 * i)), word & 0xc0000000) >>> 0;
 }
 
 /** 0 = ability 1, 1 = ability 2, 2 = hidden ability */
@@ -231,6 +259,20 @@ export class SaveEditor {
     if (itemId === mon.heldItem) return mon;
     bytes.setU16(mon.location === 'party' ? PARTY.heldItem : BOX.heldItem, itemId);
     return { ...mon, heldItem: itemId };
+  }
+
+  /** IVs (0-31) and EVs (252 a stat, 510 in total). Returns the updated Pokémon. */
+  setSpread(mon: ParsedPokemon, ivs: Stats, evs: Stats): ParsedPokemon {
+    checkSpread(mon, ivs, evs);
+    const bytes = this.locate(mon);
+    const at = mon.location === 'party' ? PARTY : BOX;
+    SPREAD_ORDER.forEach((key, i) => bytes.setU8(at.evs + i, evs[key]));
+    bytes.setU32(at.ivWord, withIvs(bytes.getU32(at.ivWord), ivs));
+    const edited: ParsedPokemon = { ...mon, ivs: { ...ivs }, evs: { ...evs } };
+    if (mon.location === 'party') {
+      this.refreshPartyStats(bytes, edited, bytes.getU8(PARTY.level), mon.personality);
+    }
+    return edited;
   }
 
   setAbility(mon: ParsedPokemon, ability: AbilityChoice): ParsedPokemon {
