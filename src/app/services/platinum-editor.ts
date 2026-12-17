@@ -29,16 +29,37 @@ import {
   checkSpread,
   computeStats,
   findPersonality,
+  isOwner,
   isShinyPersonality,
   MAX_FRIENDSHIP,
   MonBytes,
+  type Owner,
+  PC_FULL,
   range,
   SaveEditError,
   SaveEditor,
   SPREAD_ORDER,
   withIvs,
+  writableName,
 } from './save-editor';
 import type { ParsedPokemon, ParsedSave, Stats } from './save-file-parser';
+
+const OT_NAME_LENGTH = 7;
+/**
+ * [offset, size] of what a copy does not keep: markings, contest stats and ribbons, moves, form and gender
+ * (worked out again by the game), egg dates and places, Pokérus
+ */
+const OF_THE_MODEL = [
+  [0x16, 1],
+  [0x1e, 10],
+  [MON.moves, 16],
+  [0x3c, 5],
+  [0x44, 2],
+  [0x60, 8],
+  [0x78, 3],
+  [0x7e, 2],
+  [0x82, 1],
+] as const;
 
 const BATTLE_STATS = ['atk', 'def', 'spe', 'spa', 'spd'] as const;
 
@@ -260,6 +281,36 @@ export class PlatinumEditor extends SaveEditor {
       this.writer.bytes.set(encodeMon(data), general + PARTY + slot * PARTY_MON_SIZE);
     }
     this.writer.bytes[general + PARTY_COUNT] = team.length;
+  }
+
+  override insertCopy(model: ParsedPokemon, personality: number, owner: Owner): void {
+    // The PC format is the start of the party one
+    const data = this.plain(model).slice(0, BOX_MON_SIZE);
+    const bytes = monBytes(data);
+    bytes.setU32(0, personality);
+    bytes.setU16(MON.otId, owner.trainerId);
+    bytes.setU16(MON.otId + 2, owner.secretId);
+    if (!isOwner(model, owner)) {
+      const name = encodePlatinumText(owner.trainerName, OT_NAME_LENGTH);
+      name?.forEach((code, i) => bytes.setU16(MON.otName + i * 2, code));
+    }
+    for (const [at, size] of OF_THE_MODEL) data.fill(0, at, at + size);
+    bytes.setU32(MON.ivWord, (bytes.getU32(MON.ivWord) & ~NICKNAMED) >>> 0);
+    for (let k = 0; k < BOX_COUNT * SLOTS_PER_BOX; k++) {
+      if (!this.isEmpty(this.boxOffset(k))) continue;
+      this.writer.bytes.set(encodeMon(data), this.boxOffset(k));
+      return;
+    }
+    throw new SaveEditError(PC_FULL);
+  }
+
+  override defaultName(speciesId: number): string {
+    const name = this.lookup.species.get(storedSpecies(speciesId).species)?.name ?? '';
+    return writableName(name, NICKNAME_LENGTH, encodePlatinumText);
+  }
+
+  override canStore(): boolean {
+    return true;
   }
 
   /** A PC Pokémon as it joins the party: healed, as the game does */

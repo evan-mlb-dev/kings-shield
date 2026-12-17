@@ -33,6 +33,7 @@ import { type ColorOption, ColorToggle } from '../../components/color-toggle/col
 import { type FormOption, FormToggle } from '../../components/form-toggle/form-toggle';
 import { ShinyTierToggle } from '../../components/shiny-tier-toggle/shiny-tier-toggle';
 import { ShinyToggle } from '../../components/shiny-toggle/shiny-toggle';
+import { SpeciesAdder } from '../../components/species-adder/species-adder';
 import { NumberStepper } from '../../components/number-stepper/number-stepper';
 import { COLOR_TARGETS, personalityForColor, tintOf } from '../../shared/individual-colors';
 import { SHINY_TIERS } from '../../shared/shiny-tiers';
@@ -44,7 +45,7 @@ import { moveInsight } from '../../shared/move-insight';
 import { PokemonSprite } from '../../shared/icons/pokemon-sprite';
 import { TypeIcon } from '../../shared/icons/type-icon';
 import { typeColor } from '../../shared/type-colors';
-import { pokemonKey } from '../../states/game-state';
+import { MAX_TEAM_SIZE, pokemonKey } from '../../states/game-state';
 import { randomizedAbilityIds } from '../../shared/ability-randomizer';
 import { BallPicker } from '../../components/ball-picker/ball-picker';
 import { BallMatcher } from '../../services/ball-matcher';
@@ -128,6 +129,7 @@ function withoutStats(mon: ParsedPokemon, ignored: { ivs: boolean; evs: boolean 
     ItemPicker,
     MonCoverage,
     RouterLink,
+    SpeciesAdder,
   ],
   templateUrl: './save-editor.html',
   styleUrl: './save-editor.scss',
@@ -331,6 +333,24 @@ export class SaveEditorPage {
     const entry = this.selected();
     const mine = this.myTrainerId();
     if (entry && mine) this.applyEdit(entry, mine);
+  }
+
+  protected readonly teamFull = computed(
+    () => this.session.editable().team.length >= MAX_TEAM_SIZE,
+  );
+
+  protected addPokemon(speciesId: number): void {
+    try {
+      const { mon, inTeam } = this.session.add(speciesId, this.levelCap());
+      this.search.set('');
+      this.selectedKey.set(pokemonKey(mon));
+      this.message.set({
+        kind: 'ok',
+        text: `${mon.nickname} ${inTeam ? 'joined your team' : 'went to the PC: your team is full'}.`,
+      });
+    } catch (error) {
+      this.message.set({ kind: 'error', text: (error as Error).message });
+    }
   }
 
   private applyEdit(entry: Entry, edit: PokemonEdit): void {
