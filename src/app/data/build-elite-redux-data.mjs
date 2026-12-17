@@ -3,7 +3,8 @@
 // Pokémon Elite Redux data, in the shapes the app uses for Radical Red, from ForwardFeed's dex:
 // https://github.com/ForwardFeed/ER-nextdex (GPL-3.0). Location names come from pokeemerald.
 // Radical Red's data gives the sprites, item icons and item descriptions both games share.
-// Which species are forms of another, and the bag pocket of each item, come from the game's
+// Which species are forms of another, the bag pocket of each item, and which moves set hazards or
+// terrains or change stats, come from the game's
 // configuration: https://github.com/mattfleu99/er-config
 // move-rules.json says which moves abilities boost (punches, bites…) and which hit several times: worked out by hand from the
 // source code of the game, https://github.com/uepoch/eliteredux-source (commit 800646c).
@@ -11,6 +12,7 @@
 
 import { access, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { crc32 } from 'node:zlib';
+import { moveTags } from './elite-redux-move-tags.mjs';
 
 const VERSION = '2.65.5';
 const DEX = 'https://raw.githubusercontent.com/ForwardFeed/ER-nextdex/main/static/';
@@ -171,6 +173,16 @@ const blocks = (text, name) =>
   [...text.replace(/\r/g, '').matchAll(new RegExp(`^${name} \\{\\n([\\s\\S]*?)^\\}`, 'gm'))].map(
     (m) => m[1],
   );
+const tagsOf = new Map(
+  blocks(await (await get(`${CONFIG}MoveList.textproto`)).text(), 'moves').map((block) => [
+    /^ {2}id: (\w+)/m.exec(block)?.[1],
+    moveTags(block),
+  ]),
+);
+for (const move of moves) {
+  const tags = tagsOf.get(er.moves.find((m) => m.id === move.id).NAME);
+  if (tags?.length) move.tags = tags;
+}
 /** "Pok\\303\\251mon" -> "Pokémon" (bytes written in octal) */
 const unescape = (s) =>
   Buffer.from(

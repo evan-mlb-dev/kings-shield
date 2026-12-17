@@ -19,7 +19,7 @@ const LABELS: Record<MoveCategory, string> = {
       display: inline-flex;
     }
     img {
-      height: 14px;
+      height: var(--category-icon-height, 14px);
       image-rendering: pixelated;
     }
   `,
