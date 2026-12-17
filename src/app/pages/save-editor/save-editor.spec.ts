@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { PokemonDb } from '../../models/pokemon/pokemon-db';
 import type { ParsedPokemon } from '../../services/save-file-parser';
 import { SaveFileParser } from '../../services/save-file-parser';
@@ -22,6 +23,7 @@ describe.skipIf(!existsSync(SAVE_PATH))('Save Editor, recommended builds (real s
 
   beforeEach(async () => {
     localStorage.clear();
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
     db = TestBed.inject(PokemonDb);
     await db.useGame('elite-redux');
     const bytes = new Uint8Array(readFileSync(SAVE_PATH));

@@ -7,6 +7,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { PokemonDb } from '../../models/pokemon/pokemon-db';
 import { type Move, type MoveKind, Pokemon } from '../../services/pokemon.models';
 import { ParsedPokemon, Stats } from '../../services/save-file-parser';
@@ -126,6 +127,7 @@ function withoutStats(mon: ParsedPokemon, ignored: { ivs: boolean; evs: boolean 
     AbilityPanel,
     ItemPicker,
     MonCoverage,
+    RouterLink,
   ],
   templateUrl: './save-editor.html',
   styleUrl: './save-editor.scss',

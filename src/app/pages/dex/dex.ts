@@ -3,11 +3,14 @@ import {
   afterNextRender,
   Component,
   computed,
+  effect,
   ElementRef,
   inject,
   Injector,
+  input,
   linkedSignal,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { PokemonDb } from '../../models/pokemon/pokemon-db';
@@ -79,6 +82,9 @@ const plain = (text: string) =>
   styleUrl: './dex.scss',
 })
 export class DexPage {
+  /** Species ID in the address (/dex?pokemon=6): the one to open */
+  readonly pokemon = input<string>();
+
   protected readonly db = inject(PokemonDb);
   private readonly gameState = inject(GameStateService);
 
@@ -228,7 +234,7 @@ export class DexPage {
   protected readonly typeColor = typeColor;
   private readonly selectedId = linkedSignal<number | null>(() => {
     this.db.game();
-    return null;
+    return Number(this.pokemon()) || null;
   });
   protected readonly selected = computed<DexEntry | null>(
     () => this.byId().get(this.selectedId() ?? -1) ?? this.all()[0] ?? null,
@@ -238,6 +244,15 @@ export class DexPage {
   private readonly formStrip = viewChild<ElementRef<HTMLElement>>('formStrip');
   private readonly injector = inject(Injector);
   private readonly viewport = viewChild(CdkVirtualScrollViewport);
+
+  constructor() {
+    // Opened from a link: shows it in the list too, which needs a moment to measure itself
+    effect(() => {
+      const id = Number(this.pokemon());
+      const known = this.byId().has(id);
+      if (id && known && this.viewport()) untracked(() => setTimeout(() => this.select(id, true)));
+    });
+  }
 
   protected select(speciesId: number, fromSheet = false): void {
     this.selectedId.set(speciesId);
