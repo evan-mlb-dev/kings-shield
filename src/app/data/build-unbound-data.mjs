@@ -1,4 +1,5 @@
 // Usage:  node src/app/data/build-unbound-data.mjs [outputFile]
+// Then:   node src/app/data/fetch-item-icons.mjs, for the icons Radical Red does not have
 //
 // Pokémon Unbound data, in the shapes the app uses for Radical Red, from Skeli789's sources:
 // Dynamic-Pokemon-Expansion (Unbound branch, WTFPL) for species, learnsets, evolutions, TMs,

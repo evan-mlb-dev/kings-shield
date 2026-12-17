@@ -72,7 +72,7 @@ Every push to `main` builds the app and publishes it on GitHub Pages (`.github/w
 
 - Radical Red data and sprites: [Radical Red Pokédex](https://github.com/JwowSquared/Radical-Red-Pokedex)
 - Random abilities and learnsets (in-game randomizer options, formulas and ROM tables): [sangvo1991's Radical Red Pokédex](https://github.com/sangvo1991/Radical-Red-Pokedex)
-- Pokémon Elite Redux data and sprites: [ForwardFeed/ER-nextdex](https://github.com/ForwardFeed/ER-nextdex) (GPL-3.0) and [er-config](https://github.com/mattfleu99/er-config) (forms, bag pockets); rare shiny palettes from [eliteredux-source](https://github.com/uepoch/eliteredux-source)
+- Pokémon Elite Redux data and sprites: [ForwardFeed/ER-nextdex](https://github.com/ForwardFeed/ER-nextdex) (GPL-3.0) and [er-config](https://github.com/mattfleu99/er-config) (forms, bag pockets); rare shiny palettes and item icons from [eliteredux-source](https://github.com/uepoch/eliteredux-source)
 - Pokémon Unbound data: [Skeli789/Dynamic-Pokemon-Expansion](https://github.com/Skeli789/Dynamic-Pokemon-Expansion/tree/Unbound) (Unbound branch, WTFPL) and [Skeli789/Complete-Fire-Red-Upgrade](https://github.com/Skeli789/Complete-Fire-Red-Upgrade) (move stats, move and ability names)
 - Pokémon Renegade Platinum by Drayano: species, moves, learnsets and evolutions read from the hack
 - Smogon tiers and some sprites: [Pokémon Showdown](https://play.pokemonshowdown.com/)

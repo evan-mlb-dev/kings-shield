@@ -1,4 +1,5 @@
 // Usage:  node src/app/data/build-elite-redux-data.mjs
+// Then:   node src/app/data/fetch-item-icons.mjs, for the icons Radical Red does not have
 //
 // Pokémon Elite Redux data, in the shapes the app uses for Radical Red, from ForwardFeed's dex:
 // https://github.com/ForwardFeed/ER-nextdex (GPL-3.0). Location names come from pokeemerald.

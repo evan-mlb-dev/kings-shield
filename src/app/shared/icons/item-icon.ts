@@ -23,7 +23,7 @@ export class ItemIcon {
   readonly name = input('');
   private readonly db = inject(PokemonDb);
 
-  /** Icons are stored under Radical Red's item IDs */
+  /** Icons are stored under Radical Red's item IDs, those of the other games in extra/ */
   protected readonly src = linkedSignal(() => {
     this.db.game();
     return `images/items/${this.db.itemIconId(this.id())}.png`;
