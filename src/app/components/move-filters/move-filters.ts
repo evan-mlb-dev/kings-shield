@@ -1,10 +1,10 @@
 import { Component, computed, input, model } from '@angular/core';
-import type { MoveCategory } from '../../services/pokemon.models';
+import type { MoveKind } from '../../services/pokemon.models';
 import { MoveCategoryIcon } from '../../shared/icons/move-category-icon';
 import { TypeIcon } from '../../shared/icons/type-icon';
 import { typeColor } from '../../shared/type-colors';
 
-const CATEGORIES: readonly MoveCategory[] = ['physical', 'special', 'status'];
+const KINDS: readonly MoveKind[] = ['physical', 'special', 'priority', 'status'];
 
 @Component({
   selector: 'app-move-filters',
@@ -17,7 +17,7 @@ export class MoveFilters {
   readonly types = input.required<readonly string[]>();
   readonly stab = input<readonly string[]>([]);
   readonly type = model<string | null>(null);
-  readonly category = model<MoveCategory | null>(null);
+  readonly category = model<MoveKind | null>(null);
 
   protected readonly lastStab = computed(() => {
     const types = this.types();
@@ -25,14 +25,14 @@ export class MoveFilters {
     return count > 0 && count < types.length ? types[count - 1] : null;
   });
 
-  protected readonly categories = CATEGORIES;
+  protected readonly kinds = KINDS;
   protected readonly typeColor = typeColor;
 
   protected toggleType(type: string): void {
     this.type.update((current) => (current === type ? null : type));
   }
 
-  protected toggleCategory(category: MoveCategory): void {
+  protected toggleCategory(category: MoveKind): void {
     this.category.update((current) => (current === category ? null : category));
   }
 }

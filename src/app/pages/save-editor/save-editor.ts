@@ -8,7 +8,7 @@ import {
   untracked,
 } from '@angular/core';
 import { PokemonDb } from '../../models/pokemon/pokemon-db';
-import { type Move, type MoveCategory, Pokemon } from '../../services/pokemon.models';
+import { type Move, type MoveKind, Pokemon } from '../../services/pokemon.models';
 import { ParsedPokemon, Stats } from '../../services/save-file-parser';
 import {
   type AbilityChoiceOption,
@@ -909,7 +909,7 @@ export class SaveEditorPage {
     this.selectedKey();
     return null;
   });
-  protected readonly moveCategoryFilter = linkedSignal<MoveCategory | null>(() => {
+  protected readonly moveCategoryFilter = linkedSignal<MoveKind | null>(() => {
     this.selectedKey();
     return null;
   });

@@ -38,6 +38,20 @@
   }
 }
 
+/* Same size as the category images */
+.priority-icon {
+  width: 32px;
+  height: 14px;
+  background: #12808f;
+  border-radius: 2px;
+
+  path {
+    fill: none;
+    stroke: white;
+    stroke-width: 2;
+  }
+}
+
 .type-chip.last-stab {
   position: relative;
   margin-right: 9px;
