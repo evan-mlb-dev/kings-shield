@@ -471,6 +471,7 @@
                     class="field"
                     [items]="session.holdableItems()?.items ?? []"
                     [berries]="session.holdableItems()?.berries ?? []"
+                    [best]="bestItems()"
                     [held]="entry.parsed.heldItem"
                     [value]="heldItem()"
                     [disabled]="!session.holdableItems()"

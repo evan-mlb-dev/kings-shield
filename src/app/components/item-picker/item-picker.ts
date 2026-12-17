@@ -2,6 +2,7 @@ import { type ConnectedPosition, OverlayModule } from '@angular/cdk/overlay';
 import { Component, computed, ElementRef, inject, input, output, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { PokemonDb } from '../../models/pokemon/pokemon-db';
+import type { BestItem } from '../../shared/best-items';
 import { ItemIcon } from '../../shared/icons/item-icon';
 
 const POPULAR_ITEMS = [
@@ -73,6 +74,10 @@ interface ItemOption {
   id: number;
   name: string;
   description: string;
+  /** Best items: why it suits the Pokémon */
+  why?: string;
+  /** Cannot be given: not in the bag */
+  missing?: boolean;
 }
 
 @Component({
@@ -91,6 +96,8 @@ export class ItemPicker {
   /** Item IDs of the Items pocket, and of the Berries pocket */
   readonly items = input<readonly number[]>([]);
   readonly berries = input<readonly number[]>([]);
+  /** The items that suit the Pokémon the most, listed first even when they are not in the bag */
+  readonly best = input<readonly BestItem[]>([]);
   readonly held = input(0);
   readonly value = input.required<number>();
   readonly disabled = input(false);
@@ -126,17 +133,27 @@ export class ItemPicker {
 
   protected readonly groups = computed(() => {
     const inBag = [...this.items(), ...this.berries()];
+    const held = this.held();
+    const best = this.best().map(({ item, why }) => ({
+      ...this.option(item.id),
+      why,
+      missing: item.id !== held && !inBag.includes(item.id),
+    }));
+    const first = new Set(best.map((o) => o.id));
     const popular = [...new Set(inBag)]
       .map((id) => this.option(id))
-      .filter((o) => POPULAR_ITEMS.includes(o.name))
+      .filter((o) => !first.has(o.id) && POPULAR_ITEMS.includes(o.name))
       .sort((a, b) => POPULAR_ITEMS.indexOf(a.name) - POPULAR_ITEMS.indexOf(b.name));
-    const taken = new Set(popular.map((o) => o.id));
-    const held = this.held();
+    const taken = new Set([...first, ...popular.map((o) => o.id)]);
     const query = normalize(this.query());
     const matches = (o: ItemOption) => normalize(o.name).includes(query);
     return [
       { label: '', options: [this.option(0)] },
-      { label: 'Held now', options: held && !inBag.includes(held) ? [this.option(held)] : [] },
+      { label: 'Best for this Pokémon', options: best },
+      {
+        label: 'Held now',
+        options: held && !inBag.includes(held) && !first.has(held) ? [this.option(held)] : [],
+      },
       { label: 'Popular', options: popular },
       { label: 'Items', options: this.byName(this.items().filter((id) => !taken.has(id))) },
       { label: 'Berries', options: this.byName(this.berries().filter((id) => !taken.has(id))) },
@@ -146,7 +163,9 @@ export class ItemPicker {
   });
 
   /** Every option in display order, for keyboard moves */
-  private readonly ordered = computed(() => this.groups().flatMap((g) => g.options));
+  private readonly ordered = computed(() =>
+    this.groups().flatMap((g) => g.options.filter((o) => !o.missing)),
+  );
 
   protected readonly selected = computed(() => this.option(this.value()));
 
@@ -157,6 +176,7 @@ export class ItemPicker {
   }
 
   protected pick(option: ItemOption): void {
+    if (option.missing) return;
     if (option.id !== this.value()) this.valueChange.emit(option.id);
     this.close();
   }

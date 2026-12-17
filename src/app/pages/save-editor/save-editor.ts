@@ -37,6 +37,7 @@ import { SpeciesAdder } from '../../components/species-adder/species-adder';
 import { NumberStepper } from '../../components/number-stepper/number-stepper';
 import { COLOR_TARGETS, personalityForColor, tintOf } from '../../shared/individual-colors';
 import { SHINY_TIERS } from '../../shared/shiny-tiers';
+import { bestItems } from '../../shared/best-items';
 import { buildChoices } from '../../shared/builds';
 import { averageDefense } from '../../shared/average-defense';
 import { Evolution, evolutionsOf } from '../../shared/evolutions';
@@ -683,6 +684,14 @@ export class SaveEditorPage {
       },
       this.db,
     );
+  });
+
+  /** First in the list of items */
+  protected readonly bestItems = computed(() => {
+    const mon = this.moveUser();
+    const bag = this.session.holdableItems();
+    const owned = new Set([...(bag?.items ?? []), ...(bag?.berries ?? [])]);
+    return mon ? bestItems(mon, this.db, !!this.selected()?.parsed.unknown, owned) : [];
   });
 
   protected readonly forms = computed<FormOption[]>(() => {

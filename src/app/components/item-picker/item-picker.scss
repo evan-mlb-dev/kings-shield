@@ -125,6 +125,22 @@
   }
 }
 
+.option.missing {
+  cursor: default;
+
+  .icon,
+  .name {
+    opacity: 0.45;
+  }
+}
+
+.not-owned {
+  flex-shrink: 0;
+  margin-left: auto;
+  font-size: 0.62rem;
+  opacity: 0.55;
+}
+
 .icon {
   display: flex;
   flex-shrink: 0;
@@ -162,5 +178,10 @@
   p {
     margin: 4px 0 0;
     opacity: 0.8;
+  }
+
+  .why {
+    color: #f0d58c;
+    opacity: 1;
   }
 }
