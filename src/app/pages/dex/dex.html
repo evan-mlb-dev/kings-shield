@@ -219,7 +219,7 @@
                 Abilities not counted.
               }
             </p>
-            <dl class="matchups">
+            <dl class="matchups" [class.dense]="matchups().length > 5">
               @for (group of matchups(); track group.multiplier) {
                 <div [class.bad]="group.multiplier > 1">
                   <dt>{{ group.label }}</dt>
