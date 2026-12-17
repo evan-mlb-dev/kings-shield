@@ -1,6 +1,6 @@
 <div class="learner" cdkDropListGroup>
   <div class="column">
-    <h3 class="column-title">Current moves</h3>
+    <h3 class="column-title accent-title">Current moves</h3>
     <ul class="list">
       @for (id of slots(); track $index; let i = $index) {
         @let move = slotMoves()[i];
@@ -57,7 +57,7 @@
 
   <div class="column">
     <div class="column-head">
-      <h3 class="column-title">
+      <h3 class="column-title accent-title">
         Can learn <span class="count">{{ visible().length }}</span>
       </h3>
       <input

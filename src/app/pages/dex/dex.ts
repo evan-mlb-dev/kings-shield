@@ -24,6 +24,7 @@ import { TypeIcon } from '../../shared/icons/type-icon';
 import { learnersOf, type LearnsetMove, learnsetOf } from '../../shared/learnset';
 import { isOfKind } from '../../shared/move-tags';
 import { STAT_LABELS } from '../../shared/training';
+import { typeColor } from '../../shared/type-colors';
 import { TYPE_ORDER } from '../../shared/type-order';
 import { MoveFilters } from '../../components/move-filters/move-filters';
 import { MoveRow } from '../../components/move-row/move-row';
@@ -224,6 +225,7 @@ export class DexPage {
   protected readonly rowId = (_: number, entry: DexEntry) => entry.id;
 
   // ---------- Sheet ----------
+  protected readonly typeColor = typeColor;
   private readonly selectedId = linkedSignal<number | null>(() => {
     this.db.game();
     return null;

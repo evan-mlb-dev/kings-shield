@@ -42,6 +42,7 @@ import { LearnableMove, learnableMoves, progressStage } from '../../shared/learn
 import { moveInsight } from '../../shared/move-insight';
 import { PokemonSprite } from '../../shared/icons/pokemon-sprite';
 import { TypeIcon } from '../../shared/icons/type-icon';
+import { typeColor } from '../../shared/type-colors';
 import { pokemonKey } from '../../states/game-state';
 import { randomizedAbilityIds } from '../../shared/ability-randomizer';
 import { BallPicker } from '../../components/ball-picker/ball-picker';
@@ -131,6 +132,7 @@ function withoutStats(mon: ParsedPokemon, ignored: { ivs: boolean; evs: boolean 
 })
 export class SaveEditorPage {
   private readonly db = inject(PokemonDb);
+  protected readonly typeColor = typeColor;
   protected readonly session = inject(SaveEditorSession);
   private readonly pcFilters = inject(PcFiltersState);
   protected readonly saveBytes = inject(SaveBytesState);

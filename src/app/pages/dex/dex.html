@@ -123,9 +123,13 @@
       }
     </div>
 
-    <div class="panel sheet" #sheet>
+    <div class="sheet" #sheet>
       @if (selected(); as entry) {
-        <div class="head">
+        <div
+          class="card head type-tint"
+          [style.--type-1]="typeColor(entry.types[0])"
+          [style.--type-2]="typeColor(entry.types[1] ?? entry.types[0])"
+        >
           <div class="sprites">
             <app-pokemon-sprite [speciesId]="entry.id" [name]="entry.name" />
             <app-pokemon-sprite
@@ -158,7 +162,7 @@
           </div>
 
           <section class="forms" [class.alone]="forms().length === 1">
-            <h3>
+            <h3 class="accent-title">
               Forms <span class="count">{{ forms().length }}</span>
             </h3>
             <div class="members" #formStrip>
@@ -185,8 +189,8 @@
         </div>
 
         <div class="columns">
-          <section>
-            <h3>
+          <section class="card">
+            <h3 class="accent-title">
               Base stats <span class="total">{{ entry.total }}</span>
             </h3>
             <dl class="stats">
@@ -202,8 +206,8 @@
             </dl>
           </section>
 
-          <section>
-            <h3>Type match-ups</h3>
+          <section class="card">
+            <h3 class="accent-title">Type match-ups</h3>
             <p class="hint">
               @if (abilitiesCount()) {
                 @if (ability(); as picked) {
@@ -230,8 +234,8 @@
           </section>
         </div>
 
-        <section class="evolutions">
-          <h3>Evolutions</h3>
+        <section class="card">
+          <h3 class="accent-title">Evolutions</h3>
           <div class="line">
             @for (stage of line(); track $index; let first = $first) {
               @if (!first) {
@@ -260,8 +264,8 @@
           </div>
         </section>
 
-        <section class="ability-section" [class.with-innates]="abilitiesCount()">
-          <h3>Abilities</h3>
+        <section class="card ability-section" [class.with-innates]="abilitiesCount()">
+          <h3 class="accent-title">Abilities</h3>
           <ul class="abilities">
             @for (option of abilities(); track option.slot) {
               @let picked = abilitiesCount() && option.slot === ability()?.slot;
@@ -292,7 +296,7 @@
             }
           </ul>
           @if (innates().length) {
-            <h3 title="Always active, on top of the ability">Innates</h3>
+            <h3 class="accent-title" title="Always active, on top of the ability">Innates</h3>
             <ul class="abilities">
               @for (innate of innates(); track $index) {
                 <li>
@@ -308,8 +312,8 @@
         </section>
 
         @if (abilitiesCount()) {
-          <section class="build">
-            <h3>
+          <section class="card">
+            <h3 class="accent-title">
               Recommended build
               <span
                 class="tag beta"
@@ -374,9 +378,9 @@
           </section>
         }
 
-        <section>
+        <section class="card">
           <div class="moves-head">
-            <h3>Moves</h3>
+            <h3 class="accent-title">Moves</h3>
             <input
               class="text-input"
               type="search"
