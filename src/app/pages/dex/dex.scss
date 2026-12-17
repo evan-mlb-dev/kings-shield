@@ -778,6 +778,13 @@ button.ability-name {
   }
 }
 
+/* Phones: long names (Megas, regional forms) go on two lines */
+@media (width <= 600px) {
+  .identity h2 {
+    white-space: normal;
+  }
+}
+
 @media (width <= 700px) {
   .dex-page {
     padding: 16px 10px 32px;
@@ -904,4 +911,11 @@ button.ability-name {
 .location-chance {
   text-align: right;
   color: #a99bff;
+}
+
+/* Phones: only the tabs of the header stay at the top (after the rules for narrow windows) */
+@media (width <= 700px) {
+  .sheet {
+    scroll-margin-top: 84px;
+  }
 }

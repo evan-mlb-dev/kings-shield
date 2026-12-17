@@ -283,7 +283,7 @@ export class DexPage {
     if (sheet) {
       const top = sheet.getBoundingClientRect().top;
       const margin = parseFloat(getComputedStyle(sheet).scrollMarginTop) || 0;
-      if (top < margin - 1 || top > window.innerHeight / 2) {
+      if (stacked() || top < margin - 1 || top > window.innerHeight / 2) {
         sheet.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
       }
     }
@@ -537,7 +537,7 @@ export class DexPage {
 
   private scrollToSheet(): void {
     const sheet = this.sheet()?.nativeElement;
-    if (sheet && sheet.getBoundingClientRect().top < 0) {
+    if (sheet && (stacked() || sheet.getBoundingClientRect().top < 0)) {
       sheet.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
     }
   }
@@ -560,6 +560,9 @@ export class DexPage {
     ].filter((group) => group.moves.length);
   });
 }
+
+/** Phones and narrow windows: the sheet is under the list, out of sight (see dex.scss) */
+const stacked = () => window.matchMedia?.('(width <= 900px)').matches ?? false;
 
 /** IDs of what has this name, or else of all that contain it (null: nothing asked) */
 function matching(
