@@ -65,23 +65,44 @@ export function pickOffer(
   return { ...draft, picks: [...draft.picks, index] };
 }
 
+/** One species for each line: the same for a Pokémon, its evolutions and all their forms */
+export function linesOf(
+  forms: ReadonlyMap<number, readonly number[]>,
+  evolutions: Readonly<Record<string, readonly (readonly number[])[]>> = {},
+): (species: number) => number {
+  const links = new Map<number, number>();
+  const lineOf = (species: number): number => {
+    const next = links.get(species);
+    return next === undefined ? species : lineOf(next);
+  };
+  const link = (a: number, b: number) => {
+    const [from, to] = [lineOf(a), lineOf(b)];
+    if (from !== to) links.set(from, to);
+  };
+  for (const [species, group] of forms) link(species, group[0]);
+  for (const [species, list] of Object.entries(evolutions)) {
+    for (const [, , target] of list) link(target, Number(species));
+  }
+  return lineOf;
+}
+
 /**
- * A new draft from the species of the pool: never two forms of the same Pokémon. Who picks first
+ * A new draft from the species of the pool: never two Pokémon of the same line. Who picks first
  * is random too.
  */
 export function newDraft(
   pool: readonly number[],
-  forms: ReadonlyMap<number, readonly number[]>,
+  lineOf: (species: number) => number,
   random: () => number = Math.random,
 ): StarterDraft {
   const left = [...pool];
-  const families = new Set<number>();
+  const lines = new Set<number>();
   const offers: number[] = [];
   while (offers.length < OFFER_COUNT && left.length) {
     const [species] = left.splice(Math.floor(random() * left.length), 1);
-    const family = forms.get(species)?.[0] ?? species;
-    if (families.has(family)) continue;
-    families.add(family);
+    const line = lineOf(species);
+    if (lines.has(line)) continue;
+    lines.add(line);
     offers.push(species);
   }
   return {

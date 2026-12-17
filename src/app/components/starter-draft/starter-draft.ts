@@ -20,6 +20,7 @@ import { SaveEditorSession } from '../../states/save-editor-session';
 import { SoulLinkService } from '../../states/soul-link';
 import {
   type DraftSide,
+  linesOf,
   newDraft,
   ownerOf,
   picksOf,
@@ -207,7 +208,12 @@ export class StarterDraftPanel {
     if (losing && !confirm('Draw 12 new Pokémon? The current picks are lost for both players.')) {
       return;
     }
-    this.soulLink.startStarterDraft(newDraft(this.db.draftPool, this.db.forms));
+    this.soulLink.startStarterDraft(
+      newDraft(
+        this.db.draftPool,
+        linesOf(this.db.forms, this.db.evolutions as Parameters<typeof linesOf>[1]),
+      ),
+    );
   }
 
   protected select(index: number): void {
