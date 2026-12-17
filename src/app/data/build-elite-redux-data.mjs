@@ -416,6 +416,77 @@ sections.forEach((s, id) => {
       .replace(/(^|[\s.'-])(\p{L})/gu, (_, before, letter) => before + letter.toUpperCase());
 });
 
+// ---------- Wild encounters ----------
+// Each map lists its slots as [min level, max level, index in er.species]; the slot chances are the
+// same everywhere. A species found in several slots is listed once, chances added up.
+const rates = er.locations;
+const rods = {
+  oldRod: [0, rates.rodGrade[0]],
+  goodRod: [rates.rodGrade[0] + 1, rates.rodGrade[1]],
+  superRod: [rates.rodGrade[1] + 1, rates.rodGrade[2]],
+};
+const tableOf = (slots, chances, from = 0, to = slots.length - 1) => {
+  const found = new Map();
+  for (let i = from; i <= to && i < slots.length; i++) {
+    const [min, max, index] = slots[i];
+    const id = er.species[index]?.id;
+    if (!index || !id || !species[id]) continue;
+    const seen = found.get(id);
+    if (seen) {
+      seen[0] = Math.min(seen[0], min);
+      seen[1] = Math.max(seen[1], max);
+      seen[3] += chances[i];
+    } else found.set(id, [min, max, id, chances[i]]);
+  }
+  return [...found.values()].sort((a, b) => b[3] - a[3] || a[0] - b[0]);
+};
+const encounters = [];
+for (const map of rates.maps) {
+  const tables = {};
+  const put = (name, table) => table.length && (tables[name] = table);
+  if (map.land) put('land', tableOf(map.land, rates.landRate));
+  if (map.water) put('water', tableOf(map.water, rates.waterRate));
+  if (map.fish)
+    for (const [rod, [from, to]] of Object.entries(rods)) {
+      const chances = rates.fishRate.slice(from, to + 1);
+      const total = chances.reduce((sum, c) => sum + c, 0);
+      put(
+        rod,
+        tableOf(
+          map.fish,
+          rates.fishRate.map((c) => Math.round((c * 100) / total)),
+          from,
+          to,
+        ),
+      );
+    }
+  if (map.honey) put('honey', tableOf(map.honey, rates.honeyRate));
+  if (map.rock) put('rock', tableOf(map.rock, rates.rockRate));
+  if (map.hidden) put('hidden', tableOf(map.hidden, rates.hiddenRate));
+  if (Object.keys(tables).length) encounters.push({ map: er.mapsT[map.id], tables });
+}
+// Gifts, starters, prizes and static Pokémon (0: a battle, the others: given)
+const gifts = er.species.flatMap((s) =>
+  species[s.id] ? s.SEnc.map((e) => ({ map: er.mapsT[e.map], id: s.id, battle: e.how === 0 })) : [],
+);
+for (const { map } of gifts)
+  if (!encounters.some((e) => e.map === map)) encounters.push({ map, tables: {} });
+for (const place of encounters) {
+  const here = gifts.filter((g) => g.map === place.map);
+  if (here.length) place.gifts = here.map(({ id, battle }) => [id, battle ? 1 : 0]);
+}
+encounters.sort((a, b) => a.map.localeCompare(b.map, 'en', { numeric: true }));
+// Altering Cave has one table per event: numbered
+const tables = new Map();
+for (const { map } of encounters) tables.set(map, (tables.get(map) ?? 0) + 1);
+const named = new Map();
+for (const place of encounters) {
+  if (tables.get(place.map) === 1) continue;
+  const count = (named.get(place.map) ?? 0) + 1;
+  named.set(place.map, count);
+  place.map += ` (${count})`;
+}
+
 await mkdir(new URL('./', out), { recursive: true });
 await writeFile(
   out,
@@ -432,6 +503,7 @@ await writeFile(
     sprites,
     itemIcons,
     locations,
+    encounters,
     draftPool: draftPool.filter((id) => finalTotal(id) >= MIN_DRAFT_TOTAL).sort((a, b) => a - b),
   }),
 );

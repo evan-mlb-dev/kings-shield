@@ -788,3 +788,120 @@ button.ability-name {
     padding: 12px;
   }
 }
+
+/* ---------- Locations ---------- */
+
+.list-panel > .tabs {
+  display: inline-flex;
+  gap: 4px;
+  align-self: flex-start;
+  padding: 3px;
+  background: rgb(0 0 0 / 35%);
+  border-radius: 10px;
+  box-shadow: inset 0 1px 3px rgb(0 0 0 / 60%);
+}
+
+.tab {
+  padding: 5px 16px;
+  font: inherit;
+  font-size: 0.78rem;
+  color: inherit;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  opacity: 0.65;
+
+  &:hover:not(:disabled) {
+    opacity: 1;
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.3;
+  }
+
+  &.active {
+    background: var(--picked);
+    box-shadow: var(--tile-shadow);
+    opacity: 1;
+  }
+}
+
+.list.places {
+  overflow-y: auto;
+}
+
+.place-row {
+  padding-left: 12px;
+}
+
+.place-head {
+  display: flex;
+  gap: 12px;
+  align-items: baseline;
+
+  h2 {
+    margin: 0;
+    font-size: 1.1rem;
+  }
+}
+
+.encounter-list {
+  display: flex;
+  flex-direction: column;
+
+  .row {
+    width: 100%;
+  }
+}
+
+/* As tall as the evolutions: what follows stays in place */
+.locations {
+  height: 124px;
+  overflow-y: auto;
+  scrollbar-color: rgb(135 116 245 / 55%) transparent;
+  scrollbar-width: thin;
+
+  .empty {
+    padding: 0;
+    line-height: 124px;
+  }
+}
+
+.location {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 62px 52px 30px;
+  gap: 6px;
+  align-items: center;
+  width: 100%;
+  padding: 4px 6px;
+  font: inherit;
+  font-size: 0.72rem;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+
+  &:hover {
+    background: rgb(255 255 255 / 6%);
+  }
+}
+
+.location-map {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.location-how,
+.location-levels {
+  opacity: 0.65;
+}
+
+.location-chance {
+  text-align: right;
+  color: #a99bff;
+}

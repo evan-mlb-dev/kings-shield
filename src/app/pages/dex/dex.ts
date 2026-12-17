@@ -19,6 +19,14 @@ import { GAME_NAMES } from '../../services/save-file-parser';
 import { randomizedAbilityIds } from '../../shared/ability-randomizer';
 import { buildsOf } from '../../shared/builds';
 import { type DexEntry, dexEntries, matchups } from '../../shared/dex';
+import {
+  ENCOUNTER_METHODS,
+  encountersOf,
+  giftLabel,
+  inStoryOrder,
+  levelsOf,
+  speciesIn,
+} from '../../shared/encounters';
 import { evolutionLine } from '../../shared/evolutions';
 import { ArchetypeIcon } from '../../shared/icons/archetype-icon';
 import { ItemIcon } from '../../shared/icons/item-icon';
@@ -84,6 +92,8 @@ const plain = (text: string) =>
 export class DexPage {
   /** Species ID in the address (/dex?pokemon=6): the one to open */
   readonly pokemon = input<string>();
+  /** Place in the address (/dex?place=Route 101): the one to open */
+  readonly place = input<string>();
 
   protected readonly db = inject(PokemonDb);
   private readonly gameState = inject(GameStateService);
@@ -247,10 +257,14 @@ export class DexPage {
 
   constructor() {
     // Opened from a link: shows it in the list too, which needs a moment to measure itself
+    // Once per address: coming back to the list (from the locations) keeps the Pokémon picked since
+    let opened: number | null = null;
     effect(() => {
       const id = Number(this.pokemon());
       const known = this.byId().has(id);
-      if (id && known && this.viewport()) untracked(() => setTimeout(() => this.select(id, true)));
+      if (!id || !known || !this.viewport() || opened === id) return;
+      opened = id;
+      untracked(() => setTimeout(() => this.select(id, true)));
     });
   }
 
@@ -406,6 +420,93 @@ export class DexPage {
       ...TYPE_ORDER.filter((t) => found.has(t) && !own.includes(t)),
     ];
   });
+
+  // ---------- Locations ----------
+  /** Browsing by Pokémon, or route by route */
+  protected readonly mode = linkedSignal<'pokemon' | 'places'>(() =>
+    this.place() && this.hasEncounters() ? 'places' : 'pokemon',
+  );
+  protected readonly hasEncounters = computed(
+    () => this.db.game() && this.db.encounters.length > 0,
+  );
+  protected readonly placeSearch = signal('');
+
+  private readonly allPlaces = computed(() => {
+    this.db.game();
+    return inStoryOrder(this.db.encounters).map((place) => {
+      const ids = speciesIn(place);
+      return { ...place, ids, count: ids.size };
+    });
+  });
+
+  /** Places whose name, or one of whose Pokémon, matches the search */
+  protected readonly places = computed(() => {
+    const query = plain(this.placeSearch());
+    if (!query) return this.allPlaces();
+    return this.allPlaces().filter(
+      (place) =>
+        plain(place.map).includes(query) ||
+        [...place.ids].some((id) => plain(this.db.species.get(id)?.name ?? '').includes(query)),
+    );
+  });
+
+  private readonly placeName = linkedSignal(() => this.place() ?? '');
+  protected readonly selectedPlace = computed(
+    () =>
+      this.allPlaces().find((p) => p.map === this.placeName()) ??
+      this.places()[0] ??
+      this.allPlaces()[0] ??
+      null,
+  );
+
+  /** The Pokémon of the place, way by way */
+  protected readonly placeGroups = computed(() => {
+    const place = this.selectedPlace();
+    if (!place) return [];
+    const name = (id: number) => this.db.species.get(id)?.name ?? `#${id}`;
+    const groups = ENCOUNTER_METHODS.flatMap(([method, how]) => {
+      const slots = (place.tables[method] ?? []).map(([min, max, id, chance]) => ({
+        id,
+        name: name(id),
+        levels: levelsOf(min, max),
+        chance: chance as number | null,
+      }));
+      return slots.length ? [{ how: how as string, slots }] : [];
+    });
+    for (const battle of [0, 1]) {
+      const slots = (place.gifts ?? [])
+        .filter(([, b]) => b === battle)
+        .map(([id]) => ({ id, name: name(id), levels: '', chance: null }));
+      if (slots.length) groups.push({ how: giftLabel(battle), slots });
+    }
+    return groups;
+  });
+
+  /** Where the Pokémon shown is found */
+  protected readonly locations = computed(() => {
+    const entry = this.selected();
+    if (!entry) return [];
+    return encountersOf(new Set([entry.id, ...entry.lookalikes]), inStoryOrder(this.db.encounters));
+  });
+
+  protected openPlace(map: string): void {
+    this.placeName.set(map);
+    this.mode.set('places');
+    this.scrollToSheet();
+  }
+
+  protected openPokemon(speciesId: number): void {
+    this.selectedId.set(speciesId);
+    this.mode.set('pokemon');
+    afterNextRender(() => this.select(speciesId, true), { injector: this.injector });
+  }
+
+  private scrollToSheet(): void {
+    const sheet = this.sheet()?.nativeElement;
+    if (sheet && sheet.getBoundingClientRect().top < 0) {
+      sheet.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+    }
+  }
 
   protected readonly moveGroups = computed(() => {
     const learnset = this.learnset();
