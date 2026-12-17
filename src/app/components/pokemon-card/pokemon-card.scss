@@ -489,26 +489,29 @@
   opacity: 0.5;
 }
 
-// One card per row on phones: identity and details on the left, moves on the right
+// One card per row on phones: the name and the details across the card, the moves two by two
 @media (width <= 600px) {
   :host(.wide-on-phone) .card:not(.skeleton) {
-    display: grid;
-    grid-template-rows: auto 1fr;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 6px 10px;
-
-    .card-head,
-    .details {
-      grid-column: 1;
+    .name {
+      font-size: 1rem;
     }
 
-    .details {
-      align-self: start;
+    .types {
+      max-width: 180px;
     }
 
-    .moves-section {
-      grid-row: 1 / span 2;
-      grid-column: 2;
+    .details dd {
+      white-space: normal;
+    }
+
+    .innates {
+      flex-flow: row wrap;
+      gap: 0 10px;
+    }
+
+    .moves {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     .move-name {
@@ -519,7 +522,12 @@
     }
   }
 
+  // An empty place: no room kept for a whole card
   :host(.wide-on-phone) .card.skeleton {
     min-height: 90px;
+
+    .skeleton-content {
+      display: none;
+    }
   }
 }

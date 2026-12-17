@@ -150,11 +150,11 @@
     margin-top: 4px;
   }
 
-  // two rows of 9 types: easier to tap
+  // three rows of 6 types: names readable, easier to tap
   .type-filters {
-    grid-template-columns: repeat(9, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     grid-auto-flow: row;
-    gap: 4px 2px;
+    gap: 4px;
   }
 
   .sort {
