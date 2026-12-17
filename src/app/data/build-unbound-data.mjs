@@ -204,7 +204,8 @@ for (const [id, constant] of MOVES.byId) {
   const target = field(body, 'target');
   const power = Number(field(body, 'power') ?? 0);
   const accuracy = Number(field(body, 'accuracy') ?? 0);
-  const priority = Number(field(body, 'priority') ?? 0);
+  // Signed byte, written unsigned for some moves (250: -6)
+  const priority = (Number(field(body, 'priority') ?? 0) << 24) >> 24;
   const move = {
     id,
     name: known?.name ?? cfruName ?? titleCase(constant),
