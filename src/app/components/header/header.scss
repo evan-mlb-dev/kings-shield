@@ -23,12 +23,25 @@
 
   app-load-save {
     justify-self: end;
+    min-width: 0;
+    max-width: 100%;
   }
 }
 
-@media (width <= 1220px) {
+// the save takes the room it needs: the tabs are no longer exactly in the middle
+@media (width <= 1680px) {
   .header {
-    grid-template-columns: 1fr auto;
+    grid-template-columns: max-content minmax(max-content, 1fr) minmax(0, max-content);
+
+    app-main-nav {
+      justify-self: center;
+    }
+  }
+}
+
+@media (width <= 1360px) {
+  .header {
+    grid-template-columns: max-content minmax(0, 1fr);
     gap: 8px 12px;
     height: auto;
     padding: 8px 12px;
