@@ -39,15 +39,32 @@
       </div>
 
       @if (mode() === 'places') {
-        <input
-          class="text-input"
-          type="search"
-          placeholder="Search a place or a Pokémon found there…"
-          aria-label="Search a place, or a Pokémon found there"
-          autocomplete="off"
-          [value]="placeSearch()"
-          (input)="placeSearch.set($any($event.target).value)"
-        />
+        <div class="filters">
+          <input
+            class="text-input wide"
+            type="search"
+            placeholder="Search a place or a Pokémon found there…"
+            aria-label="Search a place, or a Pokémon found there"
+            autocomplete="off"
+            [value]="placeSearch()"
+            (input)="placeSearch.set($any($event.target).value)"
+          />
+          <ng-container [ngTemplateOutlet]="abilityMoveFilters" />
+        </div>
+        <ng-container [ngTemplateOutlet]="typeChips" />
+        <div class="list-head">
+          <span class="count" role="status">{{ places().length }} places</span>
+          @if (placeSearch() || filtered()) {
+            <button
+              type="button"
+              class="link-button"
+              title="Clear the filters"
+              (click)="placeSearch.set(''); clearFilters()"
+            >
+              Clear
+            </button>
+          }
+        </div>
         @if (places().length) {
           <div class="list places" aria-label="Places">
             @for (place of places(); track place.map) {
@@ -66,7 +83,7 @@
             }
           </div>
         } @else {
-          <p class="empty">No place matches this search.</p>
+          <p class="empty">No place matches these filters.</p>
         }
       } @else {
         <div class="filters">
@@ -79,52 +96,10 @@
             [value]="name()"
             (input)="name.set($any($event.target).value)"
           />
-          <input
-            class="text-input"
-            type="search"
-            list="dex-abilities"
-            placeholder="Has the ability…"
-            aria-label="Filter by ability"
-            autocomplete="off"
-            [value]="abilityName()"
-            (input)="abilityName.set($any($event.target).value)"
-          />
-          <input
-            class="text-input"
-            type="search"
-            list="dex-moves"
-            placeholder="Learns the move…"
-            aria-label="Filter by move"
-            autocomplete="off"
-            [value]="moveName()"
-            (input)="moveName.set($any($event.target).value)"
-          />
-          <datalist id="dex-abilities">
-            @for (option of abilityNames(); track option) {
-              <option [value]="option"></option>
-            }
-          </datalist>
-          <datalist id="dex-moves">
-            @for (option of moveNames(); track option) {
-              <option [value]="option"></option>
-            }
-          </datalist>
+          <ng-container [ngTemplateOutlet]="abilityMoveFilters" />
         </div>
 
-        <div class="types" role="group" aria-label="Filter by type, up to two">
-          @for (type of types; track type) {
-            <button
-              type="button"
-              class="type-chip"
-              [class.selected]="isPicked(type)"
-              [attr.aria-pressed]="isPicked(type)"
-              [title]="type"
-              (click)="toggleType(type)"
-            >
-              <app-type-icon [name]="type" variant="square" />
-            </button>
-          }
-        </div>
+        <ng-container [ngTemplateOutlet]="typeChips" />
 
         <div class="list-head">
           <span class="count" role="status">{{ visible().length }} Pokémon</span>
@@ -210,6 +185,8 @@
               </section>
             }
           </div>
+        } @else {
+          <p class="empty card">No place has Pokémon of these types.</p>
         }
       } @else {
         @if (selected(); as entry) {
@@ -542,3 +519,53 @@
     </div>
   </div>
 </section>
+
+<ng-template #typeChips>
+  <div class="types" role="group" aria-label="Filter by type, up to two">
+    @for (type of types; track type) {
+      <button
+        type="button"
+        class="type-chip"
+        [class.selected]="isPicked(type)"
+        [attr.aria-pressed]="isPicked(type)"
+        [title]="type"
+        (click)="toggleType(type)"
+      >
+        <app-type-icon [name]="type" variant="square" />
+      </button>
+    }
+  </div>
+</ng-template>
+
+<ng-template #abilityMoveFilters>
+  <input
+    class="text-input"
+    type="search"
+    list="dex-abilities"
+    placeholder="Has the ability…"
+    aria-label="Filter by ability"
+    autocomplete="off"
+    [value]="abilityName()"
+    (input)="abilityName.set($any($event.target).value)"
+  />
+  <input
+    class="text-input"
+    type="search"
+    list="dex-moves"
+    placeholder="Learns the move…"
+    aria-label="Filter by move"
+    autocomplete="off"
+    [value]="moveName()"
+    (input)="moveName.set($any($event.target).value)"
+  />
+  <datalist id="dex-abilities">
+    @for (option of abilityNames(); track option) {
+      <option [value]="option"></option>
+    }
+  </datalist>
+  <datalist id="dex-moves">
+    @for (option of moveNames(); track option) {
+      <option [value]="option"></option>
+    }
+  </datalist>
+</ng-template>

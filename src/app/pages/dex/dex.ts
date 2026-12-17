@@ -1,4 +1,5 @@
 import { CdkVirtualScrollViewport, ScrollingModule } from '@angular/cdk/scrolling';
+import { NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender,
   Component,
@@ -78,6 +79,7 @@ const plain = (text: string) =>
 @Component({
   selector: 'app-dex-page',
   imports: [
+    NgTemplateOutlet,
     ScrollingModule,
     ArchetypeIcon,
     ItemIcon,
@@ -154,7 +156,7 @@ export class DexPage {
   protected readonly name = signal('');
   protected readonly abilityName = linkedSignal(() => this.db.game() && '');
   protected readonly moveName = linkedSignal(() => this.db.game() && '');
-  private readonly pickedTypes = signal<readonly string[]>([]);
+  protected readonly pickedTypes = signal<readonly string[]>([]);
   protected readonly sort = signal<Sort>('dex');
 
   protected readonly abilityNames = computed(() => {
@@ -439,24 +441,48 @@ export class DexPage {
     });
   });
 
-  /** Places whose name, or one of whose Pokémon, matches the search */
+  /** Passes the filters of the list: every type picked (monotype runs), the ability, the move */
+  private readonly ofPickedTypes = computed(() => {
+    const picked = this.pickedTypes();
+    const abilities = this.withAbility();
+    const learners = this.withMove();
+    const random = this.randomAbilities();
+    return (speciesId: number) => {
+      const species = this.db.species.get(speciesId);
+      if (!species) return false;
+      const own = species.types.map((t) => t.name);
+      const abilityIds = [
+        ...randomizedAbilityIds(species.abilityIds, speciesId, random),
+        ...(species.innateIds ?? []),
+      ];
+      return (
+        picked.every((type) => own.includes(type)) &&
+        (!abilities || abilityIds.some((id) => abilities.has(id))) &&
+        (!learners || learners.has(speciesId))
+      );
+    };
+  });
+
+  /**
+   * Places whose name, or one of whose Pokémon, matches the search, and which have Pokémon of the
+   * picked types: only those are counted
+   */
   protected readonly places = computed(() => {
     const query = plain(this.placeSearch());
-    if (!query) return this.allPlaces();
-    return this.allPlaces().filter(
-      (place) =>
+    const typed = this.ofPickedTypes();
+    return this.allPlaces().flatMap((place) => {
+      const ids = [...place.ids].filter(typed);
+      const found =
+        !query ||
         plain(place.map).includes(query) ||
-        [...place.ids].some((id) => plain(this.db.species.get(id)?.name ?? '').includes(query)),
-    );
+        ids.some((id) => plain(this.db.species.get(id)?.name ?? '').includes(query));
+      return found && ids.length ? [{ ...place, count: ids.length }] : [];
+    });
   });
 
   private readonly placeName = linkedSignal(() => this.place() ?? '');
   protected readonly selectedPlace = computed(
-    () =>
-      this.allPlaces().find((p) => p.map === this.placeName()) ??
-      this.places()[0] ??
-      this.allPlaces()[0] ??
-      null,
+    () => this.places().find((p) => p.map === this.placeName()) ?? this.places()[0] ?? null,
   );
 
   /** The Pokémon of the place, way by way */
@@ -464,18 +490,26 @@ export class DexPage {
     const place = this.selectedPlace();
     if (!place) return [];
     const name = (id: number) => this.db.species.get(id)?.name ?? `#${id}`;
+    const typed = this.ofPickedTypes();
     const groups = ENCOUNTER_METHODS.flatMap(([method, how]) => {
-      const slots = (place.tables[method] ?? []).map(([min, max, id, chance]) => ({
-        id,
-        name: name(id),
-        levels: levelsOf(min, max),
-        chance: chance as number | null,
-      }));
+      const slots = (place.tables[method] ?? [])
+        .filter(([, , id]) => typed(id))
+        .map(([min, max, id, chance]) => ({
+          id,
+          name: name(id),
+          levels: levelsOf(min, max),
+          chance: chance as number | null,
+        }));
       return slots.length ? [{ how: how as string, slots }] : [];
     });
     for (const battle of [0, 1]) {
       const slots = (place.gifts ?? [])
-        .filter(([, b]) => b === battle)
+        .filter(
+          ([id, b], i, all) =>
+            b === battle &&
+            typed(id) &&
+            all.findIndex(([other, ob]) => other === id && ob === b) === i,
+        )
         .map(([id]) => ({ id, name: name(id), levels: '', chance: null }));
       if (slots.length) groups.push({ how: giftLabel(battle), slots });
     }

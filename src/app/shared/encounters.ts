@@ -52,7 +52,12 @@ export function encountersOf(
           found.push({ map: place.map, how, levels: levelsOf(min, max), chance });
       }
     }
+    const given = new Set<string>();
     for (const [id, battle] of place.gifts ?? []) {
+      // Listed twice in some places
+      const key = `${id}:${battle}`;
+      if (given.has(key)) continue;
+      given.add(key);
       if (speciesIds.has(id))
         found.push({ map: place.map, how: giftLabel(battle), levels: '', chance: null });
     }
