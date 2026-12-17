@@ -4,8 +4,12 @@ import { PokemonDb } from '../../models/pokemon/pokemon-db';
 import {
   createStarterSave,
   isTrainerName,
+  type Season,
+  SEASONS,
   STARTER_SAVE_NAME,
+  TRAINER_GENDERS,
   TRAINER_NAME_LENGTH,
+  type TrainerGender,
 } from '../../services/elite-redux-starter';
 import { SaveFileParser } from '../../services/save-file-parser';
 import { PokemonSprite } from '../../shared/icons/pokemon-sprite';
@@ -31,6 +35,26 @@ function readCreated(): string | null {
     return sessionStorage.getItem(CREATED_KEY);
   } catch {
     return null;
+  }
+}
+
+// The player keeps the same character and season from a run to the next
+const GENDER_KEY = 'king_shield_starter_gender';
+const SEASON_KEY = 'king_shield_starter_season';
+
+function readChoice<T extends string>(key: string, options: readonly T[], fallback: T): T {
+  try {
+    return options.find((option) => option === localStorage.getItem(key)) ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function keepChoice(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Storage unavailable: chosen again next time
   }
 }
 
@@ -145,6 +169,14 @@ export class StarterDraftPanel {
     };
   });
 
+  protected readonly genders = TRAINER_GENDERS;
+  protected readonly seasons = SEASONS;
+  protected readonly gender = signal(readChoice(GENDER_KEY, TRAINER_GENDERS, 'Boy'));
+  protected readonly season = signal(readChoice(SEASON_KEY, SEASONS, 'Autumn'));
+  /** Changed since the save was made */
+  private readonly touched = signal(false);
+  protected readonly choicesChanged = computed(() => this.created() && this.touched());
+
   private readonly createdFor = signal(readCreated());
   protected readonly created = computed(
     () => this.done() && this.createdFor() === this.draft()?.id && !!this.gameState.pkmnData(),
@@ -182,6 +214,18 @@ export class StarterDraftPanel {
     if (index !== null) this.soulLink.pickStarter(index);
   }
 
+  protected setGender(gender: TrainerGender): void {
+    this.gender.set(gender);
+    this.touched.set(true);
+    keepChoice(GENDER_KEY, gender);
+  }
+
+  protected setSeason(season: Season): void {
+    this.season.set(season);
+    this.touched.set(true);
+    keepChoice(SEASON_KEY, season);
+  }
+
   protected async createSave(): Promise<void> {
     const state = this.state();
     if (!state || !this.done() || this.busy()) return;
@@ -201,7 +245,12 @@ export class StarterDraftPanel {
       const trainerName = this.name().trim();
       const bytes = createStarterSave(
         new Uint8Array(await response.arrayBuffer()),
-        { trainerName, species: picksOf(state.draft, state.side) },
+        {
+          trainerName,
+          species: picksOf(state.draft, state.side),
+          gender: this.gender(),
+          season: this.season(),
+        },
         this.db,
         this.parser,
       );
@@ -214,6 +263,7 @@ export class StarterDraftPanel {
       this.gameState.setPkmnData(parsed);
       this.saveBytes.set(bytes, true);
       this.createdFor.set(state.draft.id);
+      this.touched.set(false);
       try {
         sessionStorage.setItem(CREATED_KEY, state.draft.id);
       } catch {
