@@ -1,8 +1,8 @@
 import { Component, computed, inject } from '@angular/core';
-import { PokemonDb } from '../../models/pokemon/pokemon-db';
 import { Analytics } from '../../services/analytics';
 import { gameVersion } from '../../services/game-version';
 import { SaveFileParser } from '../../services/save-file-parser';
+import { EliteReduxEditionState } from '../../states/elite-redux-edition';
 import { GameStateService } from '../../states/game-state';
 import { SaveBytesState } from '../../states/save-bytes';
 
@@ -19,7 +19,7 @@ export class LoadSave {
   protected gameState = inject(GameStateService);
   private saveBytes = inject(SaveBytesState);
   private analytics = inject(Analytics);
-  private db = inject(PokemonDb);
+  private editions = inject(EliteReduxEditionState);
 
   /** Game of the loaded save, with its version when the save has it */
   protected readonly game = computed(() => {
@@ -48,9 +48,9 @@ export class LoadSave {
             return;
           }
           // The game's data first: everything shown next reads it
-          await this.db.useGame(parseResult.game ?? 'radical-red');
+          const save = await this.editions.prepare(parseResult);
           this.gameState.setSaveName(file.name);
-          this.gameState.setPkmnData(parseResult);
+          this.gameState.setPkmnData(save);
           // Kept byte for byte for the Save Editor
           this.saveBytes.set(new Uint8Array(arrayBuffer));
           this.analytics.event('save-loaded');

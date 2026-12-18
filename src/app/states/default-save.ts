@@ -1,6 +1,6 @@
 import { inject } from '@angular/core';
-import { PokemonDb } from '../models/pokemon/pokemon-db';
 import { SaveFileParser } from '../services/save-file-parser';
+import { EliteReduxEditionState } from './elite-redux-edition';
 import { GameStateService } from './game-state';
 import { SaveBytesState } from './save-bytes';
 
@@ -10,16 +10,20 @@ export async function loadDefaultSave(): Promise<void> {
   const gameState = inject(GameStateService);
   const saveBytes = inject(SaveBytesState);
   const parser = inject(SaveFileParser);
-  const db = inject(PokemonDb);
+  const editions = inject(EliteReduxEditionState);
   // A save from an earlier visit: its game's data must be there before anything is shown
   const cached = gameState.pkmnData();
-  if (cached) await db.useGame(cached.game ?? 'radical-red');
-  // Kept before the site read the version of the game
-  if (cached?.game === 'elite-redux' && cached.saveVersion === undefined) {
+  if (cached?.game === 'elite-redux' && !cached.edition) {
+    // Kept before the site read the version of the game: 2.65 final was not supported then
     const bytes = saveBytes.bytes();
-    const saveVersion = bytes && parser.parseSaveFile(bytes.slice().buffer)?.saveVersion;
-    if (saveVersion) gameState.pkmnData.update((data) => data && { ...data, saveVersion });
-  }
+    const read = bytes && parser.parseSaveFile(bytes.slice().buffer);
+    const saveVersion = read?.saveVersion ?? cached.saveVersion;
+    const edition = read?.edition ?? '2.65.5';
+    gameState.replaceSaveData(
+      await editions.prepare({ ...cached, saveVersion, edition }),
+      new Map(),
+    );
+  } else if (cached) await editions.prepare(cached);
   if (cached || saveBytes.bytes()) return;
 
   try {
@@ -31,9 +35,9 @@ export async function loadDefaultSave(): Promise<void> {
 
     const parsed = parser.parseSaveFile(buffer);
     if (!parsed) throw new Error('unreadable save');
-    await db.useGame(parsed.game ?? 'radical-red');
+    const save = await editions.prepare(parsed);
     gameState.setSaveName(DEFAULT_SAVE_NAME);
-    gameState.setPkmnData(parsed);
+    gameState.setPkmnData(save);
     saveBytes.set(new Uint8Array(buffer));
   } catch (error) {
     console.warn('Demo save not loaded:', error);

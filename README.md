@@ -27,7 +27,7 @@ Works on desktop and on phones, with nothing to install.
 
 ### Elite Redux
 
-Made for version 2.65.
+Made for versions 2.65.5.2b and 2.65 final. The site tells them apart from the save and loads the data of the right one.
 
 - **Innates** everywhere, with the level that unlocks each of them.
 - **Locations**: the wild, gift and static Pokémon of each place, in the order of a run, with their levels and chances. The type, ability and move filters help to plan a monotype run.

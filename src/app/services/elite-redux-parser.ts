@@ -1,3 +1,5 @@
+import mapScripts from '../data/elite-redux/map-scripts.json';
+import { type EliteReduxEdition, withEdition } from '../shared/elite-redux-edition';
 import type { ParsedPokemon, Stats } from '../models/pokemon/pokemon';
 import { BALLS } from '../shared/balls';
 import { tintOf } from '../shared/individual-colors';
@@ -38,6 +40,16 @@ const FLAG_GAME_CLEAR = 2885;
 /** Script variables, 16 bits each */
 export const VARS = FLAGS + 768;
 const VAR_SAVE_VERSION = 0x6a;
+/** Every 2.65, the final one included */
+const LAST_SAVE_VERSION = 1049;
+/** Where the player is: group and number of the map */
+const MAP = 2 * DATA_SIZE + 4;
+/** Characters of this map (64 of 24 bytes) */
+const CHARACTERS = FLAGS - 64 * 24;
+const MAP_SCRIPTS = mapScripts as unknown as Readonly<Record<string, [number, number]>>;
+/** Addresses of the game itself */
+const ROM = 0x08000000;
+const ROM_SIZE = 0x02000000;
 /** Badges 1 to 8 follow */
 const FLAG_FIRST_BADGE = 2889;
 /** Level cap by option (Easy, More, Elite), then by highest badge; the League counts as the 9th */
@@ -100,6 +112,30 @@ export function eliteReduxData(view: DataView, sections: ReadonlyMap<number, num
   }
   return data;
 }
+
+/**
+ * Version that last wrote the save. Its number is the same in 2.65.5 and 2.65 final, but the save
+ * also keeps the characters of the map the player is on, with the address of their script in the
+ * game, written again each time the player continues. The scripts of 2.65 final are about 0x10900
+ * bytes further. map-scripts.json has, by map, one of its characters and its address in 2.65.5.2b.
+ */
+function eliteReduxEdition(
+  data: Uint8Array,
+  view: DataView,
+  mons: readonly ParsedPokemon[],
+): EliteReduxEdition | undefined {
+  if (eliteReduxSaveVersion(data) > LAST_SAVE_VERSION) return '2.65-final';
+  // Pokémon and moves 2.65.5 does not have
+  if (mons.some((mon) => isFinalOnly(mon.speciesId) || mon.moves.some((id) => id > 1040))) {
+    return '2.65-final';
+  }
+  const [character, address] = MAP_SCRIPTS[`${data[MAP]}.${data[MAP + 1]}`] ?? [];
+  if (character === undefined || address === undefined) return undefined;
+  const script = view.getUint32(CHARACTERS + character * 24 + 16, true) - ROM;
+  if (script <= 0 || script >= ROM_SIZE) return undefined;
+  return script - address > 0x8000 ? '2.65-final' : '2.65.5';
+}
+const isFinalOnly = (speciesId: number) => speciesId >= 2340 && speciesId <= 2352;
 
 /** Number of the version that last wrote the save */
 export function eliteReduxSaveVersion(data: Uint8Array): number {
@@ -240,7 +276,8 @@ export function parseEliteRedux(
     if ((data[ITEM_FLAGS + (id >>> 3)] >>> (id & 7)) & 1) owned.push(id);
   }
 
-  return {
+  const edition = eliteReduxEdition(data, view, [...team, ...pc]);
+  const save: ParsedSave = {
     game: 'elite-redux',
     team,
     pc,
@@ -257,4 +294,5 @@ export function parseEliteRedux(
     evsDisabled: (view.getUint16(OPTIONS + 4, true) & 0x4) === 0,
     randomizer,
   };
+  return edition ? withEdition(save, edition) : save;
 }
