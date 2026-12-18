@@ -504,11 +504,12 @@
                     <app-nature-picker [value]="nature()" (valueChange)="nature.set($event)" />
                   </div>
 
-                  @if (previewMon(); as mon) {
+                  @if (previewMon()) {
                     <app-ability-panel
                       [options]="abilityChoices()"
                       [value]="ability()"
-                      [innates]="mon.innates"
+                      [innates]="innates()"
+                      [mega]="mega()"
                       [innatesKnown]="!entry.parsed.unknown?.innates"
                       (valueChange)="chooseAbility($event)"
                     />

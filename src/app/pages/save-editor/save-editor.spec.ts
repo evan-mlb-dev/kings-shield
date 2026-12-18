@@ -48,6 +48,44 @@ describe.skipIf(!existsSync(SAVE_PATH))('Save Editor, recommended builds (real s
     await fixture.whenStable();
   }
 
+  it('shows the abilities and innates of the Mega its stone gives', async () => {
+    await select(6, 50);
+    const names = () => ({
+      abilities: page.abilityChoices().map((c: { name: string }) => c.name),
+      innates: page.innates().map((i: { ability: { name: string } }) => i.ability.name),
+    });
+    const of = (id: number) => {
+      const { abilityIds, innateIds } = db.species.get(id)!;
+      const name = (ability: number) => db.abilities.get(ability)!.name;
+      return {
+        abilities: [
+          ...new Set(
+            [1, 2, 0]
+              .map((i) => abilityIds[i])
+              .filter(Boolean)
+              .map(name),
+          ),
+        ],
+        innates: innateIds!.filter(Boolean).map(name),
+      };
+    };
+    const charizard = names();
+    expect(charizard).toEqual(of(6));
+    for (const [stone, mega] of db.megas.get(6)!) {
+      page.heldItem.set(stone);
+      await fixture.whenStable();
+      expect(names()).toEqual(of(mega));
+      expect(names()).not.toEqual(charizard);
+      expect(fixture.nativeElement.querySelector('app-ability-panel .mega').textContent).toMatch(
+        /^Mega [XYZ]$/,
+      );
+    }
+    page.heldItem.set(0);
+    await fixture.whenStable();
+    expect(names()).toEqual(charizard);
+    expect(fixture.nativeElement.querySelector('app-ability-panel .mega')).toBeNull();
+  });
+
   it('writes what is available, and only shows the rest', async () => {
     await select(2290, 40); // Klefki Redux: Gear Up comes at level 56
     const [{ build }] = buildChoices(2290, db);

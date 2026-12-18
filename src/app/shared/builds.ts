@@ -100,7 +100,7 @@ export interface BuildChoice {
 }
 
 /** What a form adds to the name of its species: "Charizard Mega X" → "Mega X" */
-function formName(form: string, species: string): string {
+export function formName(form: string, species: string): string {
   const known = new Set(species.split(' '));
   return (
     form

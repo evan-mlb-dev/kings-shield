@@ -55,6 +55,11 @@ const FINAL_ONLY = {
     ITEM_AERODACTYLITE_R: { description: 'Enables Aerodactyl Redux to Mega Evolve.', icon: 750 },
     ITEM_RAICHUNITE_R: { description: 'Enables Raichu Redux to Mega Evolve.', icon: 745 },
   },
+  // From, item, Mega
+  megas: [
+    ['SPECIES_AERODACTYL_REDUX', 'ITEM_AERODACTYLITE_R', 2345],
+    ['SPECIES_RAICHU_REDUX', 'ITEM_RAICHUNITE_R', 2349],
+  ],
 };
 const spriteDir = new URL('../../../public/images/pokemon/elite-redux/', import.meta.url);
 
@@ -403,11 +408,23 @@ const NOT_DRAFTED =
 // Rare and legendary shinies: [species ID, tier, palette file, picture file]
 const tierSprites = [];
 const shinyTiers = {};
+// What a Pokémon becomes in battle with an item: [item ID, species ID] by species
+const megas = {};
+const itemIds = new Map(er.items.map((i) => [i.NAME, i.id]));
+const addMega = (from, item, to) => {
+  const base = speciesId.get(from);
+  if (species[base] && species[to] && itemIds.has(item))
+    (megas[base] ??= []).push([itemIds.get(item), to]);
+};
 for (const block of blocks(await (await get(`${CONFIG}SpeciesList.textproto`)).text(), 'species')) {
   if (/^ {2}(mega|primal|battle_form) \{/m.test(block))
     battleOnly.add(/^ {2}id: (\w+)/m.exec(block)?.[1]);
   const id = speciesId.get(/^ {2}id: (\w+)/m.exec(block)?.[1]);
   if (species[id] && !NOT_DRAFTED.test(block)) draftPool.push(id);
+  for (const [, from, item] of block.matchAll(
+    /^ {2}(?:mega|primal) \{\n {4}from: (\w+)\n {4}item: (\w+)/gm,
+  ))
+    addMega(from, item, id);
   // Multi-Headed: one hit per head
   const heads = /^ {2}heads: (\d)/m.exec(block)?.[1];
   if (heads && species[id]) species[id].heads = Number(heads);
@@ -420,9 +437,13 @@ for (const block of blocks(await (await get(`${CONFIG}SpeciesList.textproto`)).t
     shinyTiers[id] = [...(shinyTiers[id] ?? []), tier];
   });
 }
+// Newer than the public configuration
+addMega('SPECIES_SALAMENCE_REDUX', 'ITEM_SALAMENCITE_R', 2327);
+addMega('SPECIES_METAGROSS_REDUX', 'ITEM_METAGROSSITE_R', 2331);
 if (FINAL) {
   for (const name of FINAL_ONLY.battleOnly) battleOnly.add(name);
   draftPool.push(...FINAL_ONLY.drafted.map((name) => speciesId.get(name)));
+  for (const mega of FINAL_ONLY.megas) addMega(...mega);
 }
 const ITEM_FORMS = /_MEGA|_PRIMAL|^SPECIES_(ARCEUS|SILVALLY|GENESECT|OGERPON)/;
 const groups = new Map();
@@ -557,6 +578,7 @@ await writeFile(
     learnsets,
     evolutions,
     forms,
+    megas,
     shinyTiers,
     smogon,
     sprites,
