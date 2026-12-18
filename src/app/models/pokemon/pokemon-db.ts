@@ -1,4 +1,4 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, signal, untracked } from '@angular/core';
 import {
   Ability,
   type AbilityEffect,
@@ -30,6 +30,7 @@ import weightsJson from '../../data/weights.json';
 import { abilitiesByName, abilityParts } from '../../shared/ability-parts';
 import { type ArchetypeId, archetypesByAbility } from '../../shared/archetypes';
 import type { RawBuild } from '../../shared/builds';
+import type { EliteReduxEdition } from '../../shared/elite-redux-edition';
 import type { GrowthRate } from '../../shared/experience';
 import { itemRules } from '../../shared/item-rules';
 import { type MoveHits, neverHitsAgain, officialHits } from '../../shared/move-hits';
@@ -147,7 +148,16 @@ const RADICAL_RED: GameData = {
       : ((growthRates[s.dex] as GrowthRate | undefined) ?? null),
 };
 
-async function loadGameData(game: GameId): Promise<GameData> {
+/** Elite Redux 2.65 final: its data, and the builds that are not those of 2.65.5 */
+async function loadFinal() {
+  const [data, builds] = await Promise.all([
+    import('../../data/elite-redux/game-data-final.json'),
+    import('../../data/elite-redux/builds-final.json'),
+  ]);
+  return { data: data.default as unknown as GameData, builds: builds.default };
+}
+
+async function loadGameData(game: GameId, edition: EliteReduxEdition | null): Promise<GameData> {
   switch (game) {
     case 'unbound':
       return {
@@ -156,13 +166,18 @@ async function loadGameData(game: GameId): Promise<GameData> {
       };
     case 'elite-redux': {
       const [data, builds, archetypes] = await Promise.all([
-        import('../../data/elite-redux/game-data.json'),
+        edition === '2.65-final'
+          ? loadFinal()
+          : import('../../data/elite-redux/game-data.json').then((json) => ({
+              data: json.default as unknown as GameData,
+              builds: {},
+            })),
         import('../../data/elite-redux/builds.json'),
         import('../../data/elite-redux/ability-archetypes.json'),
       ]);
       return {
-        ...(data.default as unknown as GameData),
-        builds: builds.default,
+        ...data.data,
+        builds: { ...builds.default, ...data.builds } as Record<string, RawBuild[]>,
         archetypes: archetypes.default,
       };
     }
@@ -190,8 +205,10 @@ export class PokemonDb implements PokemonLookup {
   /** Elite Redux: species ID -> the shinies it has on top of the usual one */
   readonly shinyTiers = new Map<number, readonly ShinyTierName[]>();
 
-  /** Game whose data is loaded */
-  readonly game = signal<GameId>('radical-red');
+  /** Game whose data is loaded; tells its readers even when only the version changes */
+  readonly game = signal<GameId>('radical-red', { equal: () => false });
+  /** Elite Redux: version whose data is loaded */
+  readonly edition = signal<EliteReduxEdition | null>(null);
 
   /** Learnsets and evolutions of the loaded game, when it is not Radical Red */
   learnsets?: unknown;
@@ -231,9 +248,11 @@ export class PokemonDb implements PokemonLookup {
   }
 
   /** Loads the data of a game (other games than Radical Red are downloaded the first time) */
-  async useGame(game: GameId): Promise<void> {
-    if (game === this.game()) return;
-    this.fill(await loadGameData(game), game);
+  async useGame(game: GameId, version: EliteReduxEdition = '2.65.5'): Promise<void> {
+    const edition = game === 'elite-redux' ? version : null;
+    if (untracked(() => game === this.game() && edition === this.edition())) return;
+    this.fill(await loadGameData(game, edition), game);
+    this.edition.set(edition);
     this.game.set(game);
   }
 

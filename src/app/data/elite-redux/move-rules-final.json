@@ -1,0 +1,134 @@
+{
+  "abilities": {
+    "355": [
+      {
+        "category": "physical",
+        "text": "+20% of Speed",
+        "plus": "spe"
+      }
+    ],
+    "372": [
+      {
+        "category": "physical",
+        "text": "uses Speed",
+        "uses": "spe"
+      }
+    ],
+    "551": [
+      {
+        "category": "special",
+        "text": "uses Speed",
+        "uses": "spe"
+      }
+    ],
+    "970": [
+      {
+        "heads": 2,
+        "extraHits": 1.25,
+        "text": "hits twice, the 2nd time at 25%"
+      },
+      {
+        "heads": 3,
+        "extraHits": 1.35,
+        "text": "hits 3 times, then at 20% and 15%"
+      }
+    ],
+    "1086": [
+      {
+        "types": ["Water"],
+        "x": 2
+      }
+    ],
+    "1087": [
+      {
+        "types": ["Fighting"],
+        "x": 2
+      }
+    ],
+    "1088": [
+      {
+        "flags": ["punch", "kick"],
+        "x": 1.5
+      }
+    ],
+    "1091": [
+      {
+        "flags": ["sound"],
+        "text": "always crits"
+      }
+    ],
+    "1093": [
+      {
+        "when": "without a held item",
+        "x": 1.5
+      }
+    ],
+    "1095": [
+      {
+        "when": "against a foe with a status",
+        "x": 1.25
+      }
+    ],
+    "1097": [
+      {
+        "flags": ["horn"],
+        "x": 1.3
+      }
+    ],
+    "1107": [
+      {
+        "types": ["Fairy"],
+        "when": "at 1/3 HP or less",
+        "x": 1.5
+      },
+      {
+        "types": ["Fairy"],
+        "x": 1.2
+      }
+    ],
+    "1108": [
+      {
+        "types": ["Fairy"],
+        "when": "at 1/3 HP or less",
+        "x": 1.8
+      },
+      {
+        "types": ["Fairy"],
+        "x": 1.3
+      }
+    ],
+    "1112": [
+      {
+        "heads": 2,
+        "extraHits": 1.25,
+        "text": "hits twice, the 2nd time at 25%"
+      },
+      {
+        "heads": 3,
+        "extraHits": 1.35,
+        "text": "hits 3 times, then at 20% and 15%"
+      }
+    ],
+    "1118": [
+      {
+        "flags": ["slicing"],
+        "x": 1.3
+      }
+    ]
+  },
+  "moves": {
+    "143": ["contact", "sheerForce"],
+    "323": ["pulse"],
+    "333": ["contact", "multiHit"],
+    "438": ["contact", "hammer", "sheerForce"],
+    "911": ["contact", "reckless", "hammer"],
+    "1008": ["sound"],
+    "1014": ["sheerForce", "throwing"],
+    "1015": ["throwing", "sheerForce"],
+    "1017": ["throwing", "sheerForce"],
+    "1028": ["sheerForce"],
+    "1041": ["air"],
+    "1042": ["sound", "sheerForce"],
+    "1043": ["kick", "sheerForce"]
+  }
+}
