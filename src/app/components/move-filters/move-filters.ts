@@ -51,6 +51,14 @@ const EFFECTS: readonly {
     // A sun over the ground
     path: 'M4 12h24M11.5 12a4.5 4.5 0 0 1 9 0M16 1.5v3M8 4l2.2 2.2M24 4l-2.2 2.2',
   },
+  {
+    kind: 'stall',
+    label: 'Stall',
+    hint: 'Moves that heal, protect, set a screen or a substitute',
+    color: '#3d63a8',
+    // A shield with a cross
+    path: 'M16 1l5.5 1.7v3.6c0 3-2.2 5.2-5.5 6.5-3.3-1.3-5.5-3.5-5.5-6.5V2.7zM16 4v5M13.5 6.5h5',
+  },
 ];
 
 @Component({

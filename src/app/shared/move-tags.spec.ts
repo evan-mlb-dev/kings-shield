@@ -66,6 +66,35 @@ describe('move tags', () => {
     );
   });
 
+  it('finds the moves that heal or protect', async () => {
+    for (const game of ['radical-red', 'unbound', 'elite-redux', 'renegade-platinum'] as const) {
+      const stall = await tagged(game, 'stall');
+      expect(stall).toEqual(
+        expect.arrayContaining([
+          'Recover',
+          'Wish',
+          'Protect',
+          'Reflect',
+          'Leech Seed',
+          'Substitute',
+        ]),
+      );
+      // Attacks that drain, speed, defense and status have their own filter or none
+      for (const name of ['Giga Drain', 'Tailwind', 'Iron Defense', 'Toxic'])
+        expect(stall).not.toContain(name);
+    }
+    expect(await tagged('radical-red', 'stall')).toEqual(
+      expect.arrayContaining(["King's Shield", 'Aurora Veil', 'Roost', 'Shore Up']),
+    );
+    // Elite Redux gives them another effect
+    const changed = ['Barrier', 'Smokescreen', 'Mind Reader', 'Camouflage'];
+    const redux = await tagged('elite-redux', 'stall');
+    expect(redux).toHaveLength(55);
+    expect(redux).toEqual(expect.arrayContaining(changed));
+    const platinum = await tagged('renegade-platinum', 'stall');
+    for (const name of changed) expect(platinum).not.toContain(name);
+  });
+
   it('finds the moves sure to raise stats or lower those of the foe', async () => {
     for (const game of ['radical-red', 'unbound', 'elite-redux', 'renegade-platinum'] as const) {
       const stats = await tagged(game, 'stats');

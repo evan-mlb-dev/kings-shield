@@ -41,6 +41,15 @@ const TAGGED: Readonly<Record<MoveTag, ReadonlySet<string>>> = {
     poisonpowder sing sleeppowder spore stunspore thunderwave toxic toxicthread willowisp yawn
     zapcannon
   `),
+  /** Heal, protect, set a screen or a substitute. Not the attacks that drain HP */
+  stall: keys(`
+    aquaring aromatherapy auroraveil banefulbunker burningbulwark craftyshield detect endure
+    floralhealing healbell healingwish healorder healpulse ingrain junglehealing kingsshield
+    leechseed lifedew lightscreen luckychant lunarblessing lunardance matblock milkdrink mist
+    moonlight morningsun obstruct painsplit protect purify quickguard recover reflect refresh rest
+    revivalblessing roost safeguard shoreup silktrap slackoff softboiled spikyshield substitute
+    swallow synthesis wideguard wish
+  `),
 };
 
 const TAGS = Object.keys(TAGGED) as MoveTag[];
