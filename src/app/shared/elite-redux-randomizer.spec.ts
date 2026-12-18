@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { PokemonDb } from '../models/pokemon/pokemon-db';
 import { Pokemon } from '../services/pokemon.models';
 import { type ParsedPokemon, SaveFileParser } from '../services/save-file-parser';
-import { randomizeEliteReduxMove } from './elite-redux-randomizer';
+import { randomizeEliteReduxAbility, randomizeEliteReduxMove } from './elite-redux-randomizer';
 import { learnableMoves } from './learnset';
 
 const SAVE_PATH = resolve(process.cwd(), 'test-data/elite-redux-all-random.sav');
@@ -93,6 +93,15 @@ describe('Elite Redux randomizer', () => {
       expect(move).toBeGreaterThan(0);
       expect(move).toBeLessThan(1041);
       expect([464, 931]).not.toContain(move);
+    }
+  });
+
+  it('never give Two-Faced nor Versatile, kept by the Pokémon that have them', () => {
+    for (const id of [785, 1079]) {
+      expect(randomizeEliteReduxAbility(id, 25, { personality: 7 })).toBe(id);
+    }
+    for (let personality = 0; personality < 20000; personality++) {
+      expect([785, 1079]).not.toContain(randomizeEliteReduxAbility(65, 25, { personality }));
     }
   });
 });

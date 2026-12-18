@@ -95,7 +95,7 @@ const ABILITIES_COUNT = 1084;
  */
 const BANNED_ABILITIES = new Set([
   0, 25, 36, 59, 121, 122, 161, 167, 176, 208, 209, 210, 211, 225, 241, 248, 258, 266, 267, 369,
-  455, 530, 561, 563, 669, 693, 734, 746, 774, 776, 778, 779, 791, 828, 884, 885, 949,
+  455, 530, 561, 563, 669, 693, 734, 746, 774, 776, 778, 779, 785, 791, 828, 884, 885, 949, 1079,
 ]);
 
 /** The ability or innate the Pokémon has in place of this one (RandomizeAbility, RandomizeInnate) */
