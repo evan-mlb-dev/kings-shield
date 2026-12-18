@@ -1,7 +1,7 @@
 {
   "name": "King's Shield",
   "short_name": "King's Shield",
-  "description": "Radical Red team builder",
+  "description": "Team builder, save editor and Dex for Pokémon ROM hacks",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
