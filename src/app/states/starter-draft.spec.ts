@@ -40,12 +40,25 @@ describe('Starter draft', () => {
     expect(db.draftPool.some((id) => / (Mega|Primal)\b/.test(db.species.get(id)!.name))).toBe(
       false,
     );
-    const names = db.draftPool.map((id) => db.species.get(id)!.name);
-    expect(names).not.toContain('Unown');
-    // Weak until it evolves
-    expect(names).toContain('Magikarp');
     await db.useGame('radical-red');
   });
+
+  it.each(['2.65.5', '2.65-final'] as const)(
+    'offers only 400 base stats or more (%s)',
+    async (edition) => {
+      const db = TestBed.inject(PokemonDb);
+      await db.useGame('elite-redux', edition);
+      const totals = db.draftPool.map((id) =>
+        Object.values(db.species.get(id)!.baseStats).reduce((sum, stat) => sum + stat, 0),
+      );
+      expect(Math.min(...totals)).toBeGreaterThanOrEqual(400);
+      const names = db.draftPool.map((id) => db.species.get(id)!.name);
+      // Strong only once it evolves
+      expect(names).not.toContain('Magikarp');
+      expect(names).toContain('Gyarados');
+      await db.useGame('radical-red');
+    },
+  );
 
   it('picks 1, 2, 2, 2 then 1, until both have 4 Pokémon', () => {
     let current = draft({ first: 'guest' });
