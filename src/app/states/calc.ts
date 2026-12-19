@@ -890,10 +890,6 @@ export class CalcState {
     this.squadKeys.update((keys) => keys.filter((other) => other !== key));
   }
 
-  resetSquad(): void {
-    this.squadKeys.set(this.roster().flatMap((mon) => (mon.place === 'team' ? mon.key : [])));
-  }
-
   /** The six are not the team of the save, or not in that order */
   readonly squadChanged = computed(
     () =>

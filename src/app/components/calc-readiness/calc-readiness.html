@@ -57,23 +57,15 @@
     <button
       type="button"
       class="action team"
-      title="Put the team of your save back in the six places"
-      (click)="state.resetSquad()"
+      title="Make these six the team of your save, in this order: the others go to the PC"
+      [disabled]="!state.squadChanged()"
+      (click)="saveTeam()"
     >
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M3 12h6m6 0h6" />
         <circle cx="12" cy="12" r="9" />
         <circle cx="12" cy="12" r="3" />
       </svg>
-      Team of the save
-    </button>
-    <button
-      type="button"
-      class="action"
-      title="Make these six the team of your save, in this order: the others go to the PC"
-      [disabled]="!state.squadChanged()"
-      (click)="saveTeam()"
-    >
       Save team
     </button>
   </header>
