@@ -1,7 +1,10 @@
 import { A11yModule } from '@angular/cdk/a11y';
 import { ConnectedPosition, OverlayModule } from '@angular/cdk/overlay';
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, OnDestroy, signal } from '@angular/core';
 import { PrioritiesState, LAST_PRIORITY } from '../../states/priorities';
+
+/** ms a finger stays down before the menu opens */
+const LONG_PRESS = 600;
 
 interface Target {
   key: string;
@@ -10,7 +13,7 @@ interface Target {
   y: number;
 }
 
-/** Opened by a right-click on a Pokémon: its priority, from 1 to 10 */
+/** Opened by a right-click or a long press on a Pokémon: its priority, from 1 to 10 */
 @Component({
   selector: 'app-priority-menu',
   imports: [A11yModule, OverlayModule],
@@ -53,9 +56,15 @@ interface Target {
     }
   `,
   styleUrl: './priority-menu.scss',
-  host: { '(document:contextmenu)': 'onContextMenu($event)' },
+  host: {
+    '(document:contextmenu)': 'onContextMenu($event)',
+    '(document:touchstart)': 'press($event)',
+    '(document:touchmove)': 'release()',
+    '(document:touchcancel)': 'release()',
+    '(document:touchend)': 'lift($event)',
+  },
 })
-export class PriorityMenu {
+export class PriorityMenu implements OnDestroy {
   protected readonly priorities = inject(PrioritiesState);
   protected readonly target = signal<Target | null>(null);
   protected readonly values = Array.from({ length: LAST_PRIORITY }, (_, i) => i + 1);
@@ -78,8 +87,48 @@ export class PriorityMenu {
     this.target.set(null);
   }
 
+  private timer: ReturnType<typeof setTimeout> | undefined;
+  /** The finger that opened the menu is still down */
+  private held = false;
+
+  /** Safari sends no right-click for a long press on iPhone: this sends it */
+  protected press(event: TouchEvent): void {
+    this.release();
+    this.held = false;
+    const { target, touches } = event;
+    if (touches.length > 1 || this.target()) return;
+    const { clientX, clientY } = touches[0];
+    this.timer = setTimeout(() => {
+      target!.dispatchEvent(
+        new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX, clientY }),
+      );
+      this.held = !!this.target();
+    }, LONG_PRESS);
+  }
+
+  protected release(): void {
+    clearTimeout(this.timer);
+  }
+
+  /** Lifted after a long press: not a click on what is under it */
+  protected lift(event: TouchEvent): void {
+    this.release();
+    if (this.held && event.cancelable) event.preventDefault();
+    this.held = false;
+  }
+
+  ngOnDestroy(): void {
+    this.release();
+  }
+
   /** A right-click beside the menu only closes it */
   protected onContextMenu(event: MouseEvent): void {
+    // The browser sent its own
+    this.release();
+    if (this.held) {
+      event.preventDefault();
+      return;
+    }
     if ((event.target as Element).classList.contains('cdk-overlay-backdrop')) {
       event.preventDefault();
       this.close();
