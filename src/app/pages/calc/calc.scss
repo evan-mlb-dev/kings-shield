@@ -634,15 +634,17 @@
 }
 
 .legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
   margin-top: 10px;
-  line-height: 1.7;
 }
 
 .key {
   display: inline-block;
   width: 14px;
   height: 4px;
-  margin: 0 3px 3px 8px;
+  margin: 0 4px 3px 0;
   vertical-align: middle;
   background: var(--tone);
   border-radius: 2px;

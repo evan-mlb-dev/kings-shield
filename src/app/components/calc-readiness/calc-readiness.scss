@@ -147,8 +147,8 @@ thead td:first-child {
     background: #2f9e55;
   }
 }
-
 // Writes the six into the save: apart from those that change how the section is shown
+// Changes who fights, not how the section is shown
 .team {
   color: var(--accent);
   background: rgb(var(--accent-rgb) / 10%);
@@ -479,11 +479,34 @@ h3 {
   border-radius: 3px;
 }
 
-.legend {
-  margin-top: 10px;
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 0;
+  margin: 10px 0 0;
   font-size: 0.75rem;
-  line-height: 1.5;
-  opacity: 0.7;
+  list-style: none;
+
+  li {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+  }
+
+  .cell {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+  }
+
+  .faster {
+    color: #6dff8a;
+  }
+
+  .slower {
+    color: #ff7a6e;
+  }
 }
 
 @media (width <= 700px) {
@@ -584,8 +607,7 @@ h3 {
   background: none;
 }
 
-.mark,
-.key {
+.mark {
   display: none;
 }
 
@@ -804,42 +826,23 @@ h3 {
 
   // Under the moves, where there is room
   .key {
-    display: flex;
-    flex-wrap: wrap;
     grid-area: 2 / 2;
     gap: 3px 7px;
     align-self: end;
-    padding: 0;
     margin: 0;
     font-family: 'Exo 2', sans-serif;
     // Small enough to stay on one line
     font-size: 0.56rem;
     white-space: nowrap;
-    list-style: none;
 
     li {
-      display: flex;
       gap: 3px;
-      align-items: center;
     }
 
     .cell {
       width: 9px;
       height: 9px;
-      border-radius: 3px;
     }
-  }
-
-  .faster {
-    color: #6dff8a;
-  }
-
-  .slower {
-    color: #ff7a6e;
-  }
-
-  .legend {
-    display: none;
   }
 
   // One table under the other, each as wide as the page: no place kept for six foes
