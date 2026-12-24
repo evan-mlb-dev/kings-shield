@@ -54,6 +54,24 @@ p,
 :root {
   --page-max: 1440px;
   --ui-zoom: 1;
+  /* Taken at the bottom of the screen by the tabs, on phones */
+  --bottom-nav: 0px;
+}
+
+@media (width <= 700px) {
+  :root {
+    --bottom-nav: calc(54px + env(safe-area-inset-bottom));
+  }
+
+  body {
+    padding-bottom: var(--bottom-nav);
+  }
+}
+
+// Beside the notch of a phone held sideways
+body {
+  padding-right: env(safe-area-inset-right);
+  padding-left: env(safe-area-inset-left);
 }
 
 @media (width >= 1650px) {

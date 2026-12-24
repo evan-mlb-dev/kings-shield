@@ -123,9 +123,17 @@
   align-items: center;
 }
 
-@media (width <= 600px) {
+@media (width <= 700px) {
+  .logo-link {
+    gap: 7px;
+  }
+
   .logo-app {
-    height: 40px;
+    height: 42px;
+  }
+
+  .title-app {
+    font-size: 16px;
   }
 }
 

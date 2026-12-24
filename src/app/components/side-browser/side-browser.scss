@@ -3,7 +3,7 @@
   top: var(--site-header-height, 72px);
   overflow: hidden;
   right: 0;
-  bottom: 0;
+  bottom: var(--bottom-nav);
   z-index: 60;
   display: flex;
   flex-direction: column;

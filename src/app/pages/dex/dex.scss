@@ -1196,16 +1196,16 @@ button.ability-name {
   color: var(--primary-light);
 }
 
-/* Phones: only the tabs of the header stay at the top (after the rules for narrow windows) */
+/* Phones: only the button to the top stays there (after the rules for narrow windows) */
 @media (width <= 700px) {
   .sheet {
-    scroll-margin-top: 84px;
+    scroll-margin-top: 58px;
   }
 }
 
 .message {
   position: fixed;
-  bottom: 24px;
+  bottom: calc(24px + var(--bottom-nav));
   left: 50%;
   z-index: 60;
   width: max-content;

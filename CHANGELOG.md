@@ -18,6 +18,9 @@ All notable changes to King's Shield. Versions follow [Semantic Versioning](http
 
 ### Changed
 
+- Phones: the tabs of the site are at the bottom of the screen; Type Chart and Soul Link are under
+  "More". A button in the corner goes back to the top of the page.
+- Phones: a smaller header, with the full name of the game and a single icon to load a save.
 - Save Editor: the Poké Ball of a Pokémon is a field with its name, next to the Pokémon's name.
 - Calculator: a click on a cell of the matrix shows the moves of the foe on your team in the table on
   the right; Ally and Enemy in its corner switch between the two.

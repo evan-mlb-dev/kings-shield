@@ -28,6 +28,10 @@
   }
 }
 
+.to-top {
+  display: none;
+}
+
 // the save takes the room it needs: the tabs are no longer exactly in the middle
 @media (width <= 1960px) {
   .header {
@@ -55,12 +59,65 @@
 }
 
 @media (width <= 700px) {
-  // Phones: the logo and the save scroll away, the tabs stay at the top
+  // Phones: the header scrolls away, the tabs stay at the bottom of the screen, under the thumb
   :host {
-    top: -54px;
+    position: relative;
+  }
+
+  .header {
+    padding: 6px 10px;
+
+    app-load-save {
+      justify-self: stretch;
+    }
   }
 
   .header app-main-nav {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
     justify-self: stretch;
+    height: var(--bottom-nav);
+    padding-bottom: env(safe-area-inset-bottom);
+    background: var(--bg-header);
+    border-top: 1px solid rgb(var(--primary-rgb) / 35%);
+    box-shadow: 0 -4px 18px rgb(0 0 0 / 45%);
+  }
+
+  .to-top {
+    position: fixed;
+    top: calc(8px + env(safe-area-inset-top));
+    left: calc(8px + env(safe-area-inset-left));
+    display: grid;
+    visibility: hidden;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    color: white;
+    cursor: pointer;
+    background: var(--bg-header);
+    border: 1px solid rgb(var(--primary-rgb) / 60%);
+    border-radius: 12px;
+    box-shadow: 0 4px 14px rgb(0 0 0 / 55%);
+    opacity: 0;
+    transition:
+      opacity 0.15s,
+      visibility 0.15s;
+
+    &.shown {
+      visibility: visible;
+      opacity: 1;
+    }
+
+    svg {
+      width: 20px;
+      height: 20px;
+      fill: none;
+      stroke: currentcolor;
+      stroke-width: 2.4;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
   }
 }

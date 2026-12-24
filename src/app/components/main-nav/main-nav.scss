@@ -77,11 +77,54 @@
   }
 }
 
+.more {
+  display: none;
+}
+
 @media (width <= 700px) {
+  .main-nav > .wide-only {
+    display: none;
+  }
+
+  .more {
+    display: grid;
+
+    > button {
+      font-family: inherit;
+      color: inherit;
+      cursor: pointer;
+      background: none;
+      border: 0;
+    }
+
+    // One of its pages is open
+    &:has(.menu .active) > button {
+      background: rgb(var(--primary-rgb) / 25%);
+      opacity: 1;
+    }
+  }
+
+  .menu:not([hidden]) {
+    position: absolute;
+    right: calc(8px + env(safe-area-inset-right));
+    bottom: calc(100% + 8px);
+    display: grid;
+    gap: 4px;
+    min-width: 190px;
+    padding: 6px;
+    background: var(--bg-header);
+    border: 1px solid rgb(var(--primary-rgb) / 60%);
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 60%);
+  }
+
   .main-nav {
     gap: 2px;
-    width: 100%;
-    padding-inline: 2px;
+    height: 100%;
+    padding: 2px;
+    background: none;
+    border: 0;
+    border-radius: 0;
   }
 
   .tab {
@@ -107,5 +150,27 @@
   .tab-icon {
     width: 18px;
     height: 18px;
+  }
+
+  // In full, on a line, in the menu
+  .menu .tab {
+    flex-direction: row;
+    gap: 10px;
+    justify-content: flex-start;
+    padding: 12px;
+    font-size: 0.8rem;
+    opacity: 1;
+
+    &.active::after {
+      content: none;
+    }
+  }
+
+  .menu .label {
+    display: inline;
+  }
+
+  .menu .short {
+    display: none;
   }
 }

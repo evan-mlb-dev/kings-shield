@@ -4,3 +4,13 @@
   <app-main-nav />
   <app-load-save />
 </header>
+<button
+  type="button"
+  class="to-top"
+  [class.shown]="scrolled()"
+  aria-label="Back to the top"
+  title="Back to the top"
+  (click)="toTop()"
+>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5M5 12l7-7 7 7" /></svg>
+</button>

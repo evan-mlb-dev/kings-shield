@@ -141,10 +141,6 @@ hr {
   }
 }
 
-.initials {
-  display: none;
-}
-
 .save-file-name {
   // Shortened first: a long game name goes on two lines only once this is at its smallest
   flex-shrink: 1000;
@@ -215,19 +211,38 @@ hr {
   }
 }
 
-@media (width <= 600px) {
+// Phones: the save takes the room between the logo and a square button
+@media (width <= 700px) {
   .load-save-container {
-    gap: 6px;
+    gap: 8px;
+    justify-content: flex-end;
   }
 
-  // the game goes under the name
+  // The game goes under the name
   .save-file {
     display: grid;
+    flex: 0 1 210px;
     grid-template-columns: auto minmax(0, 1fr);
-    gap: 1px 6px;
-    max-width: 130px;
-    padding: 4px 8px;
-    font-size: 0.65rem;
+    gap: 0 6px;
+    height: 42px;
+    align-content: center;
+    padding: 0 10px;
+    font-size: 0.72rem;
+
+    // Nothing to tell: the button does it
+    &.empty .save-icon,
+    &.empty .save-file-name {
+      display: none;
+    }
+  }
+
+  .save-icon {
+    width: 14px;
+    height: 14px;
+  }
+
+  .save-file-name {
+    min-width: 0;
   }
 
   .game-picker {
@@ -240,47 +255,41 @@ hr {
 
   .game {
     max-width: 100%;
-    padding: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    font-size: 0.55rem;
+    padding: 2px 0;
+    font-size: 0.64rem;
     white-space: nowrap;
     border: none;
   }
 
   .full {
-    display: none;
-  }
-
-  .initials {
-    display: inline;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .load-save-button {
-    gap: 6px;
-    padding: 7px 12px;
+    height: 42px;
+    padding: 0 14px;
     font-size: 0.75rem;
   }
-}
 
-@media (width <= 400px) {
-  .save-file {
-    max-width: 112px;
-    padding: 4px 5px;
-  }
+  // A save is loaded: its name is next to it, the icon is enough
+  .save-file:not(.empty) ~ .load-save-button {
+    flex-shrink: 0;
+    justify-content: center;
+    width: 42px;
+    padding: 0;
 
-  .save-file-name {
-    min-width: 0;
-  }
+    span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
 
-  .load-save-button {
-    padding: 7px 10px;
-  }
-}
-
-// very small phones: the file name does not fit next to the logo
-@media (width <= 359px) {
-  .save-file {
-    display: none;
+    .button-icon {
+      width: 20px;
+      height: 20px;
+    }
   }
 }
