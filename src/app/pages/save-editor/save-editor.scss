@@ -993,6 +993,13 @@ app-move-learner {
 
 .base-stats-field {
   align-items: flex-start;
+
+  // Alone on its line on a phone
+  @media (width <= 600px) {
+    .label {
+      width: 100%;
+    }
+  }
 }
 
 .base-stats {

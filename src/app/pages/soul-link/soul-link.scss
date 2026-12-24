@@ -143,6 +143,12 @@ h3 {
 .or {
   font-size: 0.75rem;
   opacity: 0.5;
+
+  // Between the two, now one under the other
+  @media (width <= 600px) {
+    flex-basis: 100%;
+    text-align: center;
+  }
 }
 
 .join-row {

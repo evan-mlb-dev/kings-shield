@@ -35,6 +35,8 @@ All notable changes to King's Shield. Versions follow [Semantic Versioning](http
 
 - Radical Red: once Bugsy is beaten before or after Lt. Surge, his other battle leaves the list too.
 - iPhone: a long press on a Pokémon opens its priority, like a right-click.
+- Phones: "or" sits between the two ways to join a Soul Link, "Base stats" stays on one line in the
+  Save Editor.
 
 ## [1.15.4] - 2026-12-01
 
