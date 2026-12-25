@@ -146,6 +146,21 @@ describe.skipIf(!existsSync(SAVE_PATH))('Save Editor, recommended builds (real s
     expect(page.reminderSlots().filter(Boolean)).toEqual([]);
   });
 
+  it('steps through the Pokémon of the list, as filtered', () => {
+    const list = page.visible();
+    page.selectedKey.set(list[0].key);
+    expect(page.previous()).toBeUndefined();
+    page.step(page.next());
+    expect(page.selectedKey()).toBe(list[1].key);
+    page.step(page.previous());
+    expect(page.selectedKey()).toBe(list[0].key);
+    // Hidden by the search: the first of those shown is next
+    page.search.set(list.at(-1).mon.nickname);
+    const found = page.visible();
+    expect(found.some((e: any) => e.key === list[0].key)).toBe(false);
+    expect(page.next().key).toBe(found[0].key);
+  });
+
   it('forgets the reminders when the changes are undone', async () => {
     await select(2290, 40);
     page.applyBuild(0);

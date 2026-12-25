@@ -1605,6 +1605,27 @@ export class SaveEditorPage {
     }
   }
 
+  /** Around the selected one, in the order of the list and among those the search shows */
+  private readonly position = computed(() =>
+    this.visible().findIndex((e) => e.key === this.selectedKey()),
+  );
+  protected readonly previous = computed(() => this.visible()[this.position() - 1]);
+  protected readonly next = computed(() => this.visible()[this.position() + 1]);
+
+  /** To its neighbor: the page stays where it is, the list follows */
+  protected step(entry: Entry | undefined): void {
+    if (!entry) return;
+    this.selectedKey.set(entry.key);
+    this.message.set(null);
+    setTimeout(() => {
+      const list = document.querySelector('.list-panel .list');
+      const row = list?.querySelector('.selected');
+      if (!list || !row) return;
+      const [box, line] = [list.getBoundingClientRect(), row.getBoundingClientRect()];
+      list.scrollTop += line.top - box.top - (box.height - line.height) / 2;
+    });
+  }
+
   private readonly autoApply = effect(() => {
     if (this.canApply()) untracked(() => this.apply());
   });

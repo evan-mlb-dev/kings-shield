@@ -15,6 +15,7 @@ All notable changes to King's Shield. Versions follow [Semantic Versioning](http
   matrix and in the picks.
 - Calculator: point at a weather or a terrain to see what it does in the game.
 - Team Building: "Reset" in the Priority section removes every priority.
+- Save Editor: on phones, two buttons that stay in the corner go to the previous and the next Pokémon.
 
 ### Changed
 

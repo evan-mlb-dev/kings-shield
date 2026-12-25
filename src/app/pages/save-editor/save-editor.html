@@ -218,6 +218,24 @@
         @if (selected(); as entry) {
           @let preview = previewSpecies();
           @let types = preview?.types ?? entry.mon.types;
+          <div class="mon-steps" role="group" aria-label="Other Pokémon">
+            <button
+              type="button"
+              aria-label="Previous Pokémon"
+              [disabled]="!previous()"
+              (click)="step(previous())"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+            </button>
+            <button
+              type="button"
+              aria-label="Next Pokémon"
+              [disabled]="!next()"
+              (click)="step(next())"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+            </button>
+          </div>
           <div
             class="panel mon-head type-tint"
             [class.previewing]="!!preview"
