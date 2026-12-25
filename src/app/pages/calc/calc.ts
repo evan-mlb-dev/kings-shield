@@ -63,6 +63,7 @@ const FOLDED_KEY = 'king_shield_calc_readiness_folded';
 const LARGE_KEY = 'king_shield_calc_readiness_large';
 const LAYOUT_KEY = 'king_shield_calc_layout';
 
+const PHONE = '(width <= 700px)';
 /** Where two columns fit: the same as in calc.scss */
 const DESKTOP = '(width >= 1200px), ((width >= 900px) and (height >= 1000px))';
 
@@ -297,6 +298,34 @@ export class CalcPage {
     this.page.nativeElement
       .querySelector(`[data-section="${id}"]`)
       ?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+
+  // ---------- Phones: one section at a time ----------
+  protected readonly panels = [
+    { id: 'duel', label: 'Duel' },
+    { id: 'mine', label: 'Picks' },
+    { id: 'ready', label: 'Readiness' },
+    { id: 'field', label: 'Field' },
+  ] as const;
+  protected readonly panel = signal<SectionId>('duel');
+  protected readonly phone = (): boolean => matchMedia(PHONE).matches;
+
+  protected show(id: SectionId): void {
+    this.panel.set(id);
+    if (!this.phone()) return this.scrollTo(id);
+    afterNextRender(
+      () => {
+        const section = this.page.nativeElement.querySelector(`[data-section="${id}"]`);
+        // From its top, when it was scrolled past
+        if (section && section.getBoundingClientRect().top < 0) section.scrollIntoView();
+      },
+      { injector: this.injector },
+    );
+  }
+
+  protected pick(key: string): void {
+    this.state.pickMine(key);
+    if (this.phone()) this.show('duel');
   }
 
   // ---------- Roster ----------

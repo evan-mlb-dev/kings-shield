@@ -509,29 +509,6 @@ h3 {
   }
 }
 
-@media (width <= 700px) {
-  .grid {
-    min-width: 720px;
-
-    th[scope='row'],
-    thead td:first-child {
-      width: 104px;
-    }
-  }
-
-  .mon.wide {
-    flex-direction: column;
-    gap: 0;
-    height: 92px;
-    padding-right: 4px;
-  }
-
-  .cell {
-    height: 92px;
-    white-space: nowrap;
-  }
-}
-
 // Yours over theirs, as a slanted fraction
 .hits {
   display: flex;
@@ -611,60 +588,8 @@ h3 {
   display: none;
 }
 
-// The whole page on one screen: see calc.scss
-@media (width >= 1200px), ((width >= 900px) and (height >= 1000px)) {
-  .card {
-    display: grid;
-    grid-template: auto minmax(0, 1fr) / minmax(0, 1.2fr) minmax(0, 1fr);
-    gap: 4px 16px;
-    align-items: start;
-    height: 100%;
-    padding: 8px;
-    border-radius: 10px;
-
-    > header {
-      grid-column: 1 / -1;
-    }
-  }
-
-  .detail {
-    display: grid;
-    grid-area: 2 / 2;
-    gap: 4px;
-    align-self: start;
-  }
-
-  header {
-    flex-wrap: nowrap;
-    gap: 8px;
-    margin: 0;
-
-    h2 {
-      flex-shrink: 0;
-      font-size: 0.75rem;
-    }
-  }
-
-  .summary {
-    flex: 1;
-    min-width: 0;
-    min-height: 0;
-    overflow: hidden;
-    font-size: 0.68rem;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .action {
-    flex-shrink: 0;
-    padding: 3px 7px;
-    font-size: 0.6rem;
-  }
-
-  .resize {
-    display: block;
-  }
-
+// Six foes at once: on wide screens, where the page fits the screen, and on phones
+@media (width >= 1200px), ((width >= 900px) and (height >= 1000px)), (width <= 700px) {
   .scroll {
     overflow: visible;
     container-type: inline-size;
@@ -822,6 +747,122 @@ h3 {
     width: calc(100% - 6px);
     height: 4px;
     margin: 1px 0;
+  }
+}
+
+@media (width <= 700px) {
+  .card {
+    padding: 10px 6px;
+  }
+
+  // The tabs of the page do it
+  :host(:not(.folded)) .minimize {
+    display: none;
+  }
+
+  .summary {
+    flex-basis: 100%;
+    order: 1;
+    min-height: 0;
+  }
+
+  .team {
+    margin-left: auto;
+  }
+
+  .gap {
+    display: none;
+  }
+
+  .grid {
+    border-spacing: 2px;
+
+    th[scope='row'],
+    thead td:first-child {
+      width: 78px;
+    }
+  }
+
+  .grid.moves {
+    th[scope='row'],
+    thead td:first-child {
+      width: 92px;
+    }
+  }
+
+  // Large enough for a finger
+  .cell,
+  .mon.wide {
+    height: 40px;
+  }
+
+  .unit button {
+    padding: 5px 4px;
+    white-space: nowrap;
+  }
+
+  .switch-in button {
+    padding: 5px 1px 5px 2px;
+    font-size: 0.55rem;
+  }
+
+  .power {
+    width: 20px;
+  }
+}
+
+// The whole page on one screen: see calc.scss
+@media (width >= 1200px), ((width >= 900px) and (height >= 1000px)) {
+  .card {
+    display: grid;
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: 4px 16px;
+    align-items: start;
+    height: 100%;
+    padding: 8px;
+    border-radius: 10px;
+
+    > header {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .detail {
+    display: grid;
+    grid-area: 2 / 2;
+    gap: 4px;
+    align-self: start;
+  }
+
+  header {
+    flex-wrap: nowrap;
+    gap: 8px;
+    margin: 0;
+
+    h2 {
+      flex-shrink: 0;
+      font-size: 0.75rem;
+    }
+  }
+
+  .summary {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    font-size: 0.68rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .action {
+    flex-shrink: 0;
+    padding: 3px 7px;
+    font-size: 0.6rem;
+  }
+
+  .resize {
+    display: block;
   }
 
   // Under the moves, where there is room

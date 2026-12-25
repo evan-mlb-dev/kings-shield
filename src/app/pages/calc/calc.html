@@ -34,6 +34,7 @@
             @for (id of column.ids; track id) {
               <div
                 class="section {{ id }}-section"
+                [class.off]="id !== 'foes' && id !== panel()"
                 cdkDrag
                 [cdkDragDisabled]="!movable.on()"
                 [cdkDragData]="id"
@@ -84,14 +85,28 @@
       </div>
     </div>
 
+    <!-- Phones: one section at a time under the trainer -->
+    <div class="panels" role="group" aria-label="Section shown">
+      @for (tab of panels; track tab.id) {
+        <button
+          type="button"
+          [class.on]="panel() === tab.id"
+          [attr.aria-pressed]="panel() === tab.id"
+          (click)="show(tab.id)"
+        >
+          {{ tab.label }}
+        </button>
+      }
+    </div>
+
     <ng-template #ready>
       <app-calc-readiness
         [folded]="folded()"
         [large]="large()"
         (foldedChange)="fold($event)"
         (largeChange)="enlarge($event)"
-        (opened)="scrollTo('duel')"
-        (recruiting)="shown.set('pc'); scrollTo('mine')"
+        (opened)="phone() || scrollTo('duel')"
+        (recruiting)="shown.set('pc'); show('mine')"
       />
     </ng-template>
     <ng-template #foes>
@@ -352,7 +367,7 @@
                 class="tile"
                 [class.active]="row.mon.key === state.mine()?.key"
                 [class]="row.verdict ? tone(row.verdict) : ''"
-                (click)="state.pickMine(row.mon.key)"
+                (click)="pick(row.mon.key)"
               >
                 <app-pokemon-sprite
                   [speciesId]="state.build(row.mon).speciesId"

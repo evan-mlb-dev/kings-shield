@@ -828,6 +828,10 @@ footer {
 @media not ((width >= 1200px) or ((width >= 900px) and (height >= 1000px))) {
   .rolls {
     height: 60px;
+
+    @media (width <= 700px) {
+      height: 40px;
+    }
   }
 }
 
@@ -837,10 +841,14 @@ footer {
   }
 
   header:not(:has(.innates)) {
-    grid-template: 'sprite name' 'sprite types' 'facts facts' 'speed speed' / auto minmax(0, 1fr);
+    grid-template:
+      'sprite name speed' 'sprite types speed' 'facts facts facts' / auto minmax(0, 1fr)
+      auto;
 
     .speed {
-      margin-top: 6px;
+      flex-direction: column;
+      gap: 0;
+      width: auto;
     }
   }
 

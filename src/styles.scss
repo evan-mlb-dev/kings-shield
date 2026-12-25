@@ -66,6 +66,11 @@ p,
   body {
     padding-bottom: var(--bottom-nav);
   }
+
+  // The tabs of its sections are over those of the site
+  body:has(app-calc-page .layout) {
+    padding-bottom: calc(var(--bottom-nav) + 47px);
+  }
 }
 
 // Beside the notch of a phone held sideways
