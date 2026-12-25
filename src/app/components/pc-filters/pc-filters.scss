@@ -14,6 +14,45 @@
   opacity: 0.6;
 }
 
+.toggle {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  justify-self: start;
+  padding: 4px 10px 4px 6px;
+  font-family: inherit;
+  font-size: 0.7rem;
+  color: inherit;
+  cursor: pointer;
+  background: var(--bg-card);
+  border: 1px solid rgb(255 255 255 / 15%);
+  border-radius: 6px;
+
+  &:hover {
+    border-color: var(--primary-color);
+  }
+
+  svg {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 2.4;
+    transition: transform 0.2s ease;
+  }
+
+  &.folded svg {
+    transform: rotate(-90deg);
+  }
+}
+
+.in-use {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+
 .type-filters {
   display: grid;
   grid-auto-columns: minmax(0, 1fr);
@@ -148,6 +187,24 @@
 
   .filter-label {
     margin-top: 4px;
+  }
+
+  // On the line of the button
+  .in-use {
+    grid-row: 1;
+    grid-column: 1;
+    justify-self: end;
+    min-height: 26px;
+    margin-left: 96px;
+
+    .filter-label {
+      margin-top: 0;
+    }
+  }
+
+  .toggle {
+    grid-row: 1;
+    grid-column: 1;
   }
 
   // three rows of 6 types: names readable, easier to tap

@@ -26,6 +26,7 @@ All notable changes to King's Shield. Versions follow [Semantic Versioning](http
 - Phones: the calculator shows one section at a time (Duel, Picks, Readiness, Field) under the trainer,
   and the whole matrix fits the screen.
 - Phones: a smaller header, with the full name of the game and a single icon to load a save.
+- Team Building: the filters by type are folded at first; those in use stay in view.
 - Save Editor: the Poké Ball of a Pokémon is a field with its name, next to the Pokémon's name.
 - Calculator: a click on a cell of the matrix shows the moves of the foe on your team in the table on
   the right; Ally and Enemy in its corner switch between the two.

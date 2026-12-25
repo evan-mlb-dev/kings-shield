@@ -1,36 +1,64 @@
 <div class="filters">
-  <span class="filter-label">Type</span>
-  <div class="type-filters" role="group" aria-label="Filter by type">
-    @for (name of filter().typeNames; track name) {
-      <button
-        type="button"
-        class="type-chip"
-        [class.selected]="filter().isTypeSelected(name)"
-        [style.--chip-color]="typeColor(name)"
-        [attr.aria-pressed]="filter().isTypeSelected(name)"
-        (click)="filter().toggleType(name)"
-      >
+  <button
+    type="button"
+    class="toggle"
+    [class.folded]="!state.typesOpen()"
+    [attr.aria-expanded]="state.typesOpen()"
+    [title]="state.typesOpen() ? 'Hide the type filters' : 'Filter by type'"
+    (click)="state.toggleTypes()"
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+    Filters
+  </button>
+  <!-- Those in use, seen while the rows are folded -->
+  <div class="in-use">
+    @if (!state.typesOpen()) {
+      @for (name of filter().typeNames; track name) {
+        @if (filter().isTypeSelected(name)) {
+          <app-type-icon [name]="name" />
+        }
+      }
+      @if (filter().effectiveAgainst(); as name) {
+        <span class="filter-label">Effective vs</span>
         <app-type-icon [name]="name" />
-      </button>
+      }
     }
   </div>
 
-  <span class="filter-label">Effective vs</span>
-  <div class="type-filters" role="group" aria-label="Effective against a type">
-    @for (name of filter().typeNames; track name) {
-      <button
-        type="button"
-        class="type-chip"
-        [class.selected]="filter().effectiveAgainst() === name"
-        [style.--chip-color]="typeColor(name)"
-        [attr.aria-pressed]="filter().effectiveAgainst() === name"
-        [title]="'Pokémon effective against ' + name"
-        (click)="filter().toggleEffectiveAgainst(name)"
-      >
-        <app-type-icon [name]="name" />
-      </button>
-    }
-  </div>
+  @if (state.typesOpen()) {
+    <span class="filter-label">Type</span>
+    <div class="type-filters" role="group" aria-label="Filter by type">
+      @for (name of filter().typeNames; track name) {
+        <button
+          type="button"
+          class="type-chip"
+          [class.selected]="filter().isTypeSelected(name)"
+          [style.--chip-color]="typeColor(name)"
+          [attr.aria-pressed]="filter().isTypeSelected(name)"
+          (click)="filter().toggleType(name)"
+        >
+          <app-type-icon [name]="name" />
+        </button>
+      }
+    </div>
+
+    <span class="filter-label">Effective vs</span>
+    <div class="type-filters" role="group" aria-label="Effective against a type">
+      @for (name of filter().typeNames; track name) {
+        <button
+          type="button"
+          class="type-chip"
+          [class.selected]="filter().effectiveAgainst() === name"
+          [style.--chip-color]="typeColor(name)"
+          [attr.aria-pressed]="filter().effectiveAgainst() === name"
+          [title]="'Pokémon effective against ' + name"
+          (click)="filter().toggleEffectiveAgainst(name)"
+        >
+          <app-type-icon [name]="name" />
+        </button>
+      }
+    </div>
+  }
 
   <span class="filter-label">Sort</span>
   <div class="sort" role="group" aria-label="Sort by tier or base stat">

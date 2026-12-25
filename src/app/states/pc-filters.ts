@@ -2,6 +2,7 @@ import { effect, Injectable, signal } from '@angular/core';
 
 const PC_COLLAPSED_KEY = 'king_shield_pc_collapsed';
 const PARTNER_PC_COLLAPSED_KEY = 'king_shield_partner_pc_collapsed';
+const TYPE_FILTERS_KEY = 'king_shield_type_filters_open';
 const PC_ORDER_KEY = 'king_shield_pc_order';
 const PC_RESERVE_KEY = 'king_shield_pc_reserve';
 
@@ -40,6 +41,13 @@ export class PcFiltersState {
   readonly effectiveAgainst = signal<string | null>(null);
 
   readonly pcCollapsed = signal(readFlag(PC_COLLAPSED_KEY));
+
+  /** The filters by type, folded at first */
+  readonly typesOpen = signal(readFlag(TYPE_FILTERS_KEY));
+  toggleTypes(): void {
+    this.typesOpen.update((open) => !open);
+    writeFlag(TYPE_FILTERS_KEY, this.typesOpen());
+  }
 
   readonly pcOrder = signal<readonly string[] | null>(readOrder());
 
