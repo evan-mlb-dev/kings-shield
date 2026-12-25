@@ -39,6 +39,7 @@ All notable changes to King's Shield. Versions follow [Semantic Versioning](http
 
 ### Fixed
 
+- Team Building: the cross of a card is over its priority.
 - Radical Red: once Bugsy is beaten before or after Lt. Surge, his other battle leaves the list too.
 - iPhone: a long press on a Pokémon opens its priority, like a right-click.
 - Phones: "or" sits between the two ways to join a Soul Link, "Base stats" stays on one line in the

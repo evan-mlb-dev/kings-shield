@@ -202,6 +202,8 @@
   position: absolute;
   top: -6px;
   left: -6px;
+  /* Over the priority, in the same corner */
+  z-index: 3;
   width: 22px;
   height: 22px;
   font-family: inherit;
@@ -477,6 +479,11 @@
 @media (hover: none) {
   .remove-button {
     opacity: 1;
+  }
+
+  // Its number is not hidden by that button
+  .team-card:has(.remove-button) {
+    --priority-left: 15px;
   }
 }
 
