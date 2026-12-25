@@ -74,6 +74,7 @@ export class PriorityMenu implements OnDestroy {
   ];
 
   open(event: MouseEvent, key: string, name: string): void {
+    if (!this.priorities.enabled()) return;
     event.preventDefault();
     this.target.set({ key, name, x: event.clientX, y: event.clientY });
   }
@@ -96,7 +97,7 @@ export class PriorityMenu implements OnDestroy {
     this.release();
     this.held = false;
     const { target, touches } = event;
-    if (touches.length > 1 || this.target()) return;
+    if (touches.length > 1 || this.target() || !this.priorities.enabled()) return;
     const { clientX, clientY } = touches[0];
     this.timer = setTimeout(() => {
       target!.dispatchEvent(

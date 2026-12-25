@@ -32,4 +32,15 @@ describe('PrioritiesState', () => {
     const next = TestBed.inject(PrioritiesState);
     expect([next.of('a'), next.of('b')]).toEqual([0, 7]);
   });
+
+  it('is off on phones, where those given on a computer are kept', () => {
+    localStorage.setItem('king_shield_priorities', '{"a":7}');
+    vi.stubGlobal('matchMedia', () => ({ matches: true })); // Not in jsdom
+    const phone = TestBed.inject(PrioritiesState);
+    vi.unstubAllGlobals();
+    expect([phone.enabled(), phone.of('a'), phone.any(['a'])]).toEqual([false, 0, false]);
+    phone.rename('a', 'b');
+    TestBed.resetTestingModule();
+    expect(TestBed.inject(PrioritiesState).of('b')).toBe(7);
+  });
 });

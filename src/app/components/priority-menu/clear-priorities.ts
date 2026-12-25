@@ -2,13 +2,14 @@ import { computed, Directive, inject } from '@angular/core';
 import { GameStateService, pokemonKey } from '../../states/game-state';
 import { PrioritiesState } from '../../states/priorities';
 
-/** A button that removes the priority of every Pokémon of the save */
+/** Removes the priority of every Pokémon of the save. Without any, only its room stays */
 @Directive({
   selector: 'button[appClearPriorities]',
   host: {
     type: 'button',
     title: 'Remove the priority of every Pokémon, team and PC',
-    '[disabled]': '!any()',
+    '[style.visibility]': "any() ? null : 'hidden'",
+    '[style.display]': "priorities.enabled() ? null : 'none'",
     '(click)': 'priorities.clear(keys())',
   },
 })

@@ -19,6 +19,8 @@ All notable changes to King's Shield. Versions follow [Semantic Versioning](http
 
 ### Changed
 
+- Phones: no priorities. Those given on a computer are kept there.
+- "Clear priorities" only shows when a Pokémon has a priority.
 - Phones: the tabs of the site are at the bottom of the screen; Type Chart and Soul Link are under
   "More". A button in the corner goes back to the top of the page.
 - Phones: the calculator shows one section at a time (Duel, Picks, Readiness, Field) under the trainer,
