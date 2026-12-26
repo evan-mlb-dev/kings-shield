@@ -5,7 +5,7 @@ import { capStep, levelCapsOf } from '../shared/level-caps';
 import { buildOf, defaultTitle, type NewBuild, textProblem } from '../shared/shared-builds';
 import { AccountState } from './account';
 import { BuildsState } from './builds';
-import { DEFAULT_SAVE_NAME } from './default-save';
+import { isDemoSave } from './default-save';
 import { GameStateService } from './game-state';
 import { LevelCapState } from './level-cap';
 import { SaveEditorSession } from './save-editor-session';
@@ -67,7 +67,7 @@ export class BuildPoster {
   }
 
   private isDemo(): boolean {
-    return !!this.gameState.saveName()?.startsWith(DEFAULT_SAVE_NAME.replace('.sav', ''));
+    return isDemoSave(this.gameState.saveName());
   }
 
   private trainer(): string {

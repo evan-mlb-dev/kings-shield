@@ -10,6 +10,7 @@ All notable changes to King's Shield. Versions follow [Semantic Versioning](http
 
 - Team Building: on computers, the filters by type are open at first. Their button is under "PC" and
   "Fainted", where it takes no height.
+- The demo save of a first visit is now a Run & Bun run, up to Norman, with 50 Pokémon ready to fight.
 
 ## [1.16.0] - 2026-12-26
 

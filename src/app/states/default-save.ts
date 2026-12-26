@@ -4,7 +4,9 @@ import { GameEditionState } from './game-edition';
 import { GameStateService } from './game-state';
 import { SaveBytesState } from './save-bytes';
 
-export const DEFAULT_SAVE_NAME = 'DEMO-REDUX.sav';
+const DEFAULT_SAVE_NAME = 'DEMO SAVE R&B.sav';
+/** This one, or that of an earlier visit: DEMO-REDUX */
+export const isDemoSave = (name: string | null | undefined): boolean => !!name?.startsWith('DEMO');
 
 export async function loadDefaultSave(): Promise<void> {
   const gameState = inject(GameStateService);
@@ -30,7 +32,7 @@ export async function loadDefaultSave(): Promise<void> {
   if (cached || saveBytes.bytes()) return;
 
   try {
-    const response = await fetch(DEFAULT_SAVE_NAME);
+    const response = await fetch(encodeURIComponent(DEFAULT_SAVE_NAME));
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const buffer = await response.arrayBuffer();
     // The player may have loaded a save meanwhile

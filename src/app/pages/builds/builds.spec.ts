@@ -348,8 +348,10 @@ describe('Builds', () => {
     expect(poster.teamBuilds()).toEqual([]);
     poster.toggle('posting');
     expect(localStorage.getItem('king_shield_post_builds')).toBe('on');
-    TestBed.inject(GameStateService).saveName.set('DEMO-REDUX.sav');
-    expect(poster.teamBuilds()).toEqual([]);
+    for (const demo of ['DEMO-REDUX.sav', 'DEMO SAVE R&B.sav']) {
+      TestBed.inject(GameStateService).saveName.set(demo);
+      expect(poster.teamBuilds()).toEqual([]);
+    }
     TestBed.inject(GameStateService).saveName.set('mine.sav');
 
     const builds = poster.teamBuilds();
