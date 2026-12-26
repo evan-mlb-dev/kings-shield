@@ -26,7 +26,7 @@ export class MainNav {
   protected readonly tabs: readonly NavTab[] = [
     { path: '/team-building', label: 'Team Building', short: 'Team', icon: 'team' },
     { path: '/dex', label: 'Dex', short: 'Dex', icon: 'dex' },
-    { path: '/save-editor', label: 'Save Editor', short: 'Editor', icon: 'edit' },
+    { path: '/save-editor', label: 'Editor', short: 'Editor', icon: 'edit' },
     { path: '/calc', label: 'Calc', short: 'Calc', icon: 'calc' },
     { path: '/builds', label: 'Builds', short: 'Builds', icon: 'builds' },
     { path: '/type-chart', label: 'Type Chart', short: 'Types', icon: 'chart', more: true },
