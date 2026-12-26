@@ -6,34 +6,6 @@
     </p>
   </header>
 
-  <section class="tier-lists">
-    @for (list of tierLists(); track list.title) {
-      <div class="tier-list">
-        <h2>{{ list.title }} tier list</h2>
-        @for (row of list.tiers; track row.tier) {
-          <div class="tier-row">
-            <span class="tier-label" [attr.data-tier]="row.tier">{{ row.tier }}</span>
-            <div class="tier-types">
-              @for (name of row.types; track name) {
-                <button
-                  type="button"
-                  class="tier-type"
-                  [class.selected]="isSelected(name)"
-                  [title]="'Show ' + name + ' details'"
-                  (click)="select(name)"
-                >
-                  <app-type-icon [name]="name" />
-                </button>
-              } @empty {
-                <span class="tier-empty">—</span>
-              }
-            </div>
-          </div>
-        }
-      </div>
-    }
-  </section>
-
   <div class="chart-wrap">
     <table class="chart" (mouseleave)="hover(null, null)">
       <thead>
@@ -182,4 +154,32 @@
       {{ hoverLabel() ?? 'Hover a cell to see the matchup' }}
     </p>
   </footer>
+
+  <section class="tier-lists">
+    @for (list of tierLists(); track list.title) {
+      <div class="tier-list">
+        <h2>{{ list.title }} tier list</h2>
+        @for (row of list.tiers; track row.tier) {
+          <div class="tier-row">
+            <span class="tier-label" [attr.data-tier]="row.tier">{{ row.tier }}</span>
+            <div class="tier-types">
+              @for (name of row.types; track name) {
+                <button
+                  type="button"
+                  class="tier-type"
+                  [class.selected]="isSelected(name)"
+                  [title]="'Show ' + name + ' details'"
+                  (click)="select(name)"
+                >
+                  <app-type-icon [name]="name" />
+                </button>
+              } @empty {
+                <span class="tier-empty">—</span>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </section>
 </section>
