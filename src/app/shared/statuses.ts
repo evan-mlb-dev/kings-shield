@@ -14,7 +14,7 @@ export interface StatusInfo {
 
 /** What each status does, by the rules of the game */
 export function statusesOf(game: GameId): StatusInfo[] {
-  const old = game === 'renegade-platinum';
+  const old = rulesOf(game).gen.num < 7;
   const frostbite = !!rulesOf(game).frostbite || game === 'elite-redux';
   const statuses: StatusInfo[] = [
     {

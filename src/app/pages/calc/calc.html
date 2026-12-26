@@ -153,6 +153,12 @@
               @if (state.isBeaten(trainer)) {
                 · <span class="done">Beaten</span>
               }
+              @if (state.badgeStats(); as stats) {
+                ·
+                <span [title]="'Your Badges raise these stats of your Pokémon by 10%: ' + stats"
+                  >Badges +10%</span
+                >
+              }
             </span>
           </button>
           <button

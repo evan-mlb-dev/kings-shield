@@ -26,6 +26,7 @@ import {
   abilityName,
   type ArenaId,
   attack,
+  badgeStats,
   hpOf,
   intimidated,
   type Attack,
@@ -97,8 +98,8 @@ export interface Trainer {
 }
 
 /**
- * Radical Red: a boss or a mini boss, not one of the trainers along the way. The game has no such
- * mark: those of the list of main battles, rivals and the like, and any full team of six.
+ * Radical Red, Emerald Kaizo: a boss or a mini boss, not one of the trainers along the way. The
+ * games have no such mark: those of the list of main battles, rivals and the like, and any full team of six.
  */
 export function isMajor({ name, main, party }: Trainer): boolean {
   return !!main || party.length === SQUAD_SIZE || trainerClass(name).special;
@@ -165,6 +166,9 @@ const GAMES: Readonly<Record<GameId, { modes: readonly Mode[]; megas?: Loader }>
   },
   'run-and-bun': {
     modes: [{ id: '', label: '', load: () => import('../data/run-and-bun/trainers.json') }],
+  },
+  'emerald-kaizo': {
+    modes: [{ id: '', label: '', load: () => import('../data/emerald-kaizo/trainers.json') }],
   },
   'elite-redux': {
     modes: [
@@ -567,8 +571,8 @@ export class CalcState {
     }
   }
 
-  /** Radical Red has hundreds of trainers along the way: apart from the bosses, on demand */
-  readonly hasRandom = computed(() => this.game() === 'radical-red');
+  /** These have hundreds of trainers along the way: apart from the bosses, on demand */
+  readonly hasRandom = computed(() => ['radical-red', 'emerald-kaizo'].includes(this.game()));
   readonly showRandom = signal(storedFlag(RANDOM_KEY));
   isRandom(trainer: Trainer): boolean {
     return this.hasRandom() && !isMajor(trainer);
@@ -681,6 +685,13 @@ export class CalcState {
   });
   readonly trainer = computed<Trainer | null>(() => this.trainers()[this.trainerIndex()] ?? null);
   readonly cap = computed(() => this.splits()[this.trainer()?.split ?? 0]?.cap ?? 100);
+
+  /** Emerald Kaizo: how many Badges the player has against this trainer, one for each Gym */
+  private readonly badges = computed(() =>
+    this.rules().badgeBoosts ? Math.min(8, this.trainer()?.split ?? 0) : 0,
+  );
+  /** The stats those Badges raise */
+  readonly badgeStats = computed(() => badgeStats(this.badges()).join(', '));
 
   private readonly redux = computed(() => this.game() === 'elite-redux');
   /** Elite Redux, Hell: everyone but the first ones is tougher, then five levels above */
@@ -1273,8 +1284,9 @@ export class CalcState {
   private unafraid(mon: Entrant): Fighter {
     const edit = this.edits()[mon.key] ?? NO_EDIT;
     const known = this.unafraidOf.get(mon);
-    if (known?.edit === edit) return known.is;
-    const is = this.newFighter(mon, edit);
+    const badges = mon.place === 'foe' ? 0 : this.badges();
+    if (known?.edit === edit && (known.is.badges ?? 0) === badges) return known.is;
+    const is = this.newFighter(mon, edit, badges);
     this.unafraidOf.set(mon, { edit, is });
     return is;
   }
@@ -1293,7 +1305,7 @@ export class CalcState {
     return is;
   }
 
-  private newFighter(mon: Entrant, edit: Edit): Fighter {
+  private newFighter(mon: Entrant, edit: Edit, badges: number): Fighter {
     const build = this.build(mon);
     const fighter: Fighter = {
       game: this.game(),
@@ -1310,6 +1322,7 @@ export class CalcState {
       status: edit.status ?? '',
       hp: edit.hp ?? 100,
       fainted: edit.fainted,
+      ...(badges && { badges }),
     };
     if (this.redux()) return { ...fighter, ...this.reduxPart(mon, edit, build) };
     const ability = abilityName(fighter);

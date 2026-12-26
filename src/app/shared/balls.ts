@@ -30,6 +30,9 @@ export const BALLS: readonly string[] = [
   'Dream Ball',
 ];
 
+/** Balls an Emerald Pokémon can be in: the list up to the Premier Ball */
+export const EMERALD_BALL_COUNT = 12;
+
 /** Balls a Platinum Pokémon can be in: the list up to the Cherish Ball */
 export const PLATINUM_BALL_COUNT = 16;
 

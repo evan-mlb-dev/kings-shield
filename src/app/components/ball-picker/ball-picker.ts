@@ -9,8 +9,9 @@ import {
   signal,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
+import type { GameId } from '../../services/save-file-parser';
 import { PokemonDb } from '../../models/pokemon/pokemon-db';
-import { BALLS, PLATINUM_BALL_COUNT } from '../../shared/balls';
+import { BALLS, EMERALD_BALL_COUNT, PLATINUM_BALL_COUNT } from '../../shared/balls';
 import { ItemIcon } from '../../shared/icons/item-icon';
 
 /** Lowercase, no accents ("Poké Ball" -> "poke ball") */
@@ -29,6 +30,12 @@ interface BallOption {
 }
 
 /** Ball a Pokémon was caught in: same dropdown as the item picker */
+/** The other games have every ball */
+const BALL_COUNTS: Partial<Record<GameId, number>> = {
+  'renegade-platinum': PLATINUM_BALL_COUNT,
+  'emerald-kaizo': EMERALD_BALL_COUNT,
+};
+
 @Component({
   selector: 'app-ball-picker',
   imports: [ItemIcon, NgTemplateOutlet],
@@ -56,7 +63,7 @@ export class BallPicker {
 
   /** Every ball of the game, with the item of the loaded game for its icon */
   private readonly options = computed<BallOption[]>(() => {
-    const count = this.db.game() === 'renegade-platinum' ? PLATINUM_BALL_COUNT : BALLS.length;
+    const count = BALL_COUNTS[this.db.game()] ?? BALLS.length;
     const items = new Map([...this.db.items.values()].map((i) => [normalize(i.name), i.id]));
     return BALLS.slice(0, count).map((name, ball) => ({
       ball,

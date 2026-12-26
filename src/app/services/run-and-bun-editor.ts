@@ -15,6 +15,7 @@ import {
   isShinyPersonality,
   MAX_FRIENDSHIP,
   MonBytes,
+  natureOf,
   type Owner,
   PC_FULL,
   range,
@@ -29,14 +30,12 @@ const PARTY_MON_SIZE = 100;
 const BOX_MON_SIZE = 80;
 const BOXES = 14;
 const SLOTS_PER_BOX = 30;
-const PC_FIRST_SECTION = 5;
-const SECTION_DATA_SIZE = 0xf80;
 const NICKNAME_LENGTH = 10;
 const OT_NAME_LENGTH = 7;
 const BATTLE_STATS = ['atk', 'def', 'spe', 'spa', 'spd'] as const;
 
 /** Offsets in a decrypted Pokémon, its data in the order Growth / Attacks / EVs / Misc */
-const MON = {
+export const MON = {
   otId: 0x04,
   nickname: 0x08,
   otName: 0x14,
@@ -51,6 +50,8 @@ const MON = {
   pp: 0x34,
   evs: 0x38,
   pokerus: 0x44,
+  /** Level, game and ball it was caught in */
+  origins: 0x46,
   ivWord: 0x48,
   /** Bits 29-30: which ability of its species, 2 for the hidden one */
   ribbons: 0x4c,
@@ -110,6 +111,14 @@ function monBytes(data: Uint8Array): MonBytes {
 
 /** Edits a Run & Bun save: the Emerald layout, Pokémon encrypted (see run-and-bun-parser) */
 export class RunAndBunEditor extends SaveEditor {
+  /** How many bits hold each of these: what is above them is kept */
+  protected readonly bits: Readonly<
+    Record<'species' | 'heldItem' | 'experience' | 'moves' | 'pp', number>
+  > = { species: 16, heldItem: 16, experience: 32, moves: 16, pp: 8 };
+  protected readonly pcFirstSection: number = 5;
+  protected readonly sectionDataSize: number = 0xf80;
+  protected readonly nicknameLength: number = NICKNAME_LENGTH;
+
   override growthRate(mon: ParsedPokemon): GrowthRate | null {
     return this.lookup.species.get(mon.speciesId)?.growthRate ?? null;
   }
@@ -117,7 +126,7 @@ export class RunAndBunEditor extends SaveEditor {
   override setLevel(mon: ParsedPokemon, level: number): void {
     const target = Math.max(1, Math.min(MAX_LEVEL, Math.round(level)));
     this.edit(mon, (bytes) => {
-      bytes.setU32(MON.experience, experienceForLevel(this.rateOf(mon.speciesId), target));
+      this.setExperience(bytes, experienceForLevel(this.rateOf(mon.speciesId), target));
       if (mon.location === 'party') bytes.setU8(MON.level, target);
       return mon;
     });
@@ -151,22 +160,22 @@ export class RunAndBunEditor extends SaveEditor {
     if (trainerId === mon.trainerId && secretId === mon.secretId) return mon;
     const edited = this.edit(mon, (bytes) => {
       bytes.setU32(MON.otId, ((secretId << 16) | trainerId) >>> 0);
-      const isShiny = isShinyPersonality(mon.personality, trainerId, secretId);
+      const isShiny = this.shinyWith(bytes, trainerId, secretId);
       return { ...mon, trainerId, secretId, isShiny };
     });
     return this.setNatureAndShiny(edited, { shiny: mon.isShiny });
   }
 
   override setNickname(mon: ParsedPokemon, name: string): ParsedPokemon {
-    const encoded = encodeText(name, NICKNAME_LENGTH);
+    const encoded = encodeText(name, this.nicknameLength);
     if (!encoded || !name.trim()) {
       throw new SaveEditError(
-        `"${name}" cannot be a nickname: 1 to 10 letters, digits, spaces or simple symbols.`,
+        `"${name}" cannot be a nickname: 1 to ${this.nicknameLength} letters, digits, spaces or simple symbols.`,
       );
     }
     if (name === mon.nickname) return mon;
     return this.edit(mon, (bytes) => {
-      encoded.forEach((b, i) => bytes.setU8(MON.nickname + i, b));
+      this.writeNickname(bytes, encoded);
       return { ...mon, nickname: name };
     });
   }
@@ -182,7 +191,7 @@ export class RunAndBunEditor extends SaveEditor {
   }
 
   // shortcut: the ball numbering of Run & Bun is not known, read it from a save with several balls
-  override setBall(): ParsedPokemon {
+  override setBall(..._change: [mon: ParsedPokemon, ball: number]): ParsedPokemon {
     throw new SaveEditError('The ball cannot be changed in Run & Bun yet.');
   }
 
@@ -191,7 +200,7 @@ export class RunAndBunEditor extends SaveEditor {
       throw new SaveEditError(`Unknown item #${itemId}.`);
     }
     return this.edit(mon, (bytes) => {
-      bytes.setU16(MON.heldItem, itemId);
+      this.setLow16(bytes, MON.heldItem, this.bits.heldItem, itemId);
       return { ...mon, heldItem: itemId };
     });
   }
@@ -225,20 +234,20 @@ export class RunAndBunEditor extends SaveEditor {
     if (speciesId === mon.speciesId) return mon;
     return this.edit(mon, (bytes) => {
       const level = this.levelOf(mon, bytes);
-      bytes.setU16(MON.species, speciesId);
+      this.setLow16(bytes, MON.species, this.bits.species, speciesId);
       const edited: ParsedPokemon = { ...mon, speciesId };
       // Same level under the new experience curve
       const rate = this.rateOf(speciesId);
       if (rate !== this.rateOf(mon.speciesId)) {
         edited.experience = experienceForLevel(rate, level);
-        bytes.setU32(MON.experience, edited.experience);
+        this.setExperience(bytes, edited.experience);
       }
       if (from && mon.nickname.trim().toLowerCase() === from.name.toLowerCase()) {
         const upper = mon.nickname === mon.nickname.toUpperCase();
         const name = upper ? to.name.toUpperCase() : to.name;
-        const encoded = encodeText(name, NICKNAME_LENGTH);
+        const encoded = encodeText(name, this.nicknameLength);
         if (encoded) {
-          encoded.forEach((b, i) => bytes.setU8(MON.nickname + i, b));
+          this.writeNickname(bytes, encoded);
           edited.nickname = name;
         }
       }
@@ -258,9 +267,9 @@ export class RunAndBunEditor extends SaveEditor {
       let bonuses = bytes.getU8(MON.ppBonuses);
       for (let i = 0; i < 4; i++) {
         const id = ids[i] ?? 0;
-        if (bytes.getU16(MON.moves + i * 2) === id) continue;
-        bytes.setU16(MON.moves + i * 2, id);
-        bytes.setU8(MON.pp + i, id ? this.lookup.moves.get(id)!.basePp : 0);
+        if (this.moveAt(bytes, i) === id) continue;
+        this.setLow16(bytes, MON.moves + i * 2, this.bits.moves, id);
+        this.setPp(bytes, i, id ? this.lookup.moves.get(id)!.basePp : 0);
         bonuses &= ~(0b11 << (i * 2));
       }
       bytes.setU8(MON.ppBonuses, bonuses);
@@ -335,14 +344,48 @@ export class RunAndBunEditor extends SaveEditor {
     const bytes = monBytes(party);
     const ups = bytes.getU8(MON.ppBonuses);
     for (let i = 0; i < 4; i++) {
-      const pp = this.lookup.moves.get(bytes.getU16(MON.moves + i * 2))?.basePp ?? 0;
-      bytes.setU8(MON.pp + i, Math.floor((pp * (5 + ((ups >> (2 * i)) & 3))) / 5));
+      const pp = this.lookup.moves.get(this.moveAt(bytes, i))?.basePp ?? 0;
+      this.setPp(bytes, i, Math.floor((pp * (5 + ((ups >> (2 * i)) & 3))) / 5));
     }
     bytes.setU8(MON.level, levelFromExperience(this.rateOf(mon.speciesId), mon.experience));
     bytes.setU8(MON.mail, 0xff);
+    this.heal(bytes);
     this.refreshStats(bytes, mon);
     bytes.setU16(MON.currentHp, bytes.getU16(MON.maxHp));
     return party;
+  }
+
+  /** What else a game keeps of the health of a Pokémon in the PC */
+  protected heal(_bytes: MonBytes): void {
+    // Nothing here
+  }
+
+  protected writeNickname(bytes: MonBytes, encoded: readonly number[]): void {
+    encoded.forEach((b, i) => bytes.setU8(MON.nickname + i, b));
+  }
+
+  /** Whether it is shiny with these IDs */
+  protected shinyWith(bytes: MonBytes, trainerId: number, secretId: number): boolean {
+    return isShinyPersonality(bytes.getU32(0), trainerId, secretId);
+  }
+
+  private moveAt(bytes: MonBytes, slot: number): number {
+    return bytes.getU16(MON.moves + slot * 2) & (2 ** this.bits.moves - 1);
+  }
+
+  private setLow16(bytes: MonBytes, at: number, bits: number, value: number): void {
+    bytes.setU16(at, (bytes.getU16(at) & ~(2 ** bits - 1)) | value);
+  }
+
+  private setPp(bytes: MonBytes, slot: number, pp: number): void {
+    const at = MON.pp + slot;
+    bytes.setU8(at, (bytes.getU8(at) & ~(2 ** this.bits.pp - 1)) | pp);
+  }
+
+  private setExperience(bytes: MonBytes, experience: number): void {
+    const size = 2 ** this.bits.experience;
+    const above = Math.floor(bytes.getU32(MON.experience) / size) * size;
+    bytes.setU32(MON.experience, above + experience);
   }
 
   private isEmpty(index: number): boolean {
@@ -363,7 +406,7 @@ export class RunAndBunEditor extends SaveEditor {
   }
 
   /** Decrypts a Pokémon, changes it, works its party stats out again and stores it */
-  private edit(mon: ParsedPokemon, change: (bytes: MonBytes) => ParsedPokemon): ParsedPokemon {
+  protected edit(mon: ParsedPokemon, change: (bytes: MonBytes) => ParsedPokemon): ParsedPokemon {
     const data = this.plain(mon);
     const bytes = monBytes(data);
     const edited = change(bytes);
@@ -380,7 +423,7 @@ export class RunAndBunEditor extends SaveEditor {
       mon.ivs,
       mon.evs,
       bytes.getU8(MON.level),
-      this.lookup.natures[mon.personality % 25] ?? null,
+      this.lookup.natures[natureOf(mon)] ?? null,
       species.name === 'Shedinja',
     );
     const lost = bytes.getU16(MON.maxHp) - bytes.getU16(MON.currentHp);
@@ -420,8 +463,8 @@ export class RunAndBunEditor extends SaveEditor {
   private boxOffsets(index: number): number[] {
     return range(BOX_MON_SIZE).map((i) => {
       const position = 4 + index * BOX_MON_SIZE + i;
-      const section = PC_FIRST_SECTION + Math.floor(position / SECTION_DATA_SIZE);
-      return this.writer.sectionOffset(section) + (position % SECTION_DATA_SIZE);
+      const section = this.pcFirstSection + Math.floor(position / this.sectionDataSize);
+      return this.writer.sectionOffset(section) + (position % this.sectionDataSize);
     });
   }
 

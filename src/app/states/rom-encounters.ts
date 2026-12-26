@@ -9,7 +9,15 @@ const STORAGE_KEY = 'king_shield_rom_encounters';
 type Tables = Place['tables'];
 
 /** Games without a randomizer of their own: an outside program changes the ROM, not the save */
-export const ROM_RANDOMIZED: readonly GameId[] = ['renegade-platinum', 'run-and-bun'];
+export const ROM_RANDOMIZED: readonly GameId[] = [
+  'renegade-platinum',
+  'run-and-bun',
+  'emerald-kaizo',
+];
+
+/** The places that only have gifts come last: the ROM is not read for them */
+const wild = (places: readonly Place[]) =>
+  places.filter(({ tables }) => Object.keys(tables).length);
 
 function read(): Partial<Record<GameId, Tables[]>> {
   try {
@@ -29,14 +37,14 @@ export class RomEncounters {
   placesOf(game: GameId): Place[] | null {
     const tables = this.tables()[game];
     // Kept by an older version of the site: the places may have changed since
-    if (tables?.length !== this.db.encounters.length) return null;
-    return this.db.encounters.map((place, i) => ({ ...place, tables: tables[i] }));
+    if (tables?.length !== wild(this.db.encounters).length) return null;
+    return this.db.encounters.map((place, i) => ({ ...place, tables: tables[i] ?? {} }));
   }
 
   /** Whether it is a ROM of this game */
   async load(file: Blob, game: GameId): Promise<boolean> {
     const bytes = new Uint8Array(await file.arrayBuffer());
-    const usual = this.db.encounters;
+    const usual = wild(this.db.encounters);
     const found = romPlaces(bytes, game as RomGame, (id) => this.db.hasLocation(id));
     if (found.length !== usual.length || found.some((p, i) => p.area !== usual[i].area))
       return false;

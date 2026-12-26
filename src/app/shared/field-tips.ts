@@ -1,4 +1,5 @@
 import type { GameId } from '../services/save-file-parser';
+import { rulesOf } from './calc-rules';
 import type { TerrainId, WeatherId } from './damage-calc';
 
 /** What a weather or a terrain does, with the type whose icon stands for it */
@@ -21,7 +22,7 @@ export function weatherInfo(weather: WeatherId, game: GameId): FieldInfo {
     },
     Sand: {
       symbol: 'Rock',
-      description: `Rock types: 1.5× Sp. Def.\nAny type but Rock, Ground and Steel ${HURTS}\nSolar Beam: half damage.`,
+      description: `${rulesOf(game).gen.num > 3 ? 'Rock types: 1.5× Sp. Def.\n' : ''}Any type but Rock, Ground and Steel ${HURTS}\nSolar Beam: half damage.`,
     },
     Hail: {
       symbol: 'Ice',

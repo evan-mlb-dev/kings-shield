@@ -13,7 +13,7 @@
   <!-- Those in use, seen while the rows are folded -->
   <div class="in-use">
     @if (!state.typesOpen()) {
-      @for (name of filter().typeNames; track name) {
+      @for (name of filter().typeNames(); track name) {
         @if (filter().isTypeSelected(name)) {
           <app-type-icon [name]="name" />
         }
@@ -28,7 +28,7 @@
   @if (state.typesOpen()) {
     <span class="filter-label">Type</span>
     <div class="type-filters" role="group" aria-label="Filter by type">
-      @for (name of filter().typeNames; track name) {
+      @for (name of filter().typeNames(); track name) {
         <button
           type="button"
           class="type-chip"
@@ -44,7 +44,7 @@
 
     <span class="filter-label">Effective vs</span>
     <div class="type-filters" role="group" aria-label="Effective against a type">
-      @for (name of filter().typeNames; track name) {
+      @for (name of filter().typeNames(); track name) {
         <button
           type="button"
           class="type-chip"

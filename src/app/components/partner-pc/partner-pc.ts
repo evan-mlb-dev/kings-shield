@@ -3,7 +3,6 @@ import { RouterLink } from '@angular/router';
 import { PokemonDb } from '../../models/pokemon/pokemon-db';
 import { Pokemon, PokemonType } from '../../services/pokemon.models';
 import { scoreLabel, teamScores } from '../../shared/coverage-score';
-import { TYPE_ORDER } from '../../shared/type-order';
 import { ParsedPokemon } from '../../services/save-file-parser';
 import { GameStateService, MAX_TEAM_SIZE, pokemonKey } from '../../states/game-state';
 import { PcFiltersState } from '../../states/pc-filters';
@@ -51,9 +50,7 @@ export class PartnerPc {
     );
   });
 
-  private readonly types: PokemonType[] = TYPE_ORDER.map((name) => this.db.types.get(name)).filter(
-    (t): t is PokemonType => !!t,
-  );
+  private readonly types = this.db.typeList;
 
   protected readonly scores = computed(() => {
     const members = this.team()
@@ -62,8 +59,8 @@ export class PartnerPc {
     const pair = this.soulLink.previewPair();
     const withPreview = pair ? [...members, Pokemon.fromParsed(pair.theirs, this.db)] : members;
     if (withPreview.length === 0) return [];
-    const base = teamScores(members, this.types);
-    const { defense, offense } = teamScores(withPreview, this.types);
+    const base = teamScores(members, this.types());
+    const { defense, offense } = teamScores(withPreview, this.types());
     return [
       { label: 'Defense', value: defense, delta: pair ? defense - base.defense : null },
       { label: 'Offense', value: offense, delta: pair ? offense - base.offense : null },

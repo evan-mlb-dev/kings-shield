@@ -2,12 +2,14 @@ import { Generations, type Pokemon as CalcPokemon, toID } from '@smogon/calc';
 import type { Generation, TypeName } from '@smogon/calc/dist/data/interface';
 import type { Move } from '../services/pokemon.models';
 import type { GameId } from '../services/save-file-parser';
+import { hiddenPowerStrength } from './hidden-power';
 import type { ArenaId, FieldState, Fighter, TerrainId, WeatherId } from './damage-calc';
 
 // What each hack changes to the rules of the official games, on top of @smogon/calc. Elite Redux has
 // its own engine: see elite-redux-calc.ts. Radical Red: cedricharb/RRCalc (MIT) and the texts of the
 // game. Unbound: the calc of SkiDY, and the source of the Complete Fire Red Upgrade it is made with.
-// Renegade Platinum: the engine of Platinum, and the type chart read in the ROM.
+// Renegade Platinum: the engine of Platinum, and the type chart read in the ROM. Emerald Kaizo: the
+// engine of Emerald, whose code it leaves as it is.
 
 /** One move of a Pokémon on another, as the rules see it */
 export interface Shot {
@@ -64,6 +66,13 @@ export interface Rules {
   boost?: (type: string, shot: Shot) => number;
   /** On the damage, given how effective the move is */
   final?: (type: string, shot: Shot, effect: number) => number;
+  /**
+   * Generation 3: the type of a move makes it physical or special, and its power and hits are those
+   * of the ROM whatever its name
+   */
+  byType?: boolean;
+  /** Each Badge of the player raises one or two stats by 10% */
+  badgeBoosts?: boolean;
   /** On the Speed, but for what the calc already counts */
   speed?: (mon: Fighter, calc: CalcPokemon, field: FieldState) => number;
   /** The Speed itself, instead of that of the Pokémon */
@@ -111,6 +120,7 @@ export function effectOnType(gen: Generation, type: string, against: string): nu
   return (effectiveness as Record<string, number>)[against] ?? 1;
 }
 
+const GEN3 = Generations.get(3);
 const GEN4 = Generations.get(4);
 const GEN8 = Generations.get(8);
 const GEN9 = Generations.get(9);
@@ -443,11 +453,38 @@ const RENEGADE_PLATINUM: Rules = {
   startsOn: new Set(),
 };
 
+// ---------- Emerald Kaizo: Gen 3 ----------
+const EMERALD_KAIZO: Rules = {
+  gen: GEN3,
+  newer: GEN9,
+  weathers: ['Sun', 'Rain', 'Sand', 'Hail'],
+  terrains: [],
+  arenas: [],
+  names: { 'Vice Grip': 'Vise Grip' },
+  // Moves that no longer do what their name says
+  moves: {
+    'Weather Ball Water': { as: 'Swift' },
+    'Weather Ball Fire': { as: 'Swift' },
+    'Water Spout': { as: 'Surf' },
+    'Spit Up': { as: 'Swift' },
+    Psywave: { as: 'Night Shade' },
+  },
+  byType: true,
+  badgeBoosts: true,
+  power: ({ defender, move, user }) => {
+    if (move.name === 'Smelling Salts' && defender.hasStatus('par')) return 2;
+    return move.name === 'Hidden Power' ? hiddenPowerStrength(user.ivs) / 70 : 1;
+  },
+  triggered: new Set(['Flash Fire', 'Intimidate', 'Plus', 'Minus']),
+  startsOn: new Set(),
+};
+
 const RULES: Readonly<Record<Exclude<GameId, 'elite-redux'>, Rules>> = {
   'run-and-bun': RUN_AND_BUN,
   'radical-red': RADICAL_RED,
   unbound: UNBOUND,
   'renegade-platinum': RENEGADE_PLATINUM,
+  'emerald-kaizo': EMERALD_KAIZO,
 };
 
 /** Elite Redux borrows the names and the moves of Radical Red's generation, not its rules */

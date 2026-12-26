@@ -4,6 +4,7 @@ import { type GameId, SaveFileParser } from '../services/save-file-parser';
 import platinum from '../data/renegade-platinum/trainers.json';
 import radicalRed from '../data/radical-red/trainers-normal.json';
 import eliteRedux from '../data/elite-redux/trainers-ace.json';
+import emeraldKaizo from '../data/emerald-kaizo/trainers.json';
 import runAndBun from '../data/run-and-bun/trainers.json';
 import unboundInsane from '../data/unbound/trainers-insane.json';
 import unbound from '../data/unbound/trainers-vanilla.json';
@@ -23,6 +24,7 @@ const GAMES: [string, GameId, Rival[], number[], number[]][] = [
   ['Radical Red', 'radical-red', radicalRed.trainers, [1, 4, 7], [4, 1, 7]],
   ['Run & Bun', 'run-and-bun', runAndBun.trainers, HOENN, [255, 258, 252]],
   ['Elite Redux', 'elite-redux', eliteRedux.trainers, HOENN, [255, 258, 252]],
+  ['Emerald Kaizo', 'emerald-kaizo', emeraldKaizo.trainers, [277, 280, 283], [280, 283, 277]],
   ['Renegade Platinum', 'renegade-platinum', platinum.trainers, SINNOH, [390, 393, 387]],
   ['Unbound', 'unbound', unbound.trainers, PSEUDO, [496, 398, 246]],
   ['Unbound Insane', 'unbound', unboundInsane.trainers, PSEUDO, [496, 398, 246]],
@@ -46,6 +48,8 @@ describe('rivals', () => {
           rival.party.some(({ species }) => species >= first && species < first + 3),
         );
         if (/^Champion/.test(rival.name)) continue;
+        // Emerald Kaizo leaves Blaziken out of this one
+        if (line === undefined && rival.place === 'Route 119') continue;
         const wanted = foes[starter];
         const other = SINNOH.find((first) => first !== wanted && first !== SINNOH[starter]);
         expect(line, `${rival.name} ${rival.ids}`).toBe(

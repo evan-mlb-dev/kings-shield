@@ -513,6 +513,21 @@ describe.skipIf(!existsSync(SAVE))('Moves of the calc into the save', () => {
   });
 });
 
+describe('Emerald Kaizo trainers', () => {
+  it('lists the bosses and the full teams, the others on demand', async () => {
+    localStorage.clear();
+    await TestBed.inject(PokemonDb).useGame('emerald-kaizo');
+    const state = TestBed.inject(CalcState);
+    await vi.waitFor(() => expect(state.trainers().length).toBe(556));
+    const basic = (name: string) => state.isRandom(state.trainers().find((t) => t.name === name)!);
+    for (const name of ['Leader Roxanne', 'Magma Leader Maxie', 'Expert Edgar', 'Superboss'])
+      expect(basic(name), name).toBe(false);
+    for (const name of ['Bug Catcher Rick', 'Hiker Marc']) expect(basic(name), name).toBe(true);
+    const splits = state.trainers().map((t) => t.split);
+    expect(splits).toEqual([...splits].sort((a, b) => a - b));
+  });
+});
+
 describe('Radical Red trainers', () => {
   it('lists the bosses and mini bosses, the others on demand', async () => {
     localStorage.clear();

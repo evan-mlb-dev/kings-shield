@@ -2,7 +2,6 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { PokemonDb } from '../../models/pokemon/pokemon-db';
 import { PokemonType } from '../../services/pokemon.models';
 import { TypeIcon } from '../../shared/icons/type-icon';
-import { TYPE_ORDER } from '../../shared/type-order';
 
 interface Cell {
   defender: string;
@@ -39,11 +38,7 @@ interface Row {
 export class TypeChartPage {
   private db = inject(PokemonDb);
 
-  /** Types in the official order ("???" left out) */
-  protected readonly types = computed<PokemonType[]>(() => {
-    this.db.game(); // Each game has its own chart
-    return TYPE_ORDER.map((name) => this.db.types.get(name)).filter((t): t is PokemonType => !!t);
-  });
+  protected readonly types = this.db.typeList;
 
   protected readonly rows = computed<Row[]>(() =>
     this.types().map((attacker) => ({

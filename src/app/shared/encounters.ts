@@ -25,8 +25,11 @@ export interface Place {
   /** Location ID of the Pokémon met there; unset for Elite Redux (see inArea) */
   area?: number;
   tables: Partial<Record<EncounterMethod, readonly EncounterSlot[]>>;
-  /** [species ID, 1: a battle (static Pokémon), 0: given (gift, starter, prize)] */
-  gifts?: readonly (readonly [number, number])[];
+  /**
+   * [species ID, 1: a battle (static Pokémon), 0: given (gift, starter, prize), what to call it
+   * when it is neither: "Trade for Shedinja"]
+   */
+  gifts?: readonly (readonly [id: number, battle: number, label?: string])[];
 }
 
 /** One way to get a species somewhere */
@@ -43,7 +46,7 @@ export function levelsOf(min: number, max: number): string {
   return min === max ? `Lv ${min}` : `Lv ${min}-${max}`;
 }
 
-export const giftLabel = (battle: number) => (battle ? 'Static' : 'Gift');
+export const giftLabel = (battle: number, label?: string) => label ?? (battle ? 'Static' : 'Gift');
 
 /** Every place where one of these species can be met or obtained */
 export function encountersOf(
@@ -59,13 +62,13 @@ export function encountersOf(
       }
     }
     const given = new Set<string>();
-    for (const [id, battle] of place.gifts ?? []) {
+    for (const [id, battle, label] of place.gifts ?? []) {
       // Listed twice in some places
       const key = `${id}:${battle}`;
       if (given.has(key)) continue;
       given.add(key);
       if (speciesIds.has(id))
-        found.push({ map: place.map, how: giftLabel(battle), levels: '', chance: null });
+        found.push({ map: place.map, how: giftLabel(battle, label), levels: '', chance: null });
     }
   }
   return found;
@@ -360,6 +363,7 @@ export const STORY_ORDERS: Partial<Record<GameId, readonly string[]>> = {
   'elite-redux': STORY_ORDER,
   'renegade-platinum': SINNOH_ORDER,
   'run-and-bun': STORY_ORDER,
+  'emerald-kaizo': STORY_ORDER,
 };
 
 function storyRank(map: string, order: readonly string[]): number {

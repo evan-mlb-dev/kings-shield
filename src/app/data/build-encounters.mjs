@@ -1,16 +1,17 @@
-// Usage:  node src/app/data/build-encounters.mjs <radical-red|unbound|renegade-platinum|run-and-bun> <rom>
+// Usage:  node src/app/data/build-encounters.mjs <radical-red|unbound|renegade-platinum|run-and-bun|emerald-kaizo> <rom>
 //
 // The wild Pokémon of each map, read from your own ROM of the game (not provided), in the shape of
 // the Elite Redux ones (shared/encounters.ts). Only the encounter tables and the place names are
 // kept. Unbound gives its maps no names the ROM can tell: they come from ydarissep's Unbound Pokédex.
 // Renegade Platinum: run build-renegade-platinum-data.mjs first, its place names are used.
+// Emerald Kaizo: run build-emerald-kaizo-data.mjs first, its names of the Pokémon are used.
 // Unbound: also writes unbound/locations.json, the name of each place a Pokémon can be met at.
 
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { romPlaces } from '../shared/rom-encounters.ts';
 
 const [game, romPath] = process.argv.slice(2);
-const GAMES = ['radical-red', 'unbound', 'renegade-platinum', 'run-and-bun'];
+const GAMES = [...['radical-red', 'unbound', 'renegade-platinum', 'run-and-bun', 'emerald-kaizo']];
 if (!GAMES.includes(game) || !romPath) throw new Error(`Give the game (${GAMES}) and its ROM.`);
 const out = new URL(`./${game}/encounters.json`, import.meta.url);
 const rom = await readFile(romPath);
@@ -62,6 +63,12 @@ async function placeNames() {
     const section = sectionNames('Littleroot Town', 'Oldale Town', 8);
     return ({ area, id }) => section(area) ?? `Map ${id}`;
   }
+  if (game.startsWith('emerald')) {
+    // In capitals in Emerald
+    const section = sectionNames('LITTLEROOT TOWN', 'OLDALE TOWN', 8);
+    const title = (name) => name?.toLowerCase().replace(/(^|[ -])[a-z]/g, (s) => s.toUpperCase());
+    return ({ area, id }) => title(section(area)) ?? `Map ${id}`;
+  }
   // FireRed's map sections start at 0x58
   if (game === 'radical-red') {
     const section = sectionNames('Pallet Town', 'Viridian City', 4);
@@ -94,6 +101,10 @@ const encounters = places.map(({ id, area, tables }) => ({
   area,
   tables,
 }));
+const u16 = (at) => rom.readUInt16LE(at);
+const ptr = (at) => u32(at) - ROM;
+const has = (at, ...bytes) => bytes.every((byte, i) => rom[at + i] === byte);
+if (game === 'emerald-kaizo') await addKaizoGifts();
 // Floors of a cave share a name: numbered, in the order of the game
 const count = new Map();
 for (const { map } of encounters) count.set(map, (count.get(map) ?? 0) + 1);
@@ -103,6 +114,85 @@ for (const place of encounters) {
   const n = (numbered.get(place.map) ?? 0) + 1;
   numbered.set(place.map, n);
   place.map += ` (${n})`;
+}
+
+/**
+ * The scripts of the maps, in the order of the ROM. A command belongs to the map whose script starts
+ * last before it: all are laid out map by map. Those moved to another map left a copy out of reach in
+ * the first one, which has a lower number.
+ */
+function mapScripts(GROUPS, FIRST, LAST) {
+  const scripts = [];
+  const groups = [];
+  for (let at = GROUPS; ptr(at) > LAST && ptr(at) < GROUPS; at += 4) groups.push(ptr(at));
+  groups.forEach((group, g) => {
+    for (let n = 0; group + 4 * n < (groups[g + 1] ?? GROUPS); n++) {
+      const header = ptr(group + 4 * n);
+      const map = { id: `${g}.${n}`, area: rom[header + 0x14] };
+      const add = (at) => at >= FIRST && at < LAST && scripts.push({ at, ...map });
+      add(ptr(header + 8));
+      const events = ptr(header + 4);
+      if (events < FIRST) continue;
+      const [people, , steps, signs] = [0, 1, 2, 3].map((k) => ptr(events + 4 + 4 * k));
+      for (let i = 0; i < rom[events]; i++) add(ptr(people + 24 * i + 16));
+      for (let i = 0; i < rom[events + 2]; i++) add(ptr(steps + 16 * i + 12));
+      for (let i = 0; i < rom[events + 3]; i++)
+        if (rom[signs + 12 * i + 5] < 5) add(ptr(signs + 12 * i + 8));
+    }
+  });
+  return scripts.sort((a, b) => a.at - b.at);
+}
+
+function putGift({ id, area }, gift) {
+  const map = nameOf({ id, area });
+  const i = places.findIndex((place) => place.id === id);
+  let place = encounters[i] ?? encounters.find((other) => other.map === map);
+  if (!place) encounters.push((place = { map, area, tables: {} }));
+  place.gifts ??= [];
+  if (!place.gifts.some(([other]) => other === gift[0])) place.gifts.push(gift);
+}
+
+async function speciesOf(folder) {
+  const file = new URL(`./${folder}/game-data.json`, import.meta.url);
+  return JSON.parse(await readFile(file, 'utf8')).species;
+}
+
+/**
+ * The Pokémon of the events: species, level and item in variables, then what makes them. Trades:
+ * [name, species (at `given`), …, species asked for (at 56)], 60 bytes each
+ */
+function eventOrTrade(at, script, species, trades, given) {
+  const [mon, level] = [u16(at + 3), u16(at + 8)];
+  if (has(at, 0x16, 4, 0x80) && has(at + 5, 0x16, 5, 0x80) && [0x1e2, 0x103].includes(u16(at + 16)))
+    if (species[mon] && level >= 30 && level <= 100) putGift(script, [mon, 1]);
+  if (has(at, 0x16, 8, 0x80) && u16(at + 3) < 4 && has(at + 5, 0x19, 4, 0x80, 8, 0x80)) {
+    const trade = trades + 60 * u16(at + 3);
+    const label = `Trade for ${species[u16(trade + 56)].name}`;
+    putGift(script, [u16(trade + given), 0, label]);
+  }
+}
+
+/** Emerald Kaizo hides its legendaries in the scripts of Emerald: given, traded or fought once */
+async function addKaizoGifts() {
+  const species = await speciesOf('emerald-kaizo');
+  const [FIRST, LAST] = [0x1dc000, 0x2d0000];
+  const scripts = mapScripts(0x486578, FIRST, LAST);
+  // The starters are in the code of the game: Treecko, Torchic, Mudkip, on Route 101
+  for (let i = 0; i < 3; i++) putGift({ id: '0.16', area: 16 }, [u16(0x5b1df8 + 2 * i), 0]);
+  let next = 0;
+  for (let at = FIRST; at < LAST; at++) {
+    while (scripts[next + 1]?.at <= at) next++;
+    const [id, level] = [u16(at + 1), rom[at + 3]];
+    const real = species[id] && level >= 1 && level <= 100 && u16(at + 4) < 377;
+    // givemon: species, level, item, then zeros; giveegg, then the text of the egg
+    if (has(at, 0x79) && real && !rom.subarray(at + 6, at + 15).some(Boolean))
+      putGift(scripts[next], [id, 0]);
+    if (has(at, 0x7a) && species[id] && has(at + 3, 0x6c, 0x02)) putGift(scripts[next], [id, 0]);
+    // setwildbattle, then a sound, a flag or a variable
+    if (has(at, 0xb6) && real && [0x30, 0x29, 0x16].includes(rom[at + 6]))
+      putGift(scripts[next], [id, 1]);
+    eventOrTrade(at, scripts[next], species, 0x338ed0, 12);
+  }
 }
 
 await mkdir(new URL('./', out), { recursive: true });

@@ -66,6 +66,14 @@ const PLATINUM: Rules = {
   metronome: [{ text: 'up to ×2', when: 'when used in a row' }],
 };
 
+/** Generation 3: a type item gives 10%, Light Ball only counts for the special moves */
+const EMERALD: Rules = {
+  ...EVERYWHERE,
+  seaincense: [{ types: ['Water'], x: 1.05 }],
+  lightball: [{ species: ['Pikachu'], category: 'special', x: 2 }],
+  souldew: [{ species: ['Latias', 'Latios'], category: 'special', x: 1.5 }],
+};
+
 /** Radical Red and Unbound: values of the engine they share (Complete Fire Red Upgrade) */
 const FIRE_RED: Rules = {
   ...EVERYWHERE,
@@ -104,6 +112,8 @@ const GEM = /^(\w+) Gem$/;
 export function itemRules(item: string, game: GameId): readonly MoveRule[] {
   const redux = game === 'elite-redux';
   const type = typeOfItem.get(key(item));
+  if (game === 'emerald-kaizo')
+    return EMERALD[key(item)] ?? (type ? [{ types: [type], x: 1.1 }] : []);
   if (type) return [{ types: [type], x: redux ? 1.3 : 1.2 }];
   const gem = GEM.exec(item)?.[1];
   if (gem && gem in TYPE_ITEMS) return [{ types: [gem], x: redux ? 1.5 : 1.3, when: 'once' }];

@@ -7,7 +7,7 @@ export interface TrainerClass {
 
 /** Those who matter: anyone else keeps the sprite of its class, whatever its name */
 const SPECIAL =
-  /^(Rival|(Sinnoh )?Leader|Elite Four|(Monotype )?Champion|((Team )?Aqua|(Team )?Magma|Rocket|Shadow|Light of Ruin) (Admins?|Leader)|Team Rocket Admin|Boss|Galactic Boss|Commander|Professor|Title Defense|Successor|Arcade Star|Castle Valet|Pokémon Trainer|Steven|Wally|Chelle|Soupercell|Brendan|May|Red)\b/;
+  /^(Rival|(Sinnoh )?Leader|Elite Four|(Monotype )?Champion|((Team )?Aqua|(Team )?Magma|Rocket|Shadow|Light of Ruin) (Admins?|Leader)|Team Rocket Admin|Boss|Galactic Boss|Commander|Professor|Title Defense|Successor|Arcade Star|Castle Valet|Superboss|Pokémon Trainer|Steven|Wally|Chelle|Soupercell|Brendan|May|Red)\b/;
 
 /** Characters with a sprite of their own, by a word of their name */
 const PEOPLE: Readonly<Record<string, string>> = {

@@ -42,22 +42,24 @@
     >
       Doubles
     </button>
-    <button
-      type="button"
-      [class.on]="field.trickRoom"
-      [attr.aria-pressed]="field.trickRoom"
-      (click)="state.trickRoom.set(!state.trickRoom())"
-    >
-      Trick Room
-    </button>
-    <button
-      type="button"
-      [class.on]="field.gravity"
-      [attr.aria-pressed]="field.gravity"
-      (click)="state.gravity.set(!field.gravity)"
-    >
-      Gravity
-    </button>
+    @if (since(4)) {
+      <button
+        type="button"
+        [class.on]="field.trickRoom"
+        [attr.aria-pressed]="field.trickRoom"
+        (click)="state.trickRoom.set(!state.trickRoom())"
+      >
+        Trick Room
+      </button>
+      <button
+        type="button"
+        [class.on]="field.gravity"
+        [attr.aria-pressed]="field.gravity"
+        (click)="state.gravity.set(!field.gravity)"
+      >
+        Gravity
+      </button>
+    }
     @for (arena of rules().arenas; track arena) {
       <button
         type="button"

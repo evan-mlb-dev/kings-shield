@@ -3,6 +3,7 @@ import { PokemonDb } from '../models/pokemon/pokemon-db';
 import type { GameId } from '../services/save-file-parser';
 import {
   attack,
+  badgeStats,
   type Fighter,
   type FieldState,
   intimidated,
@@ -167,3 +168,70 @@ describe.each<GameId>(['radical-red', 'unbound', 'renegade-platinum', 'run-and-b
     });
   },
 );
+
+describe('Damage in emerald-kaizo', () => {
+  let db: PokemonDb;
+  beforeEach(async () => {
+    db = TestBed.inject(PokemonDb);
+    await db.useGame('emerald-kaizo');
+  });
+  const named = <T extends { name: string }>(list: ReadonlyMap<number, T>, name: string): T =>
+    [...list.values()].find((one) => one.name === name)!;
+  const mon = (name: string, change: Partial<Fighter> = {}): Fighter => ({
+    ...{ game: 'emerald-kaizo', species: named(db.species, name), level: 50, nature: null },
+    ...{ ability: null, abilityOn: false, item: null, moves: [] },
+    ...{ ivs: FULL, evs: NONE, boosts: { atk: 0, def: 0, spa: 0, spd: 0, spe: 0 } },
+    ...{ status: '', hp: 100, ...change },
+  });
+  const hit = (user: Fighter, move: string, target: Fighter, field: Partial<FieldState> = {}) =>
+    attack({ ...user, moves: [named(db.moves, move)] }, target, { ...FIELD, ...field }, SIDE, SIDE)
+      .results[0];
+
+  it('goes by the formula of Emerald', () => {
+    const user = mon('Snorlax');
+    const attackStat = Math.floor((110 * 2 + 31) / 2) + 5;
+    const power = named(db.moves, 'Body Slam').power!;
+    const target = mon('Slowbro');
+    const defense = Math.floor((110 * 2 + 31) / 2) + 5;
+    const base = Math.floor(
+      (Math.floor(Math.floor((attackStat * power * 22) / defense) / 50) + 2) * 1.5,
+    );
+    expect(hit(user, 'Body Slam', target).damage).toEqual([Math.floor((base * 85) / 100), base]);
+  });
+
+  it('makes a move physical or special by its type', () => {
+    const alakazam = mon('Alakazam');
+    // Shadow Ball goes by the Attack, Crunch by the Sp. Atk
+    const [ball, crunch] = ['Shadow Ball', 'Crunch'].map((move) => named(db.moves, move));
+    expect([ball.category, crunch.category]).toEqual(['physical', 'special']);
+    const plain = hit(alakazam, 'Weather Ball', mon('Machamp'));
+    const sunny = hit(alakazam, 'Weather Ball', mon('Machamp'), { weather: 'Sun' });
+    expect([plain.type, sunny.type]).toEqual(['Normal', 'Fire']);
+    expect(sunny.damage[0]).toBeGreaterThan(plain.damage[1] * 3);
+  });
+
+  it('keeps the moves of the ROM whatever their name', () => {
+    const user = mon('Raticate');
+    const target = mon('Slowbro');
+    expect(hit(user, 'Psywave', target).damage).toEqual([50, 50]);
+    // Two hits, no more; none the weaker for a lost HP
+    expect(surestHits(named(db.moves, 'Bullet Seed'), user, true)).toBeUndefined();
+    expect(surestHits(named(db.moves, 'Rock Blast'), user, true)).toBe(5);
+    const spout = (hp: number) => hit(mon('Kyogre', { hp }), 'Water Spout', target).damage;
+    expect(spout(10)).toEqual(spout(100));
+    expect(hit(user, 'Hidden Power Fire', target).type).toBe('Fire');
+  });
+
+  it('counts the Badges of the player', () => {
+    const target = mon('Slowbro');
+    const ratio = (badges: number, move: string) =>
+      hit(mon('Mew', { badges }), move, target).damage[1] / hit(mon('Mew'), move, target).damage[1];
+    expect(ratio(1, 'Body Slam')).toBeCloseTo(1.1, 1);
+    expect(ratio(6, 'Thunderbolt')).toBe(1);
+    expect(ratio(7, 'Thunderbolt')).toBeCloseTo(1.1, 1);
+    const speed = (badges: number) =>
+      attack(mon('Mew', { badges }), target, FIELD, SIDE, SIDE, [], false).speed;
+    expect([speed(2), speed(3)]).toEqual([120, 132]);
+    expect(badgeStats(5)).toEqual(['Attack', 'Speed', 'Defense']);
+  });
+});

@@ -160,7 +160,12 @@ export const ABILITY_ITEMS: Readonly<
   'renegade-platinum': { pill: null, patch: null },
   // Item names of the game, cut to 14 letters
   'run-and-bun': { pill: 'AbilityCapsle', patch: 'AbilityPatch' },
+  // Nor in generation 3
+  'emerald-kaizo': { pill: null, patch: null },
 };
+
+/** Their bag is read as a whole: the data of the items tells their pocket */
+const EVERY_POCKET: readonly GameId[] = ['elite-redux', 'run-and-bun', 'emerald-kaizo'];
 
 const place = (p: ParsedPokemon) => [p.location, p.box, p.slot].join();
 
@@ -263,7 +268,7 @@ export class SaveEditorSession {
   readonly holdableItems = computed<{ items: number[]; berries: number[] } | null>(() => {
     const save = this.save();
     if (!save?.bagItems) return null;
-    if (save.game === 'elite-redux' || save.game === 'run-and-bun') {
+    if (EVERY_POCKET.includes(save.game!)) {
       const inPocket = (pocket: string) =>
         save.bagItems!.filter((id) => this.db.items.get(id)?.pocket === pocket);
       return { items: inPocket('hold'), berries: inPocket('berry') };

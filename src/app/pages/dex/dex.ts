@@ -29,6 +29,7 @@ import {
   inStoryOrder,
   STORY_ORDERS,
   levelsOf,
+  type Place,
   speciesIn,
 } from '../../shared/encounters';
 import { comboPlacesOf, hasCombo, lastAbilityOf } from '../../shared/elite-redux-combos';
@@ -130,7 +131,7 @@ export class DexPage {
     if (key === 'name') return { key, label, order: 'A to Z' };
     return { key, label, order: 'Highest first', stat: key !== 'total' };
   });
-  protected readonly types = TYPE_ORDER;
+  protected readonly types = computed(() => this.db.typeList().map(({ name }) => name));
 
   // ---------- Randomized run ----------
   /** The loaded save, once the data of its game is the one shown */
@@ -738,16 +739,16 @@ export class DexPage {
         }));
       return slots.length ? [{ how: how as string, slots }] : [];
     });
-    for (const battle of [0, 1]) {
-      const slots = (place.gifts ?? [])
-        .filter(
-          ([id, b], i, all) =>
-            b === battle &&
-            typed(id) &&
-            all.findIndex(([other, ob]) => other === id && ob === b) === i,
-        )
-        .map(([id]) => ({ id, name: name(id), levels: '', chance: null }));
-      if (slots.length) groups.push({ how: giftLabel(battle), slots });
+    const gifts = (place.gifts ?? []).map(([id, battle, label]) => ({
+      id,
+      how: giftLabel(battle, label),
+    }));
+    for (const how of new Set(['Gift', 'Static', ...gifts.map((gift) => gift.how)])) {
+      const ids = new Set(
+        gifts.filter((gift) => gift.how === how && typed(gift.id)).map((g) => g.id),
+      );
+      const slots = [...ids].map((id) => ({ id, name: name(id), levels: '', chance: null }));
+      if (slots.length) groups.push({ how, slots });
     }
     return groups;
   });
@@ -791,8 +792,18 @@ export class DexPage {
   });
 
   /** One of the wild Pokémon of these places, or evolved from one */
-  private isFrom(mon: ParsedPokemon, places: readonly { ids: ReadonlySet<number> }[]): boolean {
-    return places.some(({ ids }) => [...ids].some((id) => becomes(id, mon.speciesId, this.db)));
+  private isFrom(
+    mon: ParsedPokemon,
+    places: readonly (Place & { ids: ReadonlySet<number> })[],
+  ): boolean {
+    return places.some(({ ids, area, map, tables, gifts }) => {
+      // What is given does not use the encounter. Elite Redux: its gifts are not told apart yet
+      const met =
+        area === undefined
+          ? ids
+          : speciesIn({ map, tables, gifts: gifts?.filter(([, battle]) => battle) });
+      return [...met].some((id) => becomes(id, mon.speciesId, this.db));
+    });
   }
 
   /** The areas something was caught in, in the order of the run; gifts and trades after */

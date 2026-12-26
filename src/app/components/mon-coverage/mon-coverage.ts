@@ -2,7 +2,6 @@ import { Component, computed, inject, input } from '@angular/core';
 import { PokemonDb } from '../../models/pokemon/pokemon-db';
 import type { Move, Pokemon, PokemonType } from '../../services/pokemon.models';
 import { TypeIcon } from '../../shared/icons/type-icon';
-import { TYPE_ORDER } from '../../shared/type-order';
 
 interface TypeMark {
   name: string;
@@ -61,9 +60,7 @@ export class MonCoverage {
     return !!move && move.category !== 'status';
   });
 
-  private readonly allTypes = computed(() =>
-    TYPE_ORDER.map((name) => this.db.types.get(name)).filter((t): t is PokemonType => !!t),
-  );
+  private readonly allTypes = this.db.typeList;
 
   private taken(attacker: PokemonType): number {
     const mon = this.mon();

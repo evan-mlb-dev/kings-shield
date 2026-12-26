@@ -68,6 +68,8 @@ export interface Fighter {
   evolves?: boolean;
   /** Elite Redux, Hell: takes 10% less, as every opponent after the second Badge */
   guarded?: boolean;
+  /** Emerald Kaizo: how many Badges the player has, whose stats they raise */
+  badges?: number;
   item: Item | null;
   moves: readonly Move[];
   ivs: Readonly<Stats>;
@@ -192,13 +194,27 @@ function calcSpecies(entry: SpeciesEntry, rules: Rules): Specie | null {
 /** The old Soul Dew gives them 50% more Sp. Atk and Sp. Def, as other items do in the calc */
 const LATI = new Set(['Latias', 'Latios']);
 
-/** The base Speed that gives this Speed, whatever the nature, the IVs and the EVs */
-function baseSpeed(speed: number, { level, nature, ivs, evs }: Fighter): number {
+/** The base stat that gives this value, whatever the nature, the IVs and the EVs */
+function baseFor(stat: keyof Boosts, value: number, { level, nature, ivs, evs }: Fighter): number {
   const [up, down] = [nature?.increasedStat, nature?.decreasedStat];
-  const change = up === down ? 1 : up === 'spe' ? 1.1 : down === 'spe' ? 0.9 : 1;
-  const wanted = Math.ceil(speed / change - 1e-9);
-  return ((wanted - 5 + 1e-6) * (100 / level) - ivs.spe - Math.floor(evs.spe / 4)) / 2;
+  const change = up === down ? 1 : up === stat ? 1.1 : down === stat ? 0.9 : 1;
+  const wanted = Math.ceil(value / change - 1e-9);
+  return ((wanted - 5 + 1e-6) * (100 / level) - ivs[stat] - Math.floor(evs[stat] / 4)) / 2;
 }
+
+/** Which Badge raises each stat, by 10% */
+const BADGES = { atk: 1, spe: 3, def: 5, spa: 7, spd: 7 } as const;
+const STAT_NAMES = [
+  ['atk', 'Attack'],
+  ['spe', 'Speed'],
+  ['def', 'Defense'],
+  ['spa', 'Sp. Atk'],
+  ['spd', 'Sp. Def'],
+] as const;
+
+/** The stats of the player's Pokémon that so many Badges raise */
+export const badgeStats = (badges: number): string[] =>
+  STAT_NAMES.filter(([stat]) => badges >= BADGES[stat]).map(([, name]) => name);
 
 function calcMon(
   mon: Fighter,
@@ -209,7 +225,7 @@ function calcMon(
   const rules = rulesOf(mon.game);
   const form = calcSpecies(species, rules);
   const item = mon.item && nameIn(rules, 'items', mon.item.name);
-  const make = (spe: number) =>
+  const make = (stats: Partial<Boosts>) =>
     new CalcPokemon(rules.gen, form?.name ?? 'Mew', {
       level: mon.level,
       nature: mon.nature?.name,
@@ -229,22 +245,35 @@ function calcMon(
       toxicCounter: mon.status === 'tox' ? 1 : 0,
       overrides: {
         ...form,
-        baseStats: { ...species.baseStats, spe },
+        baseStats: { ...species.baseStats, ...stats },
         types: species.types.map((t) => t.name) as [TypeName],
         weightkg: species.weight ?? form?.weightkg ?? 50,
       },
     });
-  let calc = make(species.baseStats.spe);
+  let calc = make({});
   if (field) {
     // What the hack changes to the Speed goes through the base stat: the calc does the rest
+    // shortcut: Huge Power doubles before the Badge in the game, after it here: 1 point apart at most
+    const raised = STAT_NAMES.flatMap(([stat]) =>
+      stat !== 'spe' && (mon.badges ?? 0) >= BADGES[stat]
+        ? [[stat, baseFor(stat, Math.floor((calc.rawStats[stat] * 110) / 100), mon)] as const]
+        : [],
+    );
     const { spe } = calc.rawStats;
+    const badge = (mon.badges ?? 0) >= BADGES.spe ? 1.1 : 1;
     const wanted = Math.max(
       1,
       Math.floor(
-        rules.rawSpeed?.(mon, calc, field) ?? spe * (rules.speed?.(mon, calc, field) ?? 1),
+        rules.rawSpeed?.(mon, calc, field) ??
+          spe * (rules.speed?.(mon, calc, field) ?? 1) * badge + 1e-9,
       ),
     );
-    if (wanted !== spe) calc = make(baseSpeed(wanted, mon));
+    if (wanted !== spe || raised.length) {
+      calc = make({
+        ...Object.fromEntries(raised),
+        ...(wanted !== spe && { spe: baseFor('spe', wanted, mon) }),
+      });
+    }
   }
   calc.originalCurHP = Math.max(1, Math.ceil((calc.maxHP() * mon.hp) / 100 - 1e-6));
   return calc;
@@ -287,6 +316,15 @@ interface Loaded {
   make: (boost: number) => CalcMove;
 }
 
+/** Before the fourth generation */
+const SPECIAL_TYPES = new Set([
+  ...['Fire', 'Water', 'Grass', 'Electric', 'Psychic', 'Ice', 'Dragon', 'Dark'],
+]);
+/** As the calc writes them */
+function multihitOf({ traits: { hits } }: Move): number | [number, number] | undefined {
+  return hits === '2-5' ? [2, 5] : typeof hits === 'number' ? hits : undefined;
+}
+
 const CATEGORIES = { physical: 'Physical', special: 'Special', status: 'Status' } as const;
 
 function calcMove(
@@ -296,7 +334,9 @@ function calcMove(
 ): Loaded {
   const { user, attacker } = given;
   const rules = rulesOf(user.game);
-  const alias = rules.moves[move.name];
+  // The calc makes it special when there is no weather to change its type
+  const calm = !!rules.byType && move.name === 'Weather Ball' && !given.field.weather;
+  const alias = calm ? { as: 'Swift' } : rules.moves[move.name];
   const hiddenPower = move.name === 'Hidden Power';
   const silvally = move.name === 'Multi-Attack' && user.game === 'radical-red';
   const type = (
@@ -311,7 +351,13 @@ function calcMove(
   const z = options.z ? zMove(move, type, user) : null;
   // The stronger of the two
   const best = BEST_STAT.has(toID(move.name)) && attacker.stats.atk > attacker.stats.spa;
-  const category = best ? 'physical' : move.category;
+  const category = best
+    ? 'physical'
+    : hiddenPower && rules.byType
+      ? SPECIAL_TYPES.has(type)
+        ? 'special'
+        : 'physical'
+      : move.category;
   const flags: Record<string, 0 | 1 | undefined> = z ? {} : { ...(alias?.flags ?? base?.flags) };
   for (const [flag, lists] of z ? [] : Object.entries(rules.flags ?? {})) {
     flags[flag] = listed(lists, move.name, !!flags[flag]) ? 1 : undefined;
@@ -322,7 +368,8 @@ function calcMove(
   const factor = rules.power?.(shot) ?? 1;
   // Radical Red writes 1 when the power depends on the battle
   const written = move.power === 1 ? null : move.power;
-  const power = z?.power ?? (USUAL_POWER[move.name] ?? written ?? base?.basePower ?? 0) * factor;
+  const usual = (rules.byType ? written : null) ?? USUAL_POWER[move.name];
+  const power = z?.power ?? (usual ?? written ?? base?.basePower ?? 0) * factor;
   const make = (boost: number) => {
     // Technician looks at the power before the boosts
     const boosted = power * boost;
@@ -338,6 +385,7 @@ function calcMove(
         flags,
         secondaries,
         ...(rules.crits?.has(move.name) ? { willCrit: true } : {}),
+        ...(rules.byType ? { multihit: multihitOf(move) } : {}),
         type: z?.type ?? type,
         category: CATEGORIES[category],
         target: move.spread && !z ? TARGETS[move.spread] : 'normal',
@@ -700,7 +748,9 @@ export function hitChoices(move: Move, mon: Fighter): readonly number[] {
   const { game } = mon;
   const rules = rulesOf(game);
   const id = toID(rules.moves[move.name]?.as ?? move.name);
-  const multihit = (rules.gen.moves.get(id) ?? rules.newer.moves.get(id))?.multihit;
+  const multihit = rules.byType
+    ? multihitOf(move)
+    : (rules.gen.moves.get(id) ?? rules.newer.moves.get(id))?.multihit;
   if (!Array.isArray(multihit)) return [];
   return Array.from({ length: multihit[1] - multihit[0] + 1 }, (_, i) => multihit[0] + i);
 }

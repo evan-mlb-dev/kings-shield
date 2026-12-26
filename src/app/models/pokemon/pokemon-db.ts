@@ -1,4 +1,4 @@
-import { Injectable, signal, untracked } from '@angular/core';
+import { computed, Injectable, signal, untracked } from '@angular/core';
 import {
   Ability,
   type AbilityEffect,
@@ -39,6 +39,7 @@ import { type MoveHits, neverHitsAgain, officialHits } from '../../shared/move-h
 import { officialTags } from '../../shared/move-tags';
 import { ALWAYS_CRITS, FIXED_TYPE, type MoveRule, officialRules } from '../../shared/move-rules';
 import type { ShinyTierName } from '../../shared/shiny-tiers';
+import { TYPE_ORDER } from '../../shared/type-order';
 import type { Place } from '../../shared/encounters';
 import { metLocationName, metLocationNickname } from '../../shared/met-locations';
 
@@ -73,7 +74,7 @@ interface RawMove {
   hiddenPower?: boolean;
   /** Elite Redux: punch, bite, sound… */
   flags?: string[];
-  /** Elite Redux: hits of one use, when there are several */
+  /** Elite Redux, Emerald Kaizo: hits of one use, when there are several */
   hits?: MoveHits;
   /** Elite Redux: no ability makes it hit again */
   single?: boolean;
@@ -140,6 +141,9 @@ const FIRST_EDITIONS: Partial<Record<GameId, GameEdition>> = {
   'elite-redux': '2.65.5',
   'renegade-platinum': 'classic',
 };
+
+/** Of generations 3 and 4 */
+const OLD_GAMES: ReadonlySet<GameId> = new Set(['renegade-platinum', 'emerald-kaizo']);
 
 const moveFlags = moveFlagsJson as Record<string, string[] | undefined>;
 const moveKey = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -235,10 +239,39 @@ async function loadGameData(game: GameId, edition: GameEdition | null): Promise<
         encounters: encounters.default as unknown as Place[],
       };
     }
+    case 'emerald-kaizo': {
+      const [data, encounters] = await Promise.all([
+        import('../../data/emerald-kaizo/game-data.json'),
+        import('../../data/emerald-kaizo/encounters.json'),
+      ]);
+      return {
+        ...(data.default as unknown as GameData),
+        encounters: encounters.default as unknown as Place[],
+      };
+    }
     default:
       return RADICAL_RED;
   }
 }
+
+const TYPES = new Map(
+  typesJson.map((t) => [
+    t.name,
+    new PokemonType(t.id, t.name, t.strongAgainst, t.weakAgainst, t.noEffectAgainst),
+  ]),
+);
+/** Before the sixth generation: no Fairy, and Steel still resists Ghost and Dark */
+const OLD_TYPES = new Map(
+  typesJson
+    .filter(({ name }) => name !== 'Fairy')
+    .map((t) => {
+      const [strong, weak, none] = [t.strongAgainst, t.weakAgainst, t.noEffectAgainst].map(
+        (names: string[]) => names.filter((name) => name !== 'Fairy'),
+      );
+      if (t.name === 'Ghost' || t.name === 'Dark') weak.push('Steel');
+      return [t.name, new PokemonType(t.id, t.name, strong, weak, none)];
+    }),
+);
 
 /** A map of the loaded game: its readers update when another game is loaded */
 class GameMap<K, V> extends Map<K, V> {
@@ -261,9 +294,9 @@ class GameMap<K, V> extends Map<K, V> {
   providedIn: 'root',
 })
 export class PokemonDb implements PokemonLookup {
-  readonly types: ReadonlyMap<string, PokemonType>;
   readonly natures: readonly Nature[];
   // Filled again in place when the game changes, so every holder keeps the same maps
+  readonly types = new GameMap<string, PokemonType>(() => this.game());
   readonly species = new GameMap<number, SpeciesEntry>(() => this.game());
   readonly moves = new GameMap<number, Move>(() => this.game());
   readonly abilities = new GameMap<number, Ability>(() => this.game());
@@ -279,6 +312,10 @@ export class PokemonDb implements PokemonLookup {
   readonly game = signal<GameId>('radical-red', { equal: () => false });
   /** Elite Redux, Renegade Platinum: version whose data is loaded */
   readonly edition = signal<GameEdition | null>(null);
+  /** The types of the loaded game, in the official order ("???" left out) */
+  readonly typeList = computed<readonly PokemonType[]>(() =>
+    TYPE_ORDER.map((name) => this.types.get(name)).filter((t) => !!t),
+  );
 
   /** Learnsets and evolutions of the loaded game, when it is not Radical Red */
   learnsets?: unknown;
@@ -296,15 +333,6 @@ export class PokemonDb implements PokemonLookup {
   private itemIcons: Record<string, number | string> = {};
 
   constructor() {
-    const types = new Map<string, PokemonType>();
-    for (const t of typesJson) {
-      types.set(
-        t.name,
-        new PokemonType(t.id, t.name, t.strongAgainst, t.weakAgainst, t.noEffectAgainst),
-      );
-    }
-    this.types = types;
-
     this.natures = naturesJson.map(
       (n) =>
         new Nature(
@@ -362,7 +390,9 @@ export class PokemonDb implements PokemonLookup {
   private fill(data: GameData, game: GameId): void {
     // Elite Redux has its own rules; the others stay close to the official games
     const official = game !== 'elite-redux';
-    const types = this.types;
+    const types = game === 'emerald-kaizo' ? OLD_TYPES : TYPES;
+    this.types.clear();
+    for (const [name, type] of types) this.types.set(name, type);
     this.species.clear();
     for (const [id, s] of Object.entries(data.species)) {
       this.species.set(Number(id), {
@@ -402,7 +432,10 @@ export class PokemonDb implements PokemonLookup {
             byWeight: m.name === 'Heavy Slam' || m.name === 'Heat Crash',
             fixedType: official && FIXED_TYPE.has(m.name),
             flags: official ? moveFlags[moveKey(m.name)] : m.flags,
-            hits: official ? officialHits(m.name, moveFlags[moveKey(m.name)]) : m.hits,
+            hits:
+              official && game !== 'emerald-kaizo'
+                ? officialHits(m.name, moveFlags[moveKey(m.name)])
+                : m.hits,
             single: official ? neverHitsAgain(m.name) : m.single,
             bestAttack: official ? m.name === 'Photon Geyser' : m.bestAttack,
             crits: official ? ALWAYS_CRITS.has(m.name) : m.crits,
@@ -420,7 +453,7 @@ export class PokemonDb implements PokemonLookup {
     );
     const archetypes = archetypesByAbility(data.archetypes ?? {});
     for (const a of data.abilities) {
-      const rules = official ? officialRules(a.name, game === 'renegade-platinum') : a.rules;
+      const rules = official ? officialRules(a.name, OLD_GAMES.has(game)) : a.rules;
       const parts = abilityParts(a, byName);
       const archetype = archetypes.get(a.name) ?? null;
       this.abilities.set(

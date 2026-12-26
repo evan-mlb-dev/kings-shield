@@ -26,6 +26,10 @@ export class CalcField {
     { id: 'foe', label: 'Foe' },
   ];
   protected readonly rules = this.state.rules;
+  /** Whether the game has what came with this generation */
+  protected since(generation: number): boolean {
+    return this.rules().gen.num >= generation;
+  }
   protected readonly weathers = computed(() =>
     this.rules().weathers.map((id) => ({ id, about: weatherInfo(id, this.state.game()) })),
   );
@@ -37,10 +41,10 @@ export class CalcField {
       {
         label: 'Hazards',
         effects: [
-          { id: 'stealthRock', label: 'Stealth Rock' },
-          { id: 'spikes', label: 'Spikes', layers: 3 },
-          { id: 'toxicSpikes', label: 'Toxic Spikes', layers: 2 },
-        ],
+          { id: 'stealthRock', label: 'Stealth Rock' } as const,
+          { id: 'spikes', label: 'Spikes', layers: 3 } as const,
+          { id: 'toxicSpikes', label: 'Toxic Spikes', layers: 2 } as const,
+        ].filter(({ id }) => id === 'spikes' || this.since(4)),
       },
       {
         label: 'Screens',
@@ -56,11 +60,11 @@ export class CalcField {
       {
         label: 'Others',
         effects: [
-          { id: 'tailwind', label: 'Tailwind' },
-          { id: 'leechSeed', label: 'Leech Seed' },
-          { id: 'helpingHand', label: 'Helping Hand' },
-          { id: 'friendGuard', label: 'Friend Guard' },
-        ],
+          { id: 'tailwind', label: 'Tailwind' } as const,
+          { id: 'leechSeed', label: 'Leech Seed' } as const,
+          { id: 'helpingHand', label: 'Helping Hand' } as const,
+          { id: 'friendGuard', label: 'Friend Guard' } as const,
+        ].filter(({ id }) => !id.match(/tailwind|friendGuard/) || this.since(4)),
       },
     ],
   );

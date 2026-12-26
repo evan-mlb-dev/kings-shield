@@ -195,6 +195,10 @@ function describe(method: number, param: number, lookup: PokemonLookup): string 
     case 6:
     case 7:
       return `${method === 6 ? 'Trade holding' : 'Use'} ${lookup.items.get(param)?.name ?? 'an item'}`;
+    case 14:
+      return `Level ${param} with a free slot in the party`;
+    case 15:
+      return `Level up with ${param} Beauty`;
     default:
       return 'Special condition';
   }

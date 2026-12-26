@@ -4,6 +4,7 @@ import {
   levelFromExperience,
   MAX_LEVEL,
 } from '../shared/experience';
+import { EmeraldKaizoEditor } from './emerald-kaizo-editor';
 import { RunAndBunEditor } from './run-and-bun-editor';
 import {
   BOX_COUNT,
@@ -107,7 +108,8 @@ const keptHp = (hp: number, oldMax: number, newMax: number) =>
 
 export function createSaveEditor(writer: SaveFileWriter, lookup: PokemonLookup): SaveEditor {
   if (writer.isPlatinum) return new PlatinumEditor(writer, lookup);
-  if (writer.isRunAndBun) return new RunAndBunEditor(writer, lookup);
+  if (writer.emerald === 'emerald-kaizo') return new EmeraldKaizoEditor(writer, lookup);
+  if (writer.emerald) return new RunAndBunEditor(writer, lookup);
   return writer.isEliteRedux
     ? new EliteReduxEditor(writer, lookup)
     : new SaveEditor(writer, lookup);

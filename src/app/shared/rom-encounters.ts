@@ -3,7 +3,8 @@ import type { EncounterMethod, EncounterSlot } from './encounters';
 // Reads the wild Pokémon of a ROM: used by data/build-encounters.mjs (run by Node, so only types can
 // be imported here) and by the Dex, for the ROMs an outside program randomized.
 
-export type RomGame = 'radical-red' | 'unbound' | 'renegade-platinum' | 'run-and-bun';
+export type RomGame =
+  'radical-red' | 'unbound' | 'renegade-platinum' | 'run-and-bun' | 'emerald-kaizo';
 
 export interface RomPlace {
   /** Map of the ROM: "group.number", or the number of its encounter file (Platinum) */
@@ -70,8 +71,12 @@ class Rom {
 
 // ---------- Game Boy Advance ----------
 const ROM = 0x08000000;
-/** gMapGroups, as Overworld_GetMapHeaderByGroupAndId reads it (FireRed, Run & Bun 1.07) */
-const MAP_GROUPS = { fireRed: 0x5524c, runAndBun: 0xa2ab4 };
+/** gMapGroups, as Overworld_GetMapHeaderByGroupAndId reads it: FireRed unless the game is here */
+const FIRE_RED_GROUPS = 0x5524c;
+const MAP_GROUPS: Partial<Record<RomGame, number>> = {
+  'run-and-bun': 0xa2ab4,
+  'emerald-kaizo': 0x84aa4,
+};
 
 interface Header {
   id: string;
@@ -132,7 +137,7 @@ function gbaTables(rom: Rom, [land, water, rock, fish]: number[], landName: Enco
 function gbaPlaces(rom: Rom, game: RomGame): RomPlace[] {
   const lists = headerLists(rom);
   const main = lists.reduce((a, b) => (b.length > a.length ? b : a), []);
-  const groups = rom.u32(game === 'run-and-bun' ? MAP_GROUPS.runAndBun : MAP_GROUPS.fireRed) - ROM;
+  const groups = rom.u32(MAP_GROUPS[game] ?? FIRE_RED_GROUPS) - ROM;
   const areaOf = (id: string) => {
     const [group, map] = id.split('.').map(Number);
     // Unbound scrambles the pointers to its groups

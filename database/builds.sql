@@ -40,7 +40,8 @@ create table public.builds (
   created_at timestamptz not null default now(),
   status text not null default 'approved' check (status in ('pending', 'approved', 'rejected')),
   game text not null
-    check (game in ('elite-redux', 'radical-red', 'unbound', 'renegade-platinum')),
+    check (game in ('elite-redux', 'radical-red', 'unbound', 'renegade-platinum', 'run-and-bun',
+      'emerald-kaizo')),
   species integer not null check (species between 1 and 9999),
   ability integer not null check (ability between 1 and 9999),
   innates integer[] not null default '{}'

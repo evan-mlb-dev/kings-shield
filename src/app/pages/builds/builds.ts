@@ -35,7 +35,6 @@ import {
   levelCapsOf,
 } from '../../shared/level-caps';
 import { abilitiesOf } from '../../shared/shared-builds';
-import { TYPE_ORDER } from '../../shared/type-order';
 import { AccountState } from '../../states/account';
 import { BuildLoader } from '../../states/build-loader';
 import { approvalOf, BuildsState, type ListedBuild, scoreOf } from '../../states/builds';
@@ -49,6 +48,7 @@ const GAME_NAMES: Readonly<Record<GameId, string>> = {
   'elite-redux': 'Elite Redux',
   'renegade-platinum': 'Renegade Platinum',
   'run-and-bun': 'Run & Bun',
+  'emerald-kaizo': 'Emerald Kaizo',
 };
 const MAX_TYPES = 2;
 
@@ -135,7 +135,7 @@ export class BuildsPage {
   ];
   /** null: both */
   protected readonly category = signal<boolean | null>(null);
-  protected readonly types = TYPE_ORDER;
+  protected readonly types = computed(() => this.db.typeList().map(({ name }) => name));
   protected readonly name = signal('');
   protected readonly abilityName = linkedSignal(() => this.db.game() && '');
   protected readonly moveName = linkedSignal(() => this.db.game() && '');

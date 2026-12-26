@@ -134,7 +134,7 @@
       </div>
 
       <div class="types" role="group" aria-label="Filter by type, up to two">
-        @for (type of types; track type) {
+        @for (type of types(); track type) {
           <button
             type="button"
             class="type-chip"

@@ -8,6 +8,16 @@ All notable changes to King's Shield. Versions follow [Semantic Versioning](http
 
 ### Added
 
+- Pokémon Emerald Kaizo: load your save to use Team Building, the PC, the Dex, the Save Editor, Soul
+  Link and the calculator. The Dex has the learnsets, the evolutions and the wild Pokémon of the hack.
+- Emerald Kaizo: the calculator has 556 battles in order, up to the rematches of the Gym Leaders. It
+  goes by the rules of the third generation, and counts the 10% each Badge gives to your stats.
+- Emerald Kaizo: the level caps are those players set themselves, the highest level of the next Gym
+  Leader. The game has none.
+- Emerald Kaizo: the Dex tells where the legendaries are: given, traded or fought once. Raikou is in
+  New Mauville, Mewtwo in the Desert Underpass, and Steven gives Jirachi.
+- Emerald Kaizo: "Show basic trainers" in the calculator, as in Radical Red. The bosses and the full
+  teams of six are always listed.
 - Radical Red: the level cap is read from the save, in the Save Editor and in the calculator.
 - Calculator: point at a move to see its power, accuracy, PP and description.
 - Calculator: a grey color for the close matchups, those one more hit would turn around.

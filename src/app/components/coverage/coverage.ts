@@ -4,7 +4,6 @@ import { Pokemon, PokemonType } from '../../services/pokemon.models';
 import { PokemonSprite } from '../../shared/icons/pokemon-sprite';
 import { TypeIcon } from '../../shared/icons/type-icon';
 import { defensiveScore, offensiveScore, scoreLabel } from '../../shared/coverage-score';
-import { TYPE_ORDER } from '../../shared/type-order';
 import { GameStateService, pokemonKey } from '../../states/game-state';
 import { PcFiltersState } from '../../states/pc-filters';
 import { SoulLinkService } from '../../states/soul-link';
@@ -79,9 +78,7 @@ export class Coverage {
     }
   }
 
-  private readonly types: PokemonType[] = TYPE_ORDER.map((name) => this.db.types.get(name)).filter(
-    (t): t is PokemonType => !!t,
-  );
+  private readonly types = this.db.typeList;
 
   private readonly soulLink = inject(SoulLinkService);
 
@@ -107,16 +104,16 @@ export class Coverage {
     if (mons.length === 0) return { defense: 0, offense: 0 };
     return {
       defense: defensiveScore(
-        this.types.map((t) => mons.map((mon) => defensiveCell(t, mon).multiplier ?? 1)),
+        this.types().map((t) => mons.map((mon) => defensiveCell(t, mon).multiplier ?? 1)),
       ),
       offense: offensiveScore(
-        this.types.map((t) => mons.map((mon) => offensiveCell(t, mon).multiplier)),
+        this.types().map((t) => mons.map((mon) => offensiveCell(t, mon).multiplier)),
       ),
     };
   });
 
   protected readonly defensiveRows = computed<Row[]>(() =>
-    this.types.map((attacker) => {
+    this.types().map((attacker) => {
       const cells = this.members().map(({ mon }) => defensiveCell(attacker, mon));
       const weak = cells.filter((c) => (c.multiplier ?? 1) > 1).length;
       const resist = cells.filter((c) => (c.multiplier ?? 1) < 1).length;
@@ -134,7 +131,7 @@ export class Coverage {
   );
 
   protected readonly offensiveRows = computed<Row[]>(() =>
-    this.types.map((defender) => {
+    this.types().map((defender) => {
       const cells = this.members().map(({ mon }) => offensiveCell(defender, mon));
       const superEffective = cells.filter((c) => (c.multiplier ?? 0) > 1).length;
       const poor = cells.filter((c) => c.multiplier !== null && c.multiplier < 1).length;

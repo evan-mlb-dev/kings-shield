@@ -36,6 +36,22 @@ describe('Encounters', () => {
     });
   });
 
+  it('has the legendaries of Emerald Kaizo: given, traded or fought once', async () => {
+    await db.useGame('emerald-kaizo');
+    const ways = (name: string) => {
+      const [id] = [...db.species].find(([, s]) => s.name === name)!;
+      return encountersOf(new Set([id]), db.encounters).map(({ map, how }) => `${map}: ${how}`);
+    };
+    expect(ways('Jirachi')).toEqual(['Mossdeep City: Gift']);
+    expect(ways('Mewtwo')).toEqual(['Desert Underpass: Static']);
+    expect(ways('Moltres')).toEqual(['Rustboro City: Trade for Shedinja']);
+    // Each family can be had
+    const met = new Set(db.encounters.flatMap((place) => [...speciesIn(place)]));
+    const names = ['Articuno', 'Zapdos', 'Mew', 'Raikou', 'Entei', 'Suicune', 'Lugia', 'Ho-Oh'];
+    names.push('Celebi', 'Kyogre', 'Groudon', 'Rayquaza', 'Latias', 'Latios', 'Deoxys');
+    for (const [id, s] of db.species) if (names.includes(s.name)) expect(met).toContain(id);
+  });
+
   it('knows the wild Pokémon of the other games, read from their ROMs', async () => {
     const at = (map: string) => db.encounters.find((p) => p.map === map)!;
     const names = (slots: readonly (readonly number[])[] = []) =>

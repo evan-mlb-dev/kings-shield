@@ -96,9 +96,7 @@ export class PcFilter<T extends PcFilterEntry = PcFilterEntry> {
     private readonly source: () => readonly T[],
     readonly effectiveAgainst: WritableSignal<string | null> = signal(null),
     readonly manualOrder: WritableSignal<readonly string[] | null> = signal(null),
-  ) {
-    this.typeNames = [...db.types.keys()].filter((name) => name !== '???');
-  }
+  ) {}
 
   readonly search = signal('');
 
@@ -120,8 +118,8 @@ export class PcFilter<T extends PcFilterEntry = PcFilterEntry> {
     { key: 'spe', label: 'Spe' },
   ];
 
-  /** Every real type, for the filter chips ("???" left out) */
-  readonly typeNames: readonly string[];
+  /** Every type of the game, for the filter chips */
+  readonly typeNames = computed(() => this.db.typeList().map(({ name }) => name));
 
   readonly hasFilters = computed(
     () =>

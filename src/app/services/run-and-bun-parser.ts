@@ -10,8 +10,6 @@ const PARTY_MON_SIZE = 100;
 const BOX_MON_SIZE = 80;
 const BOXES = 14;
 const SLOTS_PER_BOX = 30;
-const PC_SECTIONS = [5, 6, 7, 8, 9, 10, 11, 12, 13];
-const SECTION_DATA_SIZE = 0xf80;
 const BOX_NAMES = 4 + BOXES * SLOTS_PER_BOX * BOX_MON_SIZE;
 const BOX_NAME_SIZE = 9;
 /** Every pocket of the bag, one after the other in section 1: [u16 item, u16 quantity ^ key] */
@@ -60,6 +58,50 @@ export const RUN_AND_BUN_CAPS = CAPS.map(([cap]) => cap);
 /** Numbers of the trainers: 1 to this one */
 const TRAINERS = 863;
 
+/** What a game on this layout stores its own way */
+export interface MonFormat {
+  pcSections: readonly number[];
+  /** Bytes of data in each section */
+  dataSize: number;
+  own: (mon: {
+    /** The Pokémon as stored, then its data decrypted, and where each part of it is */
+    view: DataView;
+    data: DataView;
+    at: { G: number; A: number; M: number };
+    party: boolean;
+    personality: number;
+    /** Trainer ID ^ secret ID ^ both halves of the personality: shiny under 8 */
+    unlike: number;
+    decode: (text: Uint8Array) => string;
+  }) => Partial<ParsedPokemon>;
+}
+
+const RUN_AND_BUN: MonFormat = {
+  pcSections: [5, 6, 7, 8, 9, 10, 11, 12, 13],
+  dataSize: 0xf80,
+  own: ({ view, data, at }) => {
+    const ability = (data.getUint32(at.M + 8, true) >>> 29) & 3;
+    return {
+      isEgg: (view.getUint8(0x13) & 4) !== 0,
+      abilitySlot: ability === 1 ? 1 : 0,
+      hiddenAbility: ability === 2,
+    };
+  },
+};
+
+export const EMERALD: MonFormat = {
+  ...RUN_AND_BUN,
+  own: ({ data, at }) => {
+    const ivWord = data.getUint32(at.M + 4, true);
+    return {
+      isEgg: ((ivWord >>> 30) & 1) === 1,
+      abilitySlot: ivWord >>> 31,
+      // Emerald counts the balls from 1, in the order of shared/balls.ts
+      ball: ((data.getUint16(at.M + 2, true) >>> 11) & 15) - 1,
+    };
+  },
+};
+
 /** Growth, Attacks, EVs, Misc: where each one is, for each personality % 24 */
 export const ORDERS = [
   'GAEM', 'GAME', 'GEAM', 'GEMA', 'GMAE', 'GMEA', 'AGEM', 'AGME', 'AEGM', 'AEMG', 'AMGE', 'AMEG',
@@ -84,6 +126,7 @@ function parseMon(
   at: number,
   party: boolean,
   decode: (text: Uint8Array) => string,
+  format: MonFormat,
 ): ParsedPokemon | null {
   const view = new DataView(bytes.buffer, bytes.byteOffset + at);
   const personality = view.getUint32(0, true);
@@ -98,9 +141,9 @@ function parseMon(
 
   const moves = [0, 1, 2, 3].map((i) => data.getUint16(A + 2 * i, true));
   const ivWord = data.getUint32(M + 4, true);
-  const abilityNum = (data.getUint32(M + 8, true) >>> 29) & 3;
   const tid = otId & 0xffff;
   const sid = otId >>> 16;
+  const unlike = tid ^ sid ^ (personality >>> 16) ^ (personality & 0xffff);
   const stat = (i: number) => view.getUint16(0x58 + 2 * i, true);
   return {
     location: party ? 'party' : 'box',
@@ -127,10 +170,10 @@ function parseMon(
       spd: data.getUint8(E + 5),
     },
     ivs: ivsOf(ivWord),
-    isEgg: (bytes[at + 0x13] & 4) !== 0,
-    abilitySlot: abilityNum === 1 ? 1 : 0,
-    hiddenAbility: abilityNum === 2,
-    isShiny: (tid ^ sid ^ (personality >>> 16) ^ (personality & 0xffff)) < 8,
+    isEgg: false,
+    abilitySlot: 0,
+    isShiny: unlike < 8,
+    ...format.own({ view, data, at: { G, A, M }, party, personality, unlike, decode }),
     metLocation: data.getUint8(M + 1),
     ...(party && {
       level: bytes[at + 0x54],
@@ -152,35 +195,38 @@ function ivsOf(word: number): Stats {
   return { hp: iv(0), atk: iv(1), def: iv(2), spe: iv(3), spa: iv(4), spd: iv(5) };
 }
 
-/** A save of Run & Bun: the Emerald party holds a Pokémon whose checksum is right */
-export function isRunAndBun(bytes: Uint8Array, sections: ReadonlyMap<number, number>): boolean {
+/** A save with the Emerald layout: its party holds a Pokémon whose checksum is right */
+export function isEmeraldLayout(bytes: Uint8Array, sections: ReadonlyMap<number, number>): boolean {
   const party = sections.get(1)!;
   const count = new DataView(bytes.buffer, bytes.byteOffset).getUint32(party + PARTY_COUNT, true);
   return count >= 1 && count <= 6 && !!decrypt(bytes, party + PARTY);
 }
 
-export function parseRunAndBun(
+/** What every game on the Emerald layout shares: the trainer, the party, the PC and block 1 */
+export function readEmerald(
   bytes: Uint8Array,
   sections: ReadonlyMap<number, number>,
   decode: (text: Uint8Array) => string,
-): ParsedSave {
+  format = RUN_AND_BUN,
+) {
   const view = new DataView(bytes.buffer, bytes.byteOffset);
+  const { pcSections, dataSize } = format;
   const trainer = sections.get(0)!;
   const partyAt = sections.get(1)!;
   const team: ParsedPokemon[] = [];
   for (let i = 0; i < Math.min(view.getUint32(partyAt + PARTY_COUNT, true), 6); i++) {
-    const mon = parseMon(bytes, partyAt + PARTY + i * PARTY_MON_SIZE, true, decode);
+    const mon = parseMon(bytes, partyAt + PARTY + i * PARTY_MON_SIZE, true, decode, format);
     if (mon) team.push({ ...mon, slot: i + 1 });
   }
 
-  const pcData = new Uint8Array(PC_SECTIONS.length * SECTION_DATA_SIZE);
-  PC_SECTIONS.forEach((id, i) => {
+  const pcData = new Uint8Array(pcSections.length * dataSize);
+  pcSections.forEach((id, i) => {
     const at = sections.get(id)!;
-    pcData.set(bytes.subarray(at, at + SECTION_DATA_SIZE), i * SECTION_DATA_SIZE);
+    pcData.set(bytes.subarray(at, at + dataSize), i * dataSize);
   });
   const pc: ParsedPokemon[] = [];
   for (let k = 0; k < BOXES * SLOTS_PER_BOX; k++) {
-    const mon = parseMon(pcData, 4 + k * BOX_MON_SIZE, false, decode);
+    const mon = parseMon(pcData, 4 + k * BOX_MON_SIZE, false, decode, format);
     if (!mon) continue;
     pc.push({
       ...mon,
@@ -193,20 +239,43 @@ export function parseRunAndBun(
     return decode(pcData.subarray(at, at + BOX_NAME_SIZE)).trim();
   });
 
-  // shortcut: past the last boss beaten, a boss whose trainer number is wrong does not hold it back
   const block1 = new Uint8Array(
     [1, 2, 3, 4].flatMap((id) => {
       const at = sections.get(id)!;
-      return [...bytes.subarray(at, at + SECTION_DATA_SIZE)];
+      return [...bytes.subarray(at, at + dataSize)];
     }),
   );
+  const otId = view.getUint32(trainer + 0x0a, true);
+  return {
+    block1,
+    save: {
+      team,
+      pc,
+      trainerName: decode(bytes.subarray(trainer, trainer + 7)),
+      trainerId: otId & 0xffff,
+      secretId: otId >>> 16,
+      boxNames,
+    },
+  };
+}
+
+export function parseRunAndBun(
+  bytes: Uint8Array,
+  sections: ReadonlyMap<number, number>,
+  decode: (text: Uint8Array) => string,
+): ParsedSave {
+  const view = new DataView(bytes.buffer, bytes.byteOffset);
+  const { block1, save } = readEmerald(bytes, sections, decode);
+  const partyAt = sections.get(1)!;
+
+  // shortcut: past the last boss beaten, a boss whose trainer number is wrong does not hold it back
   const beaten = (trainer: number) => {
     const flag = TRAINER_FLAGS + trainer;
     return (block1[FLAGS + (flag >> 3)] >> (flag & 7)) & 1;
   };
   const last = CAPS.reduce((at, [, trainers], i) => (trainers.some(beaten) ? i : at), -1);
 
-  const key = view.getUint16(trainer + ITEM_KEY, true);
+  const key = view.getUint16(sections.get(0)! + ITEM_KEY, true);
   const owned: number[] = [];
   for (let i = 0; i < BAG_SLOTS; i++) {
     const at = partyAt + BAG + 4 * i;
@@ -214,21 +283,15 @@ export function parseRunAndBun(
     if (item && (view.getUint16(at + 2, true) ^ key) > 0) owned.push(item);
   }
 
-  const otId = view.getUint32(trainer + 0x0a, true);
   return {
     game: 'run-and-bun',
-    team,
-    pc,
-    trainerName: decode(bytes.subarray(trainer, trainer + 7)),
-    trainerId: otId & 0xffff,
-    secretId: otId >>> 16,
-    boxNames,
+    ...save,
     // Every pocket together: the TMs, and the items to hold sorted by their pocket
     tmCase: owned,
     bagItems: owned,
     levelCap: CAPS[last + 1][0],
     levelCaps: RUN_AND_BUN_CAPS,
-    starter: starterChoice(block1[STARTER] | (block1[STARTER + 1] << 8), team),
+    starter: starterChoice(block1[STARTER] | (block1[STARTER + 1] << 8), save.team),
     beatenTrainers: Array.from({ length: TRAINERS }, (_, i) => i + 1).filter(beaten),
   };
 }
