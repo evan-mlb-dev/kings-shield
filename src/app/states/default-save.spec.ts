@@ -44,6 +44,17 @@ describe('Demo save', () => {
     expect(await visit('DEMO-REDUX.sav')).toEqual(['DEMO SAVE R&B.sav', 'run-and-bun']);
   });
 
+  it('is brought up to date, and leaves the team alone when it already is', async () => {
+    // Under its name, but with other bytes
+    expect(await visit('DEMO SAVE R&B.sav')).toEqual(['DEMO SAVE R&B.sav', 'run-and-bun']);
+    const state = TestBed.inject(GameStateService);
+    const shiny = state.team().filter((mon) => mon.isShiny);
+    expect(shiny.map((mon) => mon.nickname)).toEqual(['Scizor', 'Togekiss', 'Rotom']);
+    state.removeFromTeam(state.team()[0]);
+    await TestBed.runInInjectionContext(loadDefaultSave);
+    expect(state.team()).toHaveLength(5);
+  });
+
   it('leaves the saves of the player', async () => {
     expect(await visit('mine.sav')).toEqual(['mine.sav', 'elite-redux']);
   });
