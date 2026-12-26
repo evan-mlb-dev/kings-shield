@@ -4,6 +4,13 @@ All notable changes to King's Shield. Versions follow [Semantic Versioning](http
 **major** for breaking changes (old saves or runs no longer read), **minor** for new features,
 **patch** for fixes.
 
+## [Unreleased]
+
+### Changed
+
+- Team Building: on computers, the filters by type are open at first. Their button is under "PC" and
+  "Fainted", where it takes no height.
+
 ## [1.16.0] - 2026-12-26
 
 ### Added

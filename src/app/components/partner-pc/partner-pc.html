@@ -47,6 +47,9 @@
               }}</span
             >
           </button>
+          @if (!collapsed()) {
+            <app-pc-filters-toggle />
+          }
         </div>
         @if (!collapsed()) {
           <app-pc-filters [filter]="filter" />

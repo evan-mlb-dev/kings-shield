@@ -25,6 +25,7 @@ import { SoulLinkService } from '../../states/soul-link';
 import { PcFilter } from '../../shared/pc-filter';
 import { PcBadges } from '../pc-filters/pc-badges';
 import { PcFilters } from '../pc-filters/pc-filters';
+import { PcFiltersToggle } from '../pc-filters/pc-filters-toggle';
 import { PcSearch } from '../pc-filters/pc-search';
 import { PcScore } from '../pc-score/pc-score';
 import { PriorityBadge } from '../priority-menu/priority-badge';
@@ -53,6 +54,7 @@ const RESERVE_LIST_ID = 'reserve-list';
     PriorityMenu,
     PokemonCard,
     PcFilters,
+    PcFiltersToggle,
     PcSearch,
     PcBadges,
     PcScore,

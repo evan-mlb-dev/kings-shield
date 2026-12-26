@@ -18,11 +18,12 @@ function readOrder(key = PC_ORDER_KEY): string[] | null {
 /** Tabs of the PC panel */
 export type PcView = 'pc' | 'fainted';
 
-function readFlag(key: string): boolean {
+function readFlag(key: string, fallback = false): boolean {
   try {
-    return localStorage.getItem(key) === 'true';
+    const stored = localStorage.getItem(key);
+    return stored ? stored === 'true' : fallback;
   } catch {
-    return false;
+    return fallback;
   }
 }
 
@@ -42,8 +43,10 @@ export class PcFiltersState {
 
   readonly pcCollapsed = signal(readFlag(PC_COLLAPSED_KEY));
 
-  /** The filters by type, folded at first */
-  readonly typesOpen = signal(readFlag(TYPE_FILTERS_KEY));
+  /** The filters by type, folded at first on phones only */
+  readonly typesOpen = signal(
+    readFlag(TYPE_FILTERS_KEY, !globalThis.matchMedia?.('(width <= 700px)').matches),
+  );
   toggleTypes(): void {
     this.typesOpen.update((open) => !open);
     writeFlag(TYPE_FILTERS_KEY, this.typesOpen());

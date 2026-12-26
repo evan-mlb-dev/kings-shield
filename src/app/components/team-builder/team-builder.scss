@@ -68,6 +68,25 @@
   }
 }
 
+.pc-left {
+  display: grid;
+  gap: 8px;
+
+  // Under the tabs, past the arrow
+  app-pc-filters-toggle {
+    margin-left: 32px;
+  }
+
+  @media (width <= 600px) {
+    grid-template-columns: auto auto;
+    justify-content: space-between;
+
+    app-pc-filters-toggle {
+      margin-left: 0;
+    }
+  }
+}
+
 .pc-title {
   display: flex;
   gap: 4px;

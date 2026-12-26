@@ -10,6 +10,7 @@ import { SoulLinkService } from '../../states/soul-link';
 import { PcFilter } from '../../shared/pc-filter';
 import { PcBadges } from '../pc-filters/pc-badges';
 import { PcFilters } from '../pc-filters/pc-filters';
+import { PcFiltersToggle } from '../pc-filters/pc-filters-toggle';
 import { PcSearch } from '../pc-filters/pc-search';
 import { PcScore } from '../pc-score/pc-score';
 import { PokemonCard } from '../pokemon-card/pokemon-card';
@@ -23,7 +24,7 @@ interface Entry {
 
 @Component({
   selector: 'app-partner-pc',
-  imports: [PokemonCard, RouterLink, PcFilters, PcSearch, PcBadges, PcScore],
+  imports: [PokemonCard, RouterLink, PcFilters, PcFiltersToggle, PcSearch, PcBadges, PcScore],
   templateUrl: './partner-pc.html',
   styleUrl: './partner-pc.scss',
 })

@@ -1,18 +1,7 @@
 <div class="filters">
-  <button
-    type="button"
-    class="toggle"
-    [class.folded]="!state.typesOpen()"
-    [attr.aria-expanded]="state.typesOpen()"
-    [title]="state.typesOpen() ? 'Hide the type filters' : 'Filter by type'"
-    (click)="state.toggleTypes()"
-  >
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
-    Filters
-  </button>
-  <!-- Those in use, seen while the rows are folded -->
-  <div class="in-use">
-    @if (!state.typesOpen()) {
+  @if (!state.typesOpen() && (filter().typeFilters().length || filter().effectiveAgainst())) {
+    <!-- Those in use, seen while the rows are folded -->
+    <div class="in-use">
       @for (name of filter().typeNames(); track name) {
         @if (filter().isTypeSelected(name)) {
           <app-type-icon [name]="name" />
@@ -22,8 +11,8 @@
         <span class="filter-label">Effective vs</span>
         <app-type-icon [name]="name" />
       }
-    }
-  </div>
+    </div>
+  }
 
   @if (state.typesOpen()) {
     <span class="filter-label">Type</span>
