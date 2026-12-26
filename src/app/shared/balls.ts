@@ -36,6 +36,16 @@ export const EMERALD_BALL_COUNT = 12;
 /** Balls a Platinum Pokémon can be in: the list up to the Cherish Ball */
 export const PLATINUM_BALL_COUNT = 16;
 
+/** The balls of Emerald Imperium, numbered from 1 in the order of its items */
+const IMPERIUM_BALLS = [
+  ...['Poké', 'Great', 'Ultra', 'Master', 'Premier', 'Heal', 'Net', 'Nest', 'Dive', 'Dusk'],
+  ...['Timer', 'Quick', 'Repeat', 'Luxury', 'Level', 'Lure', 'Moon', 'Friend', 'Love', 'Fast'],
+  ...['Heavy', 'Dream', 'Safari', 'Sport', 'Park', 'Beast', 'Cherish'],
+].map((name) => BALLS.indexOf(`${name} Ball`));
+
+export const imperiumBall = (id: number): number | undefined => IMPERIUM_BALLS[id - 1];
+export const imperiumBallId = (ball: number): number => IMPERIUM_BALLS.indexOf(ball) + 1;
+
 export function ballName(ball: number): string {
   return BALLS[ball] ?? `Ball #${ball}`;
 }

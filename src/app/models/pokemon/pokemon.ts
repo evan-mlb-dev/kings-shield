@@ -50,7 +50,7 @@ export interface ParsedPokemon {
   randomTypes?: EliteReduxRandomizer;
   /** Elite Redux: set when the run randomizes innates */
   randomInnates?: EliteReduxRandomizer;
-  /** Stored in the save (Elite Redux); worked out from the personality elsewhere */
+  /** Stored in the save (Elite Redux, Emerald Imperium); worked out from the personality elsewhere */
   nature?: number;
   /** Stored in the save (Elite Redux); worked out from the IVs elsewhere */
   hiddenPower?: number;

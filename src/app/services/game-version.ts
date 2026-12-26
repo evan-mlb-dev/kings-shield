@@ -9,6 +9,7 @@ const SHORT_NAMES: Readonly<Record<GameId, string>> = {
   'renegade-platinum': 'Renegade Platinum',
   'run-and-bun': 'Run & Bun',
   'emerald-kaizo': 'Emerald Kaizo',
+  'emerald-imperium': 'Emerald Imperium',
 };
 
 /**

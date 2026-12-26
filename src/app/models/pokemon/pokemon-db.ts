@@ -41,6 +41,7 @@ import { ALWAYS_CRITS, FIXED_TYPE, type MoveRule, officialRules } from '../../sh
 import type { ShinyTierName } from '../../shared/shiny-tiers';
 import { TYPE_ORDER } from '../../shared/type-order';
 import type { Place } from '../../shared/encounters';
+import { mergedPlaces } from '../../shared/random-species';
 import { metLocationName, metLocationNickname } from '../../shared/met-locations';
 
 interface RawSpecies {
@@ -249,6 +250,16 @@ async function loadGameData(game: GameId, edition: GameEdition | null): Promise<
         encounters: encounters.default as unknown as Place[],
       };
     }
+    case 'emerald-imperium': {
+      const [data, encounters] = await Promise.all([
+        import('../../data/emerald-imperium/game-data.json'),
+        import('../../data/emerald-imperium/encounters.json'),
+      ]);
+      return {
+        ...(data.default as unknown as GameData),
+        encounters: mergedPlaces(encounters.default as unknown as Place[]),
+      };
+    }
     default:
       return RADICAL_RED;
   }
@@ -437,7 +448,10 @@ export class PokemonDb implements PokemonLookup {
                 ? officialHits(m.name, moveFlags[moveKey(m.name)])
                 : m.hits,
             single: official ? neverHitsAgain(m.name) : m.single,
-            bestAttack: official ? m.name === 'Photon Geyser' : m.bestAttack,
+            bestAttack: official
+              ? m.name === 'Photon Geyser' ||
+                (game === 'emerald-imperium' && m.name === 'Draco Barrage')
+              : m.bestAttack,
             crits: official ? ALWAYS_CRITS.has(m.name) : m.crits,
             tags: official
               ? officialTags(moveKey(m.name), m.description)

@@ -162,10 +162,16 @@ export const ABILITY_ITEMS: Readonly<
   'run-and-bun': { pill: 'AbilityCapsle', patch: 'AbilityPatch' },
   // Nor in generation 3
   'emerald-kaizo': { pill: null, patch: null },
+  'emerald-imperium': { pill: 'Ability Capsule', patch: 'Ability Patch' },
 };
 
 /** Their bag is read as a whole: the data of the items tells their pocket */
-const EVERY_POCKET: readonly GameId[] = ['elite-redux', 'run-and-bun', 'emerald-kaizo'];
+const EVERY_POCKET: readonly GameId[] = [
+  'elite-redux',
+  'run-and-bun',
+  'emerald-kaizo',
+  'emerald-imperium',
+];
 
 const place = (p: ParsedPokemon) => [p.location, p.box, p.slot].join();
 

@@ -5,9 +5,11 @@
 import radicalRedTables from '../data/radical-red/random-species.json';
 import type { Place } from './encounters';
 import { lcg } from './elite-redux-randomizer';
+import { imperiumDraw, type ImperiumRun, type WildSlot } from './imperium-randomizer';
 import { mergeSlots } from './rom-encounters';
 
 export type WildRandomizer =
+  | ImperiumRun
   | {
       game: 'radical-red';
       /** Player trainer ID, secret ID in the high 16 bits */
@@ -111,7 +113,10 @@ function radicalRedDraw(otId: number, table: readonly number[], speciesId: numbe
 }
 
 /** What the run gives in place of a wild species */
-export function wildDraw(run: WildRandomizer): (speciesId: number) => number {
+export function wildDraw(run: Exclude<WildRandomizer, ImperiumRun>): (speciesId: number) => number;
+export function wildDraw(run: WildRandomizer): (speciesId: number, slot: WildSlot) => number;
+export function wildDraw(run: WildRandomizer): (speciesId: number, slot: WildSlot) => number {
+  if (run.game === 'emerald-imperium') return (id, slot) => imperiumDraw(run, id, slot);
   if (run.game === 'unbound') return (id) => unboundDraw(run.otId, run.gen8, id);
   if (run.game === 'radical-red') {
     return (id) => radicalRedDraw(run.otId, radicalRedTables[run.table], id);
@@ -124,18 +129,49 @@ export function wildDraw(run: WildRandomizer): (speciesId: number) => number {
   return (id) => eliteReduxDraw(run.seed, allowed, id);
 }
 
+/**
+ * Emerald Imperium: the kind of place of each way, and its first slot.
+ * shortcut: whether the hidden Pokémon are drawn too is not known, so a randomized run shows none
+ */
+const SLOTS: Readonly<Record<string, readonly [area: number, from: number]>> = {
+  land: [0, 0],
+  water: [1, 0],
+  rock: [2, 0],
+  oldRod: [3, 0],
+  goodRod: [3, 2],
+  superRod: [3, 5],
+};
+
+/** The places as they are shown: the slots of a species together */
+export const mergedPlaces = (places: readonly Place[]): Place[] =>
+  places.map((place) => ({
+    ...place,
+    slots: place.tables,
+    tables: Object.fromEntries(
+      Object.entries(place.tables).map(([method, slots]) => [method, mergeSlots(slots)]),
+    ),
+  }));
+
 /** The places with what the run put in them. Gifts and static Pokémon stay the usual ones */
 export function randomPlaces(
   places: readonly Place[],
-  draw: (speciesId: number) => number,
+  draw: (speciesId: number, slot: WildSlot) => number,
 ): Place[] {
   return places.map((place) => ({
     ...place,
     tables: Object.fromEntries(
-      Object.entries(place.tables).map(([method, slots]) => [
-        method,
-        mergeSlots(slots.map(([min, max, id, chance]) => [min, max, draw(id), chance])),
-      ]),
+      Object.entries(place.slots ?? place.tables)
+        .filter(([method]) => !place.slots || method in SLOTS)
+        .map(([method, slots]) => {
+          const [area, from] = SLOTS[method] ?? [0, 0];
+          const at = (i: number) => ({ map: place.id ?? '', area, slot: from + i });
+          return [
+            method,
+            mergeSlots(
+              slots.map(([min, max, id, chance], i) => [min, max, draw(id, at(i)), chance]),
+            ),
+          ];
+        }),
     ) as Place['tables'],
   }));
 }

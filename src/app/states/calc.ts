@@ -127,6 +127,21 @@ interface Mode {
   load: Loader;
 }
 
+const imperiumTrainers: Loader = () => import('../data/emerald-imperium/trainers.json');
+
+/** Emerald Imperium in Easy mode: two levels less for its bosses */
+const easier = ({ default: data }: { default: unknown }) => {
+  const { splits, trainers } = data as TrainerData;
+  const lower = (mon: TrainerMon) => ({
+    ...mon,
+    level: mon.level - 2,
+    ...(mon.under !== undefined && { under: mon.under + 2 }),
+  });
+  const weaker = (trainer: Trainer) =>
+    trainer.main ? { ...trainer, party: trainer.party.map(lower) } : trainer;
+  return { default: { splits, trainers: trainers.map(weaker) } };
+};
+
 /** The trainers of each game: one list for each difficulty, the first one until another is chosen */
 const GAMES: Readonly<Record<GameId, { modes: readonly Mode[]; megas?: Loader }>> = {
   'radical-red': {
@@ -169,6 +184,12 @@ const GAMES: Readonly<Record<GameId, { modes: readonly Mode[]; megas?: Loader }>
   },
   'emerald-kaizo': {
     modes: [{ id: '', label: '', load: () => import('../data/emerald-kaizo/trainers.json') }],
+  },
+  'emerald-imperium': {
+    modes: [
+      { id: 'normal', label: 'Normal', load: imperiumTrainers },
+      { id: 'easy', label: 'Easy', load: () => imperiumTrainers().then(easier) },
+    ],
   },
   'elite-redux': {
     modes: [
@@ -502,6 +523,7 @@ export class CalcState {
   );
   /** Elite Redux: a save tells its difficulty by the levels that unlock the innates */
   private readonly savedMode = computed(() => {
+    if (this.save()?.difficulty) return this.save()!.difficulty!;
     const [mon] = this.save() ? [...this.gameState.team(), ...this.gameState.pc()] : [];
     const [first = 1, second = 1] = mon?.innateLevels ?? [];
     return first > 1 ? 'hell' : second > 1 ? 'elite' : 'ace';
@@ -572,7 +594,9 @@ export class CalcState {
   }
 
   /** These have hundreds of trainers along the way: apart from the bosses, on demand */
-  readonly hasRandom = computed(() => ['radical-red', 'emerald-kaizo'].includes(this.game()));
+  readonly hasRandom = computed(() =>
+    ['radical-red', 'emerald-kaizo', 'emerald-imperium'].includes(this.game()),
+  );
   readonly showRandom = signal(storedFlag(RANDOM_KEY));
   isRandom(trainer: Trainer): boolean {
     return this.hasRandom() && !isMajor(trainer);
@@ -710,7 +734,8 @@ export class CalcState {
   private readonly scaledLevel = computed(() => {
     const level = this.teamLevel();
     const ended = this.freeRival() || this.cap() >= 100;
-    return level && this.mode()?.id === 'normal' && !ended ? Math.max(1, level - 2) : level;
+    const normal = this.game() === 'radical-red' && this.mode()?.id === 'normal';
+    return level && normal && !ended ? Math.max(1, level - 2) : level;
   });
 
   private readonly party = computed<Entrant[]>(() => {

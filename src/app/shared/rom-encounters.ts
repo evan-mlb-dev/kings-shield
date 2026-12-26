@@ -4,7 +4,12 @@ import type { EncounterMethod, EncounterSlot } from './encounters';
 // be imported here) and by the Dex, for the ROMs an outside program randomized.
 
 export type RomGame =
-  'radical-red' | 'unbound' | 'renegade-platinum' | 'run-and-bun' | 'emerald-kaizo';
+  | 'radical-red'
+  | 'unbound'
+  | 'renegade-platinum'
+  | 'run-and-bun'
+  | 'emerald-kaizo'
+  | 'emerald-imperium';
 
 export interface RomPlace {
   /** Map of the ROM: "group.number", or the number of its encounter file (Platinum) */
@@ -40,8 +45,13 @@ export function mergeSlots(slots: Iterable<EncounterSlot>): EncounterSlot[] {
   return [...found.values()].sort((a, b) => b[3] - a[3] || a[0] - b[0]);
 }
 
-function tableOf(slots: readonly Slot[], chances: readonly number[]): EncounterSlot[] {
-  return mergeSlots(
+type Merge = (slots: EncounterSlot[]) => EncounterSlot[];
+function tableOf(
+  slots: readonly Slot[],
+  chances: readonly number[],
+  merge: Merge = mergeSlots,
+): EncounterSlot[] {
+  return merge(
     chances.flatMap((chance, i): EncounterSlot[] => {
       const [low, high, id] = slots[i] ?? [];
       // A few slots of the games give the highest level first
@@ -76,7 +86,10 @@ const FIRE_RED_GROUPS = 0x5524c;
 const MAP_GROUPS: Partial<Record<RomGame, number>> = {
   'run-and-bun': 0xa2ab4,
   'emerald-kaizo': 0x84aa4,
+  'emerald-imperium': 0x1879b0,
 };
+/** Chance of the hidden Pokémon, those of the DexNav */
+const HIDDEN = [34, 33, 33];
 
 interface Header {
   id: string;
@@ -86,14 +99,15 @@ interface Header {
 
 /**
  * Every list of gWildMonHeaders of the ROM: [map group, map number, 0, 0, land, water, rock smash,
- * fishing], 0xFF at the end. Each table: [rate, 0, 0, 0, slots]
+ * fishing], 0xFF at the end; Emerald Imperium adds the hidden ones, so its headers are longer.
+ * Each table: [rate, 0, 0, 0, slots]
  */
-function headerLists(rom: Rom): Header[][] {
+function headerLists(rom: Rom, size = 20): Header[][] {
   const { bytes } = rom;
   const isPointer = (value: number) => value >= ROM && value < ROM + bytes.length;
   const headerAt = (at: number): Header | null => {
     if (bytes[at + 2] !== 0 || bytes[at + 3] !== 0) return null;
-    const tables = [0, 1, 2, 3].map((k) => rom.u32(at + 4 + 4 * k));
+    const tables = Array.from({ length: size / 4 - 1 }, (_, k) => rom.u32(at + 4 + 4 * k));
     const valid = (p: number) => p === 0 || (isPointer(p) && isPointer(rom.u32(p - ROM + 4)));
     return tables.some(Boolean) && tables.every(valid)
       ? { id: `${bytes[at]}.${bytes[at + 1]}`, tables }
@@ -101,18 +115,23 @@ function headerLists(rom: Rom): Header[][] {
   };
   const lists: Header[][] = [];
   for (let at = 0; at < bytes.length - 100;) {
-    if (!(headerAt(at) && headerAt(at + 20) && headerAt(at + 40))) {
+    if (!(headerAt(at) && headerAt(at + size) && headerAt(at + 2 * size))) {
       at += 4;
       continue;
     }
     const list: Header[] = [];
-    for (let header; (header = headerAt(at)); at += 20) list.push(header);
+    for (let header; (header = headerAt(at)); at += size) list.push(header);
     if (bytes[at] === 0xff && list.length >= 5) lists.push(list);
   }
   return lists;
 }
 
-function gbaTables(rom: Rom, [land, water, rock, fish]: number[], landName: EncounterMethod) {
+function gbaTables(
+  rom: Rom,
+  [land, water, rock, fish, hidden = 0]: number[],
+  landName: EncounterMethod,
+  merge?: Merge,
+) {
   // A slot: [min level, max level, species (16 bits)]
   const slotsOf = (pointer: number, count: number): Slot[] => {
     if (!pointer) return [];
@@ -126,16 +145,17 @@ function gbaTables(rom: Rom, [land, water, rock, fish]: number[], landName: Enco
   const put = (name: EncounterMethod, table: EncounterSlot[]) => {
     if (table.length) tables[name] = table;
   };
-  put(landName, tableOf(slotsOf(land, 12), LAND));
-  put('water', tableOf(slotsOf(water, 5), WATER));
-  put('rock', tableOf(slotsOf(rock, 5), WATER));
+  put(landName, tableOf(slotsOf(land, 12), LAND, merge));
+  put('water', tableOf(slotsOf(water, 5), WATER, merge));
+  put('rock', tableOf(slotsOf(rock, 5), WATER, merge));
+  put('hidden', tableOf(slotsOf(hidden, 3), HIDDEN, merge));
   const rods = slotsOf(fish, 10);
-  for (const [rod, from, chances] of RODS) put(rod, tableOf(rods.slice(from), chances));
+  for (const [rod, from, chances] of RODS) put(rod, tableOf(rods.slice(from), chances, merge));
   return tables;
 }
 
 function gbaPlaces(rom: Rom, game: RomGame): RomPlace[] {
-  const lists = headerLists(rom);
+  const lists = headerLists(rom, game === 'emerald-imperium' ? 24 : 20);
   const main = lists.reduce((a, b) => (b.length > a.length ? b : a), []);
   const groups = rom.u32(MAP_GROUPS[game] ?? FIRE_RED_GROUPS) - ROM;
   const areaOf = (id: string) => {
@@ -154,11 +174,13 @@ function gbaPlaces(rom: Rom, game: RomGame): RomPlace[] {
   const [nights, days] =
     game === 'radical-red' ? others : game === 'unbound' ? [others[0], undefined] : [];
   if (game === 'radical-red' && !days) return [];
+  // Its randomizer draws slot by slot: they stay apart, in their order (see mergedPlaces)
+  const merge = game === 'emerald-imperium' ? (slots: EncounterSlot[]) => slots : undefined;
   return main.flatMap(({ id, tables: usual }) => {
     const at = (list?: Map<string, number[]>) => usual.map((t, i) => list?.get(id)?.[i] || t);
-    const day = gbaTables(rom, at(days), 'day');
+    const day = gbaTables(rom, at(days), 'day', merge);
     // shortcut: two maps have other fish or surf at night, only those of the day are given
-    const night = gbaTables(rom, [at(nights)[0], 0, 0, 0], 'night');
+    const night = gbaTables(rom, [at(nights)[0], 0, 0, 0], 'night', merge);
     const { day: land, ...rest } = day;
     const same = JSON.stringify(land) === JSON.stringify(night.night);
     const tables = same ? { ...(land && { land }), ...rest } : { ...day, ...night };

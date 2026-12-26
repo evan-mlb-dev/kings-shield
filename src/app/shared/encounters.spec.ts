@@ -52,6 +52,15 @@ describe('Encounters', () => {
     for (const [id, s] of db.species) if (names.includes(s.name)) expect(met).toContain(id);
   });
 
+  it('puts back together the slots of Emerald Imperium', async () => {
+    await db.useGame('emerald-imperium');
+    const road = db.encounters.find((place) => place.map === 'Route 101')!;
+    expect(road.slots!.land).toHaveLength(12);
+    const land = road.tables.land!;
+    expect(new Set(land.map(([, , id]) => id)).size).toBe(land.length);
+    expect(land.reduce((sum, [, , , chance]) => sum + chance, 0)).toBe(100);
+  });
+
   it('knows the wild Pokémon of the other games, read from their ROMs', async () => {
     const at = (map: string) => db.encounters.find((p) => p.map === map)!;
     const names = (slots: readonly (readonly number[])[] = []) =>

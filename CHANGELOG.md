@@ -18,6 +18,12 @@ All notable changes to King's Shield. Versions follow [Semantic Versioning](http
   New Mauville, Mewtwo in the Desert Underpass, and Steven gives Jirachi.
 - Emerald Kaizo: "Show basic trainers" in the calculator, as in Radical Red. The bosses and the full
   teams of six are always listed.
+- Pokémon Emerald Imperium (1.3.1): load your save to use Team Building, the PC, the Dex, the Save
+  Editor, Soul Link and the calculator, with the new Megas, moves and abilities of the hack.
+- Emerald Imperium: the calculator has 546 battles in order, with the level cap of each part. Normal or
+  Easy is read from the save, and the trainers who follow your level do so here too.
+- Emerald Imperium: the Dex gives the wild Pokémon of every place, the gifts, the trades and the 27
+  starters. In a randomized run it shows those of your own run, worked out from the save.
 - Radical Red: the level cap is read from the save, in the Save Editor and in the calculator.
 - Calculator: point at a move to see its power, accuracy, PP and description.
 - Calculator: a grey color for the close matchups, those one more hit would turn around.

@@ -25,6 +25,9 @@ export interface Place {
   /** Location ID of the Pokémon met there; unset for Elite Redux (see inArea) */
   area?: number;
   tables: Partial<Record<EncounterMethod, readonly EncounterSlot[]>>;
+  /** Emerald Imperium: the map, and its slots one by one, for its randomizer */
+  id?: string;
+  slots?: Place['tables'];
   /**
    * [species ID, 1: a battle (static Pokémon), 0: given (gift, starter, prize), what to call it
    * when it is neither: "Trade for Shedinja"]
@@ -364,6 +367,7 @@ export const STORY_ORDERS: Partial<Record<GameId, readonly string[]>> = {
   'renegade-platinum': SINNOH_ORDER,
   'run-and-bun': STORY_ORDER,
   'emerald-kaizo': STORY_ORDER,
+  'emerald-imperium': STORY_ORDER,
 };
 
 function storyRank(map: string, order: readonly string[]): number {

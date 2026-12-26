@@ -9,7 +9,8 @@ import type { ArenaId, FieldState, Fighter, TerrainId, WeatherId } from './damag
 // its own engine: see elite-redux-calc.ts. Radical Red: cedricharb/RRCalc (MIT) and the texts of the
 // game. Unbound: the calc of SkiDY, and the source of the Complete Fire Red Upgrade it is made with.
 // Renegade Platinum: the engine of Platinum, and the type chart read in the ROM. Emerald Kaizo: the
-// engine of Emerald, whose code it leaves as it is.
+// engine of Emerald, whose code it leaves as it is. Emerald Imperium: the engine of today, with the
+// abilities it shares with Radical Red.
 
 /** One move of a Pokémon on another, as the rules see it */
 export interface Shot {
@@ -479,12 +480,91 @@ const EMERALD_KAIZO: Rules = {
   startsOn: new Set(),
 };
 
+// ---------- Emerald Imperium: Gen 9 ----------
+const EMERALD_IMPERIUM: Rules = {
+  frostbite: true,
+  gen: GEN9,
+  newer: GEN8,
+  weathers: ['Sun', 'Rain', 'Sand', 'Snow'],
+  terrains: TERRAINS,
+  arenas: [],
+  names: { 'Steel Feather': 'Metal Coat' },
+  moves: {
+    'Zippy Zap': { as: 'Extreme Speed' },
+    'Splishy Splash': { as: 'Surf' },
+    'Floaty Fall': { as: 'Tackle' },
+    'Bouncy Bubble': { as: 'Giga Drain' },
+    'Buzzy Buzz': { as: 'Swift' },
+    'Sizzly Slide': { as: 'Tackle' },
+    'Glitzy Glow': { as: 'Swift' },
+    'Baddy Bad': { as: 'Swift' },
+    'Sappy Seed': { as: 'Tackle' },
+    'Freezy Frost': { as: 'Swift' },
+    'Sparkly Swirl': { as: 'Swift' },
+    'Aqua Fang': { as: 'Tackle', flags: { contact: 1, bite: 1 } },
+    'Dark Hole': { as: 'Shadow Ball', flags: {} },
+    'Draco Barrage': { as: 'Take Down', flags: {} },
+    // Its hits are the 20, 40 and 60 of this one
+    'Triple Kick': { as: 'Triple Axel' },
+  },
+  // As the table of the ROM has them
+  flags: {
+    slicing: ['False Swipe, Shadow Claw', ''],
+    pulse: ['Armor Cannon', ''],
+    bullet: ['Spike Cannon, Flash Cannon, Snipe Shot', ''],
+    wind: ['Razor Wind, Silver Wind, Ominous Wind', ''],
+  },
+  crits: new Set(['Zippy Zap']),
+  triggered: RADICAL_RED.triggered,
+  startsOn: RADICAL_RED.startsOn,
+  power: ({ attacker, name, move, flags, category }) => {
+    const { ability } = attacker;
+    const is = (...names: string[]) => names.includes(ability ?? '');
+    const on = !!attacker.abilityOn;
+    const kick = KICKS.has(toID(move.name));
+    let power = 1;
+    if (name === 'Facade' && attacker.hasStatus('frz')) power *= 2;
+    if (is('Iron Fist') && flags['punch']) power *= 1.3 / 1.2;
+    if (is('Striker') && kick) power *= 1.3;
+    if (attacker.hasItem('Kicking Shoes') && kick) power *= 1.1;
+    if (is('Illusion') && on) power *= 1.3;
+    if (is('Liquid Voice') && flags['sound']) power *= 1.2;
+    if (is('Feline Prowess') && category === 'special') power *= 2;
+    if (is('Sage Power') && category === 'special') power *= 1.5;
+    if (is('Bull Rush', 'Quill Rush') && on) power *= 1.2;
+    // From a third of the HP, not from half of them
+    const left = attacker.originalCurHP / attacker.maxHP();
+    if (is('Defeatist') && left <= 1 / 2 && left > 1 / 3) power *= 2;
+    return power;
+  },
+  // shortcut: Emperor's Presence also helps an ally, whose ability the calc does not know
+  boost: (type, { attacker, defender }) => {
+    const { ability } = attacker;
+    let boost = 1;
+    if (type === 'Electric' && ability === 'Transistor') boost *= OLD_BOOST;
+    const emperor = ability === ("Emperor's Presence" as string);
+    if (emperor && ['Water', 'Steel'].includes(type)) boost *= 1.3;
+    if (!ignoring(attacker)) {
+      const target = defender.ability as string | undefined;
+      if (type === 'Water' && target === 'Water Compaction') boost *= 0.5;
+      if (type === 'Rock' && target === 'Mountaineer') boost = 0;
+      if (type === 'Ice' && target === 'Ice Eater') boost = 0;
+    }
+    return boost;
+  },
+  final: RADICAL_RED.final,
+  speed: (mon, calc) =>
+    ['Bull Rush', 'Quill Rush'].includes(calc.ability ?? '') && mon.abilityOn ? 1.5 : 1,
+  chart: RADICAL_RED.chart,
+};
+
 const RULES: Readonly<Record<Exclude<GameId, 'elite-redux'>, Rules>> = {
   'run-and-bun': RUN_AND_BUN,
   'radical-red': RADICAL_RED,
   unbound: UNBOUND,
   'renegade-platinum': RENEGADE_PLATINUM,
   'emerald-kaizo': EMERALD_KAIZO,
+  'emerald-imperium': EMERALD_IMPERIUM,
 };
 
 /** Elite Redux borrows the names and the moves of Radical Red's generation, not its rules */

@@ -528,6 +528,27 @@ describe('Emerald Kaizo trainers', () => {
   });
 });
 
+describe('Emerald Imperium trainers', () => {
+  it('has two levels less for the bosses in Easy mode', async () => {
+    localStorage.clear();
+    await TestBed.inject(PokemonDb).useGame('emerald-imperium');
+    const state = TestBed.inject(CalcState);
+    await vi.waitFor(() => expect(state.trainers().length).toBe(546));
+    const level = (name: string) =>
+      Math.max(
+        ...state
+          .trainers()
+          .find((t) => t.name === name)!
+          .party.map((mon) => mon.level),
+      );
+    const [roxanne, calvin] = [level('Leader Roxanne'), level('Youngster Calvin')];
+    expect(roxanne).toBe(15);
+    state.setMode('easy');
+    await vi.waitFor(() => expect(level('Leader Roxanne')).toBe(roxanne - 2));
+    expect(level('Youngster Calvin')).toBe(calvin);
+  });
+});
+
 describe('Radical Red trainers', () => {
   it('lists the bosses and mini bosses, the others on demand', async () => {
     localStorage.clear();

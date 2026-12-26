@@ -11,7 +11,7 @@ const TYPE_ITEMS: Readonly<Record<string, readonly string[]>> = {
   Rock: ['Hard Stone', 'Rock Incense', 'Stone Plate'],
   Bug: ['Silver Powder', 'Insect Plate'],
   Ghost: ['Spell Tag', 'Spooky Plate'],
-  Steel: ['Metal Coat', 'Iron Plate'],
+  Steel: ['Metal Coat', 'Iron Plate', 'Steel Feather'],
   Fire: ['Charcoal', 'Flame Plate'],
   Water: ['Mystic Water', 'Sea Incense', 'Wave Incense', 'Splash Plate'],
   Grass: ['Miracle Seed', 'Rose Incense', 'Meadow Plate'],

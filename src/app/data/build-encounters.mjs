@@ -1,17 +1,21 @@
-// Usage:  node src/app/data/build-encounters.mjs <radical-red|unbound|renegade-platinum|run-and-bun|emerald-kaizo> <rom>
+// Usage:  node src/app/data/build-encounters.mjs <radical-red|unbound|renegade-platinum|run-and-bun|emerald-kaizo|
+//                                                emerald-imperium> <rom>
 //
 // The wild Pokémon of each map, read from your own ROM of the game (not provided), in the shape of
 // the Elite Redux ones (shared/encounters.ts). Only the encounter tables and the place names are
 // kept. Unbound gives its maps no names the ROM can tell: they come from ydarissep's Unbound Pokédex.
 // Renegade Platinum: run build-renegade-platinum-data.mjs first, its place names are used.
-// Emerald Kaizo: run build-emerald-kaizo-data.mjs first, its names of the Pokémon are used.
+// Emerald Kaizo, Emerald Imperium: run build-<game>-data.mjs first, its names of the Pokémon are used.
 // Unbound: also writes unbound/locations.json, the name of each place a Pokémon can be met at.
 
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { romPlaces } from '../shared/rom-encounters.ts';
 
 const [game, romPath] = process.argv.slice(2);
-const GAMES = [...['radical-red', 'unbound', 'renegade-platinum', 'run-and-bun', 'emerald-kaizo']];
+const GAMES = [
+  ...['radical-red', 'unbound', 'renegade-platinum', 'run-and-bun', 'emerald-kaizo'],
+  'emerald-imperium',
+];
 if (!GAMES.includes(game) || !romPath) throw new Error(`Give the game (${GAMES}) and its ROM.`);
 const out = new URL(`./${game}/encounters.json`, import.meta.url);
 const rom = await readFile(romPath);
@@ -98,6 +102,7 @@ if (!places.length) throw new Error('No encounter table found.');
 const nameOf = await placeNames();
 const encounters = places.map(({ id, area, tables }) => ({
   map: nameOf({ id, area }),
+  ...(game === 'emerald-imperium' && { id }),
   area,
   tables,
 }));
@@ -105,6 +110,7 @@ const u16 = (at) => rom.readUInt16LE(at);
 const ptr = (at) => u32(at) - ROM;
 const has = (at, ...bytes) => bytes.every((byte, i) => rom[at + i] === byte);
 if (game === 'emerald-kaizo') await addKaizoGifts();
+if (game === 'emerald-imperium') await addImperiumGifts();
 // Floors of a cave share a name: numbered, in the order of the game
 const count = new Map();
 for (const { map } of encounters) count.set(map, (count.get(map) ?? 0) + 1);
@@ -192,6 +198,36 @@ async function addKaizoGifts() {
     if (has(at, 0xb6) && real && [0x30, 0x29, 0x16].includes(rom[at + 6]))
       putGift(scripts[next], [id, 1]);
     eventOrTrade(at, scripts[next], species, 0x338ed0, 12);
+  }
+}
+
+/** Emerald Imperium: its commands give a Pokémon through two functions of the code */
+async function addImperiumGifts() {
+  const species = await speciesOf('emerald-imperium');
+  const [FIRST, LAST] = [0x280000, 0x3a0000];
+  const scripts = mapScripts(0xfc2f74, FIRST, LAST);
+  // The 27 starters, in the house of Littleroot Town
+  for (let i = 0; i < 27; i++) putGift({ id: '1.5', area: 0 }, [u16(0xde1084 + 2 * i), 0]);
+  const GIVERS = [0x8203ab1, 0x82036b5];
+  let next = 0;
+  for (let at = FIRST; at < LAST; at++) {
+    while (scripts[next + 1]?.at <= at) next++;
+    // [callnative, function, side, slot, species, level, what else is set (32 bits)]
+    if (has(at, 0x23) && GIVERS.includes(u32(at + 1)) && has(at + 5, 0, 6)) {
+      const id = u16(at + 7);
+      if (species[id] && !u16(at + 11)) putGift(scripts[next], [id, 0]);
+      // The Game Corner: the one picked in a list, [0xe4, text, species] each, 127 to leave
+      if (id === 0x8005)
+        for (let row = at - 200; row < at; row++)
+          if (has(row, 0xe4) && u32(row + 1) > ROM + FIRST && u16(row + 5) !== 127)
+            putGift(scripts[next], [u16(row + 5), 0]);
+    }
+    const id = u16(at + 1);
+    if (has(at, 0x7a) && species[id] && has(at + 3, 0x6c, 0x02)) putGift(scripts[next], [id, 0]);
+    // setwildbattle, without an item nor a second Pokémon
+    if (has(at, 0xb6) && species[id] && rom[at + 3] >= 20 && rom[at + 3] <= 100)
+      if (!rom.subarray(at + 4, at + 11).some(Boolean)) putGift(scripts[next], [id, 1]);
+    eventOrTrade(at, scripts[next], species, 0xec0cfc, 14);
   }
 }
 

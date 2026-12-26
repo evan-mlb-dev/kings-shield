@@ -107,16 +107,19 @@ const INNATE_LEVELS: Readonly<Record<number, readonly number[]>> = {
  * each other in the first 20 sectors, all from one save. An old Elite Redux save under a run of
  * another game can have the 20 as well, but not in sequence.
  */
-export function eliteReduxSections(view: DataView): Map<number, number> | null {
-  if (view.byteLength < SECTION_COUNT * SECTOR_SIZE) return null;
+export function eliteReduxSections(
+  view: DataView,
+  count = SECTION_COUNT,
+): Map<number, number> | null {
+  if (view.byteLength < count * SECTOR_SIZE) return null;
   const first = view.getUint16(DATA_SIZE, true);
   const counter = view.getUint32(DATA_SIZE + 8, true);
-  if (first >= SECTION_COUNT) return null;
+  if (first >= count) return null;
   const sections = new Map<number, number>();
-  for (let i = 0; i < SECTION_COUNT; i++) {
+  for (let i = 0; i < count; i++) {
     const offset = i * SECTOR_SIZE;
     const footer = offset + DATA_SIZE;
-    const id = (first + i) % SECTION_COUNT;
+    const id = (first + i) % count;
     if (view.getUint16(footer, true) !== id) return null;
     if (view.getUint32(footer + 4, true) !== SIGNATURE) return null;
     if (view.getUint32(footer + 8, true) !== counter) return null;

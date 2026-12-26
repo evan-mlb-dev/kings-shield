@@ -68,17 +68,22 @@ export interface LearnableMove {
   note: string;
 }
 
+/** HMs come after TM120, and Emerald Imperium has more TMs than that: they go on from 1121 */
+const machineNumber = (kind: string, number: number) =>
+  kind === 'HM' ? 120 + number : number > 120 ? 1000 + number : number;
+
 export function ownedTmNumbers(itemIds: readonly number[], lookup: PokemonLookup): Set<number> {
   const owned = new Set<number>();
   for (const id of itemIds) {
     const match = /^(TM|HM)(\d+)$/.exec(lookup.items.get(id)?.name ?? '');
-    if (match) owned.add(Number(match[2]) + (match[1] === 'HM' ? 120 : 0));
+    if (match) owned.add(machineNumber(match[1], Number(match[2])));
   }
   return owned;
 }
 
-/** "TM05", "HM02" (HMs come after the 120 TMs) */
+/** "TM05", "HM02", "TM150" */
 export function tmLabel(tm: number): string {
+  if (tm > 1000) return `TM${tm - 1000}`;
   return tm > 120 ? `HM${String(tm - 120).padStart(2, '0')}` : `TM${String(tm).padStart(2, '0')}`;
 }
 

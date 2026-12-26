@@ -4,6 +4,7 @@ import { type PlayerCharacter, readCharacter } from './radical-red-player';
 import { Injectable } from '@angular/core';
 import type { ParsedPokemon, Stats } from '../models/pokemon/pokemon';
 import { eliteReduxData, eliteReduxSections, parseEliteRedux } from './elite-redux-parser';
+import { imperiumSections, parseEmeraldImperium } from './emerald-imperium-parser';
 import { emeraldGame, parseEmeraldKaizo } from './emerald-kaizo-parser';
 import { parseRunAndBun } from './run-and-bun-parser';
 import { platinumBlocks, SAVE_SIZE as PLATINUM_SAVE_SIZE } from './platinum-format';
@@ -18,7 +19,13 @@ export type { ParsedPokemon, Stats };
 
 /** Supported games, told apart by the save signature (and layout, for Elite Redux) */
 export type GameId =
-  'radical-red' | 'unbound' | 'elite-redux' | 'renegade-platinum' | 'run-and-bun' | 'emerald-kaizo';
+  | 'radical-red'
+  | 'unbound'
+  | 'elite-redux'
+  | 'renegade-platinum'
+  | 'run-and-bun'
+  | 'emerald-kaizo'
+  | 'emerald-imperium';
 
 export const GAME_NAMES: Readonly<Record<GameId, string>> = {
   'radical-red': 'Radical Red',
@@ -27,6 +34,7 @@ export const GAME_NAMES: Readonly<Record<GameId, string>> = {
   'renegade-platinum': 'Renegade Platinum',
   'run-and-bun': 'Run & Bun',
   'emerald-kaizo': 'Emerald Kaizo',
+  'emerald-imperium': 'Emerald Imperium',
 };
 
 /** Section signature written by each game (Unbound's CFRU build uses its own) */
@@ -55,6 +63,8 @@ export interface ParsedSave {
   beatenTrainers?: number[];
   /** Which of the three starters the player chose, as shared/rivals.ts orders them */
   starter?: number;
+  /** Emerald Imperium: the difficulty of the run */
+  difficulty?: 'normal' | 'easy';
   /** That of the player, when the save tells */
   gender?: TrainerGender;
   /** Elite Redux: number of the version that last wrote the save (see elite-redux-version) */
@@ -191,6 +201,10 @@ export class SaveFileParser {
 
     const bytes = new Uint8Array(arrayBuffer);
     const view = new DataView(arrayBuffer);
+    // Before Elite Redux: its first 20 sections of 28 can look like all of that one
+    const imperium = imperiumSections(view);
+    if (imperium) return parseEmeraldImperium(bytes, imperium, (text) => this.decodeText(text));
+
     // First: some Elite Redux saves also look like a complete Radical Red block
     const eliteRedux = eliteReduxSections(view);
     if (eliteRedux) {

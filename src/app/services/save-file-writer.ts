@@ -1,4 +1,5 @@
 import { DATA_SIZE, eliteReduxSections } from './elite-redux-parser';
+import { imperiumSections } from './emerald-imperium-parser';
 import { emeraldGame } from './emerald-kaizo-parser';
 import { platinumBlocks, SAVE_SIZE, updatePlatinumChecksums } from './platinum-format';
 import { GAME_SIGNATURES } from './save-file-parser';
@@ -52,7 +53,7 @@ export class SaveFileWriter {
     /** Two blocks (general, storage) instead of sections */
     readonly isPlatinum = false,
     /** The game, when it has the Emerald layout and encrypted Pokémon */
-    readonly emerald: ReturnType<typeof emeraldGame> = null,
+    readonly emerald: ReturnType<typeof emeraldGame> | 'emerald-imperium' = null,
   ) {
     this.bytes = bytes;
     this.view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -72,18 +73,24 @@ export class SaveFileWriter {
         : { ok: false, reason: 'No valid save block found in this file.' };
     }
 
-    const eliteRedux = eliteReduxSections(view);
-    const sections = eliteRedux ?? activeSections(view);
+    const imperium = imperiumSections(view);
+    const eliteRedux = imperium ? null : eliteReduxSections(view);
+    const oneBlock = eliteRedux ?? imperium;
+    const sections = oneBlock ?? activeSections(view);
     if (!sections) {
       return { ok: false, reason: 'No complete save block found in this file.' };
     }
     // The game clears each section before writing it: the zeros after its data change nothing
-    const emerald = eliteRedux ? null : emeraldGame(bytes, sections);
+    const emerald = imperium
+      ? 'emerald-imperium'
+      : eliteRedux
+        ? null
+        : emeraldGame(bytes, sections);
 
     const sizes = new Map<number, number>();
     for (const [id, offset] of sections) {
       const stored = view.getUint16(offset + CHECKSUM_OFFSET, true);
-      const size = (eliteRedux ? [DATA_SIZE] : emerald ? [0xff0] : (CHECKSUM_SIZES[id] ?? [])).find(
+      const size = (oneBlock ? [DATA_SIZE] : emerald ? [0xff0] : (CHECKSUM_SIZES[id] ?? [])).find(
         (s) => sectionChecksum(view, offset, s) === stored,
       );
       if (size === undefined) {

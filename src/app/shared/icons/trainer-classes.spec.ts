@@ -1,6 +1,7 @@
 import type { Trainer } from '../../states/calc';
 import eliteRedux from '../../data/elite-redux/trainers-hell.json';
 import emeraldKaizo from '../../data/emerald-kaizo/trainers.json';
+import emeraldImperium from '../../data/emerald-imperium/trainers.json';
 import radicalRed from '../../data/radical-red/trainers-normal.json';
 import renegadePlatinum from '../../data/renegade-platinum/trainers.json';
 import runAndBun from '../../data/run-and-bun/trainers.json';
@@ -9,6 +10,7 @@ import { trainerClass } from './trainer-classes';
 
 const GAMES = {
   eliteRedux,
+  emeraldImperium,
   emeraldKaizo,
   radicalRed,
   renegadePlatinum,
