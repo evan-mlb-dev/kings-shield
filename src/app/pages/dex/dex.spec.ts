@@ -318,6 +318,12 @@ describe('Dex', () => {
         expect(page().querySelector('.run-note input[type=file]')).not.toBeNull();
       });
 
+      it('takes the wild Pokémon of the demo save for the usual ones', async () => {
+        const bytes = new Uint8Array(readFileSync('public/DEMO SAVE R&B.sav'));
+        await open('run-and-bun', new SaveFileParser().parseSaveFile(bytes.buffer)!);
+        expect(page().querySelector('.run-note')).toBeNull();
+      });
+
       it('starts with the Nuzlocke mode of the game', async () => {
         await open('elite-redux', { nuzlocke: true });
         expect(nuzlocke().checked).toBe(true);

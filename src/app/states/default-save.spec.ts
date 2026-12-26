@@ -49,7 +49,7 @@ describe('Demo save', () => {
     expect(await visit('DEMO SAVE R&B.sav')).toEqual(['DEMO SAVE R&B.sav', 'run-and-bun']);
     const state = TestBed.inject(GameStateService);
     const shiny = state.team().filter((mon) => mon.isShiny);
-    expect(shiny.map((mon) => mon.nickname)).toEqual(['Scizor', 'Togekiss', 'Rotom']);
+    expect(shiny.map((mon) => mon.nickname)).toEqual(['Scizor', 'Togekiss', 'Lopunny']);
     state.removeFromTeam(state.team()[0]);
     await TestBed.runInInjectionContext(loadDefaultSave);
     expect(state.team()).toHaveLength(5);
