@@ -5,9 +5,11 @@ import { GameStateService } from './game-state';
 import { SaveBytesState } from './save-bytes';
 
 const DEFAULT_SAVE_NAME = 'DEMO SAVE R&B.sav';
-const OLD_DEMO_NAME = 'DEMO-REDUX.sav';
-/** This one, or that of an earlier visit: DEMO-REDUX */
-export const isDemoSave = (name: string | null | undefined): boolean => !!name?.startsWith('DEMO');
+/** Every one there has been: visitors still have them */
+const DEMO_NAMES = [DEFAULT_SAVE_NAME, 'DEMO-REDUX.sav', 'TEST-SAVE.sav'];
+/** One of them, edited or not */
+export const isDemoSave = (name: string | null | undefined): boolean =>
+  !!name && DEMO_NAMES.includes(name.replace(/-edited\.sav$/, '.sav'));
 
 const sameBytes = (a: Uint8Array, b: Uint8Array): boolean =>
   a.length === b.length && a.every((byte, i) => byte === b[i]);
@@ -46,8 +48,7 @@ export async function loadDefaultSave(): Promise<void> {
   };
 
   // The demo of an earlier visit gives way to the one of today, unless the player edited it
-  const name = gameState.saveName();
-  const demo = (name === OLD_DEMO_NAME || name === DEFAULT_SAVE_NAME) && !saveBytes.edited();
+  const demo = DEMO_NAMES.includes(gameState.saveName() ?? '') && !saveBytes.edited();
   if (demo && (await loadDemo())) return;
 
   // A save from an earlier visit: its game's data must be there before anything is shown

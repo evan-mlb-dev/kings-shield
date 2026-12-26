@@ -40,8 +40,8 @@ describe('Demo save', () => {
     expect(await visit(null)).toEqual(['DEMO SAVE R&B.sav', 'run-and-bun']);
   });
 
-  it('takes the place of the old demo', async () => {
-    expect(await visit('DEMO-REDUX.sav')).toEqual(['DEMO SAVE R&B.sav', 'run-and-bun']);
+  it.each(['DEMO-REDUX.sav', 'TEST-SAVE.sav'])('takes the place of %s', async (old) => {
+    expect(await visit(old)).toEqual(['DEMO SAVE R&B.sav', 'run-and-bun']);
   });
 
   it('is brought up to date, and leaves the team alone when it already is', async () => {
