@@ -5,6 +5,7 @@ import { GameStateService } from './game-state';
 import { SaveBytesState } from './save-bytes';
 
 const DEFAULT_SAVE_NAME = 'DEMO SAVE R&B.sav';
+const OLD_DEMO_NAME = 'DEMO-REDUX.sav';
 /** This one, or that of an earlier visit: DEMO-REDUX */
 export const isDemoSave = (name: string | null | undefined): boolean => !!name?.startsWith('DEMO');
 
@@ -13,6 +14,33 @@ export async function loadDefaultSave(): Promise<void> {
   const saveBytes = inject(SaveBytesState);
   const parser = inject(SaveFileParser);
   const editions = inject(GameEditionState);
+
+  const loadDemo = async (): Promise<boolean> => {
+    const before = gameState.pkmnData();
+    try {
+      const response = await fetch(encodeURIComponent(DEFAULT_SAVE_NAME));
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const buffer = await response.arrayBuffer();
+      const parsed = parser.parseSaveFile(buffer);
+      if (!parsed) throw new Error('unreadable save');
+      // The player may have loaded a save meanwhile
+      if (gameState.pkmnData() !== before) return true;
+      const save = await editions.prepare(parsed);
+      gameState.clear();
+      gameState.setSaveName(DEFAULT_SAVE_NAME);
+      gameState.setPkmnData(save);
+      saveBytes.set(new Uint8Array(buffer));
+      return true;
+    } catch (error) {
+      console.warn('Demo save not loaded:', error);
+      return false;
+    }
+  };
+
+  // The demo of an earlier visit gives way to this one, unless the player edited it
+  const oldDemo = gameState.saveName() === OLD_DEMO_NAME && !saveBytes.edited();
+  if (oldDemo && (await loadDemo())) return;
+
   // A save from an earlier visit: its game's data must be there before anything is shown
   const cached = gameState.pkmnData();
   if (cached?.game === 'elite-redux' && !cached.edition) {
@@ -29,22 +57,5 @@ export async function loadDefaultSave(): Promise<void> {
     // Its version may have been worked out just now
     gameState.replaceSaveData(await editions.prepare(cached), new Map());
   } else if (cached) await editions.prepare(cached);
-  if (cached || saveBytes.bytes()) return;
-
-  try {
-    const response = await fetch(encodeURIComponent(DEFAULT_SAVE_NAME));
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const buffer = await response.arrayBuffer();
-    // The player may have loaded a save meanwhile
-    if (gameState.pkmnData() || saveBytes.bytes()) return;
-
-    const parsed = parser.parseSaveFile(buffer);
-    if (!parsed) throw new Error('unreadable save');
-    const save = await editions.prepare(parsed);
-    gameState.setSaveName(DEFAULT_SAVE_NAME);
-    gameState.setPkmnData(save);
-    saveBytes.set(new Uint8Array(buffer));
-  } catch (error) {
-    console.warn('Demo save not loaded:', error);
-  }
+  if (!cached && !saveBytes.bytes()) await loadDemo();
 }
