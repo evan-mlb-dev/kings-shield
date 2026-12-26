@@ -6,6 +6,10 @@ All notable changes to King's Shield. Versions follow [Semantic Versioning](http
 
 ## [Unreleased]
 
+### Added
+
+- A new theme in the settings: Darkrai, black and slate blue with a red accent.
+
 ### Changed
 
 - Team Building: on computers, the filters by type are open at first. Their button is under "PC" and

@@ -19,6 +19,7 @@ export const THEMES: readonly Theme[] = [
   { id: 'gengar', name: 'Gengar', sprite: '94', active: true },
   { id: 'umbreon', name: 'Umbreon', sprite: '197', active: true },
   { id: 'rayquaza', name: 'Rayquaza', sprite: '406', active: true },
+  { id: 'darkrai', name: 'Darkrai', sprite: '544', active: true },
   { id: 'pikachu', name: 'Pikachu', sprite: '25' },
 ];
 

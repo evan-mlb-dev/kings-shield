@@ -113,3 +113,14 @@
 [data-theme='sylveon'] {
   @include theme(#cc4f86, #a3dcff, 334deg, 38%);
 }
+
+// Black, slate blue shadow, red collar
+[data-theme='darkrai'] {
+  @include theme(#64759f, #ff5f6b, 226deg, 16%);
+
+  // Darker than the others, and what is picked is less blue
+  --bg-header: #{hsl(226deg 18% 7%)};
+  --bg-header-top: #{hsl(226deg 18% 12%)};
+  --picked-top: #{hsl(226deg 24% 30%)};
+  --picked-bottom: #{hsl(226deg 24% 21%)};
+}

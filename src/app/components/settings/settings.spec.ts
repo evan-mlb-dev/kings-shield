@@ -55,6 +55,7 @@ describe('Settings', () => {
       'gengar',
       'umbreon',
       'rayquaza',
+      'darkrai',
     ]);
     expect(page.querySelectorAll('.theme')).toHaveLength(THEMES.length);
   });
