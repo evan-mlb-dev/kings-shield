@@ -383,12 +383,16 @@
             <section class="card">
               <h3 class="accent-title">
                 Base stats <span class="total">{{ entry.total }}</span>
+                <app-stat-change [value]="entry.total" [change]="totalChange()" />
               </h3>
-              <dl class="stats">
+              <dl class="stats" [class.changed]="statsChanged()">
                 @for (stat of statRows(); track stat.label) {
                   <div>
                     <dt>{{ stat.label }}</dt>
                     <dd>{{ stat.value }}</dd>
+                    @if (statsChanged()) {
+                      <app-stat-change [value]="stat.value" [change]="stat.change" />
+                    }
                     <span class="bar" aria-hidden="true"
                       ><i [style.width.%]="stat.percent" [style.--hue]="stat.hue"></i
                     ></span>

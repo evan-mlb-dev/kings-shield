@@ -9,6 +9,9 @@ All notable changes to King's Shield. Versions follow [Semantic Versioning](http
 ### Added
 
 - A new theme in the settings: Darkrai, black and slate blue with a red accent.
+- Dex and Editor: next to each base stat, what the hack changes in the official games, in red when it
+  is higher and in blue when it is lower. Emerald Kaizo is compared with the third generation,
+  Renegade Platinum with the fourth, and the others with the latest games.
 
 ### Changed
 

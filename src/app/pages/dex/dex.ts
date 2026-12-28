@@ -52,9 +52,11 @@ import { ComboWays } from '../../components/combo-ways/combo-ways';
 import { MoveFilters } from '../../components/move-filters/move-filters';
 import { MoveRow } from '../../components/move-row/move-row';
 import { SortMenu, type SortOption } from '../../components/sort-menu/sort-menu';
+import { StatChange } from '../../components/stat-change/stat-change';
 import { GameStateService, pokemonKey } from '../../states/game-state';
 import { ROM_RANDOMIZED, RomEncounters } from '../../states/rom-encounters';
 import { SaveEditorSession } from '../../states/save-editor-session';
+import { StatChanges } from '../../states/stat-changes';
 import { UnrestrictedState } from '../../states/unrestricted';
 
 const STATS = [
@@ -112,6 +114,7 @@ const plain = (text: string) =>
     NatureEffect,
     RouterLink,
     SortMenu,
+    StatChange,
   ],
   templateUrl: './dex.html',
   styleUrl: './dex.scss',
@@ -489,19 +492,28 @@ export class DexPage {
     if (hidden) strip.scrollLeft += left - (strip.clientWidth - current.offsetWidth) / 2;
   }
 
+  private readonly statChanges = inject(StatChanges);
   protected readonly statRows = computed(() => {
     const entry = this.selected();
     if (!entry) return [];
+    const changes = this.statChanges.bySpecies().get(entry.id);
     return STATS.map(([key, label]) => {
       const value = entry.stats[key];
       return {
         label,
         value,
+        change: changes?.[key] ?? 0,
         percent: Math.min(100, (value / MAX_STAT) * 100),
         hue: Math.round(Math.min(1, value / 150) * 170),
       };
     });
   });
+
+  /** The column of the changes is only there for the species that have some */
+  protected readonly statsChanged = computed(() => this.statRows().some((row) => row.change));
+  protected readonly totalChange = computed(() =>
+    this.statRows().reduce((sum, { change }) => sum + change, 0),
+  );
 
   protected readonly smogonUrl = computed(() => {
     const path = this.selected()?.species.smogonPath;

@@ -1084,9 +1084,19 @@ app-move-learner {
   }
 }
 
+/* With a column for what the hack changes, on the species it does */
+.changed .stat-row {
+  grid-template-columns: 36px 32px 30px 1fr;
+}
+
 /* With the EVs and IVs of the runs that use them */
 .trained .stat-row {
   grid-template-columns: 30px 32px minmax(20px, 1fr) 80px 48px 36px;
+}
+
+.trained.changed .stat-row {
+  grid-template-columns: 34px 26px 30px minmax(14px, 1fr) 80px 44px 32px;
+  gap: 6px;
 }
 
 .stat-head {

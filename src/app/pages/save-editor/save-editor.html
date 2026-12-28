@@ -547,11 +547,18 @@
                   @if (baseStats(); as stats) {
                     <div class="field base-stats-field">
                       <span class="label">{{ spread() ? 'Stats' : 'Base stats' }}</span>
-                      <dl class="base-stats" [class.trained]="spread()">
+                      <dl
+                        class="base-stats"
+                        [class.trained]="spread()"
+                        [class.changed]="stats.changed"
+                      >
                         @if (spread()) {
                           <div class="stat-row stat-head" aria-hidden="true">
                             <span></span>
                             <span>Base</span>
+                            @if (stats.changed) {
+                              <span></span>
+                            }
                             <span></span>
                             <span title="Up to 252 in a stat, 510 in total">EV</span>
                             <span title="0 to 31">IV</span>
@@ -562,6 +569,9 @@
                           <div class="stat-row" [style.--stat-hue]="stat.hue">
                             <dt>{{ stat.label }}</dt>
                             <dd>{{ stat.value }}</dd>
+                            @if (stats.changed) {
+                              <app-stat-change [value]="stat.value" [change]="stat.change" />
+                            }
                             <span class="stat-bar" aria-hidden="true">
                               <span [style.width.%]="stat.percent"></span>
                             </span>
@@ -628,6 +638,9 @@
                         <div class="stat-row total">
                           <dt>Total</dt>
                           <dd>{{ stats.total }}</dd>
+                          @if (stats.changed) {
+                            <app-stat-change [value]="stats.total" [change]="stats.change" />
+                          }
                           @if (spread(); as spread) {
                             <span></span>
                             <span class="ev-total" [class.full]="spread.total >= maxTotalEvs"

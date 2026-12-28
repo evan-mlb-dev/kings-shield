@@ -43,6 +43,7 @@ import { ShinyTierToggle } from '../../components/shiny-tier-toggle/shiny-tier-t
 import { ShinyToggle } from '../../components/shiny-toggle/shiny-toggle';
 import { SpeciesAdder } from '../../components/species-adder/species-adder';
 import { NumberStepper } from '../../components/number-stepper/number-stepper';
+import { StatChange } from '../../components/stat-change/stat-change';
 import { COLOR_TARGETS, personalityForColor, tintOf } from '../../shared/individual-colors';
 import { SHINY_TIERS } from '../../shared/shiny-tiers';
 import { bestItems } from '../../shared/best-items';
@@ -87,6 +88,7 @@ import { ShownGame } from '../../states/shown-game';
 import { UnrestrictedState } from '../../states/unrestricted';
 import { PcFiltersState } from '../../states/pc-filters';
 import { SidePanelState } from '../../states/side-panel';
+import { StatChanges } from '../../states/stat-changes';
 
 const SMOGON_DEX = 'https://www.smogon.com/dex/';
 
@@ -165,6 +167,7 @@ function withoutStats(mon: ParsedPokemon, ignored: { ivs: boolean; evs: boolean 
     RouterLink,
     SpeciesAdder,
     GameWarning,
+    StatChange,
   ],
   templateUrl: './save-editor.html',
   styleUrl: './save-editor.scss',
@@ -1039,19 +1042,28 @@ export class SaveEditorPage {
     return { id: id!, name: species.name, types: Pokemon.typesOf(parsed, id!, this.db) };
   });
 
+  private readonly statChanges = inject(StatChanges);
   protected readonly baseStats = computed(() => {
     const entry = this.selected();
     if (!entry) return null;
-    const stats = this.db.species.get(this.evolveTo() ?? entry.parsed.speciesId)?.baseStats;
+    const id = this.evolveTo() ?? entry.parsed.speciesId;
+    const stats = this.db.species.get(id)?.baseStats;
     if (!stats) return null;
+    const changes = this.statChanges.bySpecies().get(id);
     const rows = STAT_LABELS.map(([key, label]) => ({
       key,
       label,
       value: stats[key],
+      change: changes?.[key] ?? 0,
       percent: Math.min(100, (stats[key] / 180) * 100),
       hue: Math.round(Math.min(1, Math.max(0, (stats[key] - 60) / 70)) * 180),
     }));
-    return { rows, total: rows.reduce((sum, r) => sum + r.value, 0) };
+    return {
+      rows,
+      total: rows.reduce((sum, r) => sum + r.value, 0),
+      change: rows.reduce((sum, r) => sum + r.change, 0),
+      changed: rows.some((r) => r.change),
+    };
   });
 
   // ---------- EVs and IVs ----------

@@ -4,6 +4,7 @@ import type { Move } from '../services/pokemon.models';
 import type { GameId } from '../services/save-file-parser';
 import { hiddenPowerStrength } from './hidden-power';
 import type { ArenaId, FieldState, Fighter, TerrainId, WeatherId } from './damage-calc';
+import { SHORTENED_SPECIES } from './shortened-species';
 
 // What each hack changes to the rules of the official games, on top of @smogon/calc. Elite Redux has
 // its own engine: see elite-redux-calc.ts. Radical Red: cedricharb/RRCalc (MIT) and the texts of the
@@ -167,16 +168,7 @@ const RUN_AND_BUN: Rules = {
   arenas: [],
   names: {
     ...MEMORIES,
-    Flechinder: 'Fletchinder',
-    Crabminabl: 'Crabominable',
-    Blacphalon: 'Blacephalon',
-    Corvsquire: 'Corvisquire',
-    Corvknight: 'Corviknight',
-    Barraskewd: 'Barraskewda',
-    Centskorch: 'Centiskorch',
-    Polteageis: 'Polteageist',
-    Stonjourne: 'Stonjourner',
-    Basclegion: 'Basculegion',
+    ...SHORTENED_SPECIES,
     'Weakness Pol.': 'Weakness Policy',
     'Ter. Extender': 'Terrain Extender',
     ProtectivePad: 'Protective Pads',
