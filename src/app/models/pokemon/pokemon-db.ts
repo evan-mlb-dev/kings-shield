@@ -260,6 +260,16 @@ async function loadGameData(game: GameId, edition: GameEdition | null): Promise<
         encounters: mergedPlaces(encounters.default as unknown as Place[]),
       };
     }
+    case 'emerald-seaglass': {
+      const [data, encounters] = await Promise.all([
+        import('../../data/emerald-seaglass/game-data.json'),
+        import('../../data/emerald-seaglass/encounters.json'),
+      ]);
+      return {
+        ...(data.default as unknown as GameData),
+        encounters: encounters.default as unknown as Place[],
+      };
+    }
     default:
       return RADICAL_RED;
   }

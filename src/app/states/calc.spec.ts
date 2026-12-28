@@ -549,6 +549,27 @@ describe('Emerald Imperium trainers', () => {
   });
 });
 
+describe('Emerald Seaglass trainers', () => {
+  it('has higher levels in Hard mode, more with each part of the game', async () => {
+    localStorage.clear();
+    await TestBed.inject(PokemonDb).useGame('emerald-seaglass');
+    const state = TestBed.inject(CalcState);
+    await vi.waitFor(() => expect(state.trainers().length).toBe(542));
+    const levels = () =>
+      ['Leader Roxanne', 'Leader Wattson', 'Leader Winona', 'Champion Wallace'].map((name) =>
+        Math.max(
+          ...state
+            .trainers()
+            .find((t) => t.name === name)!
+            .party.map((mon) => mon.level),
+        ),
+      );
+    expect(levels()).toEqual([15, 24, 33, 58]);
+    state.setMode('hard');
+    await vi.waitFor(() => expect(levels()).toEqual([16, 26, 36, 62]));
+  });
+});
+
 describe('Radical Red trainers', () => {
   it('lists the bosses and mini bosses, the others on demand', async () => {
     localStorage.clear();

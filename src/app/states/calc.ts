@@ -142,6 +142,19 @@ const easier = ({ default: data }: { default: unknown }) => {
   return { default: { splits, trainers: trainers.map(weaker) } };
 };
 
+const seaglassTrainers: Loader = () => import('../data/emerald-seaglass/trainers.json');
+
+/** Emerald Seaglass in Hard mode: 1 level more, 2 from two Badges on, 3 from five on, 4 with all */
+const harder = ({ default: data }: { default: unknown }) => {
+  const { splits, trainers } = data as TrainerData;
+  const higher = (trainer: Trainer) => {
+    const more = trainer.split >= 8 ? 4 : trainer.split >= 5 ? 3 : trainer.split >= 2 ? 2 : 1;
+    const raise = (mon: TrainerMon) => ({ ...mon, level: Math.min(100, mon.level + more) });
+    return { ...trainer, party: trainer.party.map(raise) };
+  };
+  return { default: { splits, trainers: trainers.map(higher) } };
+};
+
 /** The trainers of each game: one list for each difficulty, the first one until another is chosen */
 const GAMES: Readonly<Record<GameId, { modes: readonly Mode[]; megas?: Loader }>> = {
   'radical-red': {
@@ -189,6 +202,12 @@ const GAMES: Readonly<Record<GameId, { modes: readonly Mode[]; megas?: Loader }>
     modes: [
       { id: 'normal', label: 'Normal', load: imperiumTrainers },
       { id: 'easy', label: 'Easy', load: () => imperiumTrainers().then(easier) },
+    ],
+  },
+  'emerald-seaglass': {
+    modes: [
+      { id: 'normal', label: 'Normal', load: seaglassTrainers },
+      { id: 'hard', label: 'Hard', load: () => seaglassTrainers().then(harder) },
     ],
   },
   'elite-redux': {
@@ -595,7 +614,9 @@ export class CalcState {
 
   /** These have hundreds of trainers along the way: apart from the bosses, on demand */
   readonly hasRandom = computed(() =>
-    ['radical-red', 'emerald-kaizo', 'emerald-imperium'].includes(this.game()),
+    [...['radical-red', 'emerald-kaizo', 'emerald-imperium', 'emerald-seaglass']].includes(
+      this.game(),
+    ),
   );
   readonly showRandom = signal(storedFlag(RANDOM_KEY));
   isRandom(trainer: Trainer): boolean {

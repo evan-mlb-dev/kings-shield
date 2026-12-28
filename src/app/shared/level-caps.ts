@@ -2,6 +2,7 @@ import type { GameId, ParsedSave } from '../services/save-file-parser';
 import type { PokemonLookup } from '../services/pokemon.models';
 import { progressCaps } from './learnset';
 import { EMERALD_IMPERIUM_CAPS } from '../services/emerald-imperium-parser';
+import { EMERALD_SEAGLASS_CAPS } from '../services/emerald-seaglass-parser';
 import { EMERALD_KAIZO_CAPS } from '../services/emerald-kaizo-parser';
 import { RUN_AND_BUN_CAPS } from '../services/run-and-bun-parser';
 
@@ -23,6 +24,7 @@ const OTHER_CAPS: Partial<Record<GameId, number[]>> = {
   'run-and-bun': RUN_AND_BUN_CAPS,
   'emerald-kaizo': EMERALD_KAIZO_CAPS,
   'emerald-imperium': EMERALD_IMPERIUM_CAPS,
+  'emerald-seaglass': EMERALD_SEAGLASS_CAPS,
 };
 
 /** Level caps of the game one after the other, those of the run when the save tells */

@@ -368,6 +368,7 @@ export const STORY_ORDERS: Partial<Record<GameId, readonly string[]>> = {
   'run-and-bun': STORY_ORDER,
   'emerald-kaizo': STORY_ORDER,
   'emerald-imperium': STORY_ORDER,
+  'emerald-seaglass': STORY_ORDER,
 };
 
 function storyRank(map: string, order: readonly string[]): number {

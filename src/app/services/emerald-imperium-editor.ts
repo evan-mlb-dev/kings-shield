@@ -19,9 +19,10 @@ const BALL = 0x2a;
 /** Edits an Emerald Imperium save: Pokémon stored as Run & Bun does, with fewer bits for each number */
 export class EmeraldImperiumEditor extends RunAndBunEditor {
   protected override readonly bits = IMPERIUM_BITS;
-  protected override readonly pcFirstSection = IMPERIUM_PC;
-  protected override readonly sectionDataSize = IMPERIUM_DATA_SIZE;
+  protected override readonly pcFirstSection: number = IMPERIUM_PC;
+  protected override readonly sectionDataSize: number = IMPERIUM_DATA_SIZE;
   protected override readonly nicknameLength = 12;
+  protected readonly shinyOdds: number = IMPERIUM_SHINY;
 
   override defaultName(speciesId: number): string {
     return writableName(this.lookup.species.get(speciesId)?.name ?? '', 12, encodeText);
@@ -66,7 +67,7 @@ export class EmeraldImperiumEditor extends RunAndBunEditor {
 
   protected override shinyWith(bytes: MonBytes, trainerId: number, secretId: number): boolean {
     const unlike = trainerId ^ secretId ^ bytes.getU16(0) ^ bytes.getU16(2);
-    return unlike < IMPERIUM_SHINY !== !!(bytes.getU16(LOST_HP) & OTHER_SHININESS);
+    return unlike < this.shinyOdds !== !!(bytes.getU16(LOST_HP) & OTHER_SHININESS);
   }
 
   protected override heal(bytes: MonBytes): void {

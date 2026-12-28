@@ -186,9 +186,13 @@ export class SaveEditorPage {
   /** The trainer ID is also the seed of the in-game randomizer */
   protected readonly idIsSeed = computed(
     () =>
-      !['elite-redux', 'renegade-platinum', 'run-and-bun', 'emerald-kaizo'].includes(
-        this.db.game(),
-      ),
+      ![
+        'elite-redux',
+        'renegade-platinum',
+        'run-and-bun',
+        'emerald-kaizo',
+        'emerald-seaglass',
+      ].includes(this.db.game()),
   );
 
   protected readonly unrestricted = inject(UnrestrictedState).on;

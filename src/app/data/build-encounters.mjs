@@ -1,11 +1,11 @@
 // Usage:  node src/app/data/build-encounters.mjs <radical-red|unbound|renegade-platinum|run-and-bun|emerald-kaizo|
-//                                                emerald-imperium> <rom>
+//                                                emerald-imperium|emerald-seaglass> <rom>
 //
 // The wild Pokémon of each map, read from your own ROM of the game (not provided), in the shape of
 // the Elite Redux ones (shared/encounters.ts). Only the encounter tables and the place names are
 // kept. Unbound gives its maps no names the ROM can tell: they come from ydarissep's Unbound Pokédex.
 // Renegade Platinum: run build-renegade-platinum-data.mjs first, its place names are used.
-// Emerald Kaizo, Emerald Imperium: run build-<game>-data.mjs first, its names of the Pokémon are used.
+// Emerald Kaizo, Imperium, Seaglass: run build-<game>-data.mjs first, its names of the Pokémon are used.
 // Unbound: also writes unbound/locations.json, the name of each place a Pokémon can be met at.
 
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -14,7 +14,7 @@ import { romPlaces } from '../shared/rom-encounters.ts';
 const [game, romPath] = process.argv.slice(2);
 const GAMES = [
   ...['radical-red', 'unbound', 'renegade-platinum', 'run-and-bun', 'emerald-kaizo'],
-  'emerald-imperium',
+  ...['emerald-imperium', 'emerald-seaglass'],
 ];
 if (!GAMES.includes(game) || !romPath) throw new Error(`Give the game (${GAMES}) and its ROM.`);
 const out = new URL(`./${game}/encounters.json`, import.meta.url);
@@ -111,6 +111,7 @@ const ptr = (at) => u32(at) - ROM;
 const has = (at, ...bytes) => bytes.every((byte, i) => rom[at + i] === byte);
 if (game === 'emerald-kaizo') await addKaizoGifts();
 if (game === 'emerald-imperium') await addImperiumGifts();
+if (game === 'emerald-seaglass') await addSeaglassGifts();
 // Floors of a cave share a name: numbered, in the order of the game
 const count = new Map();
 for (const { map } of encounters) count.set(map, (count.get(map) ?? 0) + 1);
@@ -134,7 +135,10 @@ function mapScripts(GROUPS, FIRST, LAST) {
   groups.forEach((group, g) => {
     for (let n = 0; group + 4 * n < (groups[g + 1] ?? GROUPS); n++) {
       const header = ptr(group + 4 * n);
-      const map = { id: `${g}.${n}`, area: rom[header + 0x14] };
+      const map = {
+        id: `${g}.${n}`,
+        area: rom[header + 0x14],
+      };
       const add = (at) => at >= FIRST && at < LAST && scripts.push({ at, ...map });
       add(ptr(header + 8));
       const events = ptr(header + 4);
@@ -228,6 +232,27 @@ async function addImperiumGifts() {
     if (has(at, 0xb6) && species[id] && rom[at + 3] >= 20 && rom[at + 3] <= 100)
       if (!rom.subarray(at + 4, at + 11).some(Boolean)) putGift(scripts[next], [id, 1]);
     eventOrTrade(at, scripts[next], species, 0xec0cfc, 14);
+  }
+}
+
+/** Emerald Seaglass: the events of Emerald, a Pokémon is given through a function of the code */
+async function addSeaglassGifts() {
+  const species = await speciesOf('emerald-seaglass');
+  // Further on: the codes of the Mystery Gift, which have no place
+  const [FIRST, LAST] = [0x270000, 0x30fd00];
+  const scripts = mapScripts(0xb45148, FIRST, LAST);
+  for (let i = 0; i < 3; i++) putGift({ id: '0.16', area: 16 }, [u16(0x9606c8 + 2 * i), 0]);
+  let next = 0;
+  for (let at = FIRST; at < LAST; at++) {
+    while (scripts[next + 1]?.at <= at) next++;
+    const given = has(at, 0x23) && u32(at + 1) === 0x81f2175 && has(at + 5, 0, 6);
+    if (given && species[u16(at + 7)]) putGift(scripts[next], [u16(at + 7), 0]);
+    const id = u16(at + 1);
+    if (has(at, 0x7a) && species[id] && has(at + 3, 0x6c, 0x02)) putGift(scripts[next], [id, 0]);
+    // setwildbattle, without an item nor a second Pokémon
+    if (has(at, 0xb6) && species[id] && rom[at + 3] >= 20 && rom[at + 3] <= 100)
+      if (!rom.subarray(at + 4, at + 11).some(Boolean)) putGift(scripts[next], [id, 1]);
+    eventOrTrade(at, scripts[next], species, 0xa3db30, 14);
   }
 }
 

@@ -87,12 +87,14 @@ export class SaveFileWriter {
         ? null
         : emeraldGame(bytes, sections);
 
+    // Emerald Seaglass leaves a byte after the data of its first section
+    const emeraldSizes = emerald === 'emerald-seaglass' ? [0xf80] : [0xff0];
     const sizes = new Map<number, number>();
     for (const [id, offset] of sections) {
       const stored = view.getUint16(offset + CHECKSUM_OFFSET, true);
-      const size = (oneBlock ? [DATA_SIZE] : emerald ? [0xff0] : (CHECKSUM_SIZES[id] ?? [])).find(
-        (s) => sectionChecksum(view, offset, s) === stored,
-      );
+      const size = (
+        oneBlock ? [DATA_SIZE] : emerald ? emeraldSizes : (CHECKSUM_SIZES[id] ?? [])
+      ).find((s) => sectionChecksum(view, offset, s) === stored);
       if (size === undefined) {
         return {
           ok: false,

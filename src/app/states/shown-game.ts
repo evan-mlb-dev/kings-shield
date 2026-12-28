@@ -33,6 +33,7 @@ export const GAME_CHOICES: readonly GameChoice[] = [
   { key: 'run-and-bun', game: 'run-and-bun', label: GAME_NAMES['run-and-bun'] },
   { key: 'emerald-kaizo', game: 'emerald-kaizo', label: GAME_NAMES['emerald-kaizo'] },
   { key: 'emerald-imperium', game: 'emerald-imperium', label: GAME_NAMES['emerald-imperium'] },
+  { key: 'emerald-seaglass', game: 'emerald-seaglass', label: GAME_NAMES['emerald-seaglass'] },
 ];
 
 const keyOf = (game: GameId, edition: GameEdition | null | undefined) => {

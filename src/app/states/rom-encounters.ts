@@ -13,6 +13,7 @@ export const ROM_RANDOMIZED: readonly GameId[] = [
   'renegade-platinum',
   'run-and-bun',
   'emerald-kaizo',
+  'emerald-seaglass',
 ];
 
 /** The places that only have gifts come last: the ROM is not read for them */

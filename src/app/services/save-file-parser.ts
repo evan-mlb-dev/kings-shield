@@ -6,6 +6,7 @@ import type { ParsedPokemon, Stats } from '../models/pokemon/pokemon';
 import { eliteReduxData, eliteReduxSections, parseEliteRedux } from './elite-redux-parser';
 import { imperiumSections, parseEmeraldImperium } from './emerald-imperium-parser';
 import { emeraldGame, parseEmeraldKaizo } from './emerald-kaizo-parser';
+import { parseEmeraldSeaglass } from './emerald-seaglass-parser';
 import { parseRunAndBun } from './run-and-bun-parser';
 import { platinumBlocks, SAVE_SIZE as PLATINUM_SAVE_SIZE } from './platinum-format';
 import { parsePlatinum } from './platinum-parser';
@@ -25,7 +26,8 @@ export type GameId =
   | 'renegade-platinum'
   | 'run-and-bun'
   | 'emerald-kaizo'
-  | 'emerald-imperium';
+  | 'emerald-imperium'
+  | 'emerald-seaglass';
 
 export const GAME_NAMES: Readonly<Record<GameId, string>> = {
   'radical-red': 'Radical Red',
@@ -35,6 +37,7 @@ export const GAME_NAMES: Readonly<Record<GameId, string>> = {
   'run-and-bun': 'Run & Bun',
   'emerald-kaizo': 'Emerald Kaizo',
   'emerald-imperium': 'Emerald Imperium',
+  'emerald-seaglass': 'Emerald Seaglass',
 };
 
 /** Section signature written by each game (Unbound's CFRU build uses its own) */
@@ -63,8 +66,8 @@ export interface ParsedSave {
   beatenTrainers?: number[];
   /** Which of the three starters the player chose, as shared/rivals.ts orders them */
   starter?: number;
-  /** Emerald Imperium: the difficulty of the run */
-  difficulty?: 'normal' | 'easy';
+  /** Emerald Imperium, Emerald Seaglass: the difficulty of the run */
+  difficulty?: 'normal' | 'easy' | 'hard';
   /** That of the player, when the save tells */
   gender?: TrainerGender;
   /** Elite Redux: number of the version that last wrote the save (see elite-redux-version) */
@@ -221,7 +224,11 @@ export class SaveFileParser {
     // Same signature as Radical Red, but the Emerald layout
     const emerald = emeraldGame(bytes, sections);
     if (emerald) {
-      const parse = emerald === 'emerald-kaizo' ? parseEmeraldKaizo : parseRunAndBun;
+      const parse = {
+        'run-and-bun': parseRunAndBun,
+        'emerald-kaizo': parseEmeraldKaizo,
+        'emerald-seaglass': parseEmeraldSeaglass,
+      }[emerald];
       return parse(bytes, sections, (text) => this.decodeText(text));
     }
 

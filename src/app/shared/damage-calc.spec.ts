@@ -30,6 +30,7 @@ describe.each<GameId>([
   'renegade-platinum',
   'run-and-bun',
   'emerald-imperium',
+  'emerald-seaglass',
 ])('Damage in %s', (game) => {
   let db: PokemonDb;
   beforeEach(async () => {
@@ -120,13 +121,14 @@ describe.each<GameId>([
   it('knows the items of one Pokémon', () => {
     const pikachu = (item?: string) => hit(mon('Pikachu', { item }), 'Thunderbolt', mon('Slowbro'));
     expect(ratio(pikachu(), pikachu('Light Ball'))).toBe(2);
+    if (game === 'emerald-seaglass') return; // It stops at the third generation
     const giratina = (item?: string) =>
       hit(mon('Giratina', { item }), 'Shadow Ball', mon('Slowbro'));
     expect(ratio(giratina(), giratina('Griseous Orb'))).toBe(1.2);
   });
 
   it('follows the Fairy type and the Intimidate of its generation', () => {
-    expect(hit(mon('Garchomp'), 'Dragon Claw', mon('Clefable')).damage).toEqual([0, 0]);
+    expect(hit(mon('Dragonite'), 'Dragon Claw', mon('Clefable')).damage).toEqual([0, 0]);
     const after = (ability: string) =>
       intimidated(mon('Snorlax', { ability }), mon('Gyarados', { ability: 'Intimidate' }), FIELD)
         .atk;
@@ -138,7 +140,7 @@ describe.each<GameId>([
   it('slows a paralysed Pokémon down as much as the game does', () => {
     const speed = (status: Fighter['status']) =>
       attack(mon('Dragonite', { status }), mon('Slowbro'), FIELD, SIDE, SIDE).speed;
-    const quarter = !['radical-red', 'emerald-imperium'].includes(game);
+    const quarter = !['radical-red', 'emerald-imperium', 'emerald-seaglass'].includes(game);
     expect(Math.round((speed('par') / speed('')) * 20) / 20).toBe(quarter ? 0.25 : 0.5);
   });
 
@@ -178,6 +180,16 @@ describe.each<GameId>([
     // Fairies are not immune, and it uses the better of both stats
     expect(by(undefined, 'Draco Barrage', mon('Clefable'))).toBeGreaterThan(0);
     expect(hit(mon('Machamp'), 'Draco Barrage', target).move.name).toBe('Draco Barrage');
+  });
+
+  it('knows the abilities of Emerald Seaglass', () => {
+    if (game !== 'emerald-seaglass') return;
+    const by = (ability: string | undefined, move: string) =>
+      hit(mon('Medicham', { ability }), move, mon('Snorlax')).damage[1];
+    expect(by('Athletic', 'High Jump Kick') / by(undefined, 'High Jump Kick')).toBeCloseTo(1.2, 1);
+    expect(by('Athletic', 'Close Combat')).toBe(by(undefined, 'Close Combat'));
+    // Water Bubble under another name
+    expect(by('Water Power', 'Surf') / by(undefined, 'Surf')).toBeCloseTo(2, 0);
   });
 
   it('spreads its damage in doubles', () => {

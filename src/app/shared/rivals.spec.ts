@@ -5,6 +5,7 @@ import platinum from '../data/renegade-platinum/trainers.json';
 import radicalRed from '../data/radical-red/trainers-normal.json';
 import eliteRedux from '../data/elite-redux/trainers-ace.json';
 import emeraldImperium from '../data/emerald-imperium/trainers.json';
+import emeraldSeaglass from '../data/emerald-seaglass/trainers.json';
 import emeraldKaizo from '../data/emerald-kaizo/trainers.json';
 import runAndBun from '../data/run-and-bun/trainers.json';
 import unboundInsane from '../data/unbound/trainers-insane.json';
@@ -27,6 +28,7 @@ const GAMES: [string, GameId, Rival[], number[], number[]][] = [
   ['Elite Redux', 'elite-redux', eliteRedux.trainers, HOENN, [255, 258, 252]],
   ['Emerald Kaizo', 'emerald-kaizo', emeraldKaizo.trainers, [277, 280, 283], [280, 283, 277]],
   ['Emerald Imperium', 'emerald-imperium', emeraldImperium.trainers, HOENN, [255, 258, 252]],
+  ['Emerald Seaglass', 'emerald-seaglass', emeraldSeaglass.trainers, HOENN, [255, 258, 252]],
   ['Renegade Platinum', 'renegade-platinum', platinum.trainers, SINNOH, [390, 393, 387]],
   ['Unbound', 'unbound', unbound.trainers, PSEUDO, [496, 398, 246]],
   ['Unbound Insane', 'unbound', unboundInsane.trainers, PSEUDO, [496, 398, 246]],

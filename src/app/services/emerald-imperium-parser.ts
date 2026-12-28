@@ -59,10 +59,10 @@ export const EMERALD_IMPERIUM_CAPS = [...CAPS.map(([, cap]) => cap), LAST_CAP];
 export const IMPERIUM_BITS = { species: 11, heldItem: 10, experience: 21, moves: 11, pp: 7 };
 const low = (value: number, bits: number) => value & (2 ** bits - 1);
 
-const FORMAT: MonFormat = {
-  pcSections: Array.from({ length: SECTION_COUNT - IMPERIUM_PC }, (_, i) => IMPERIUM_PC + i),
-  dataSize: IMPERIUM_DATA_SIZE,
-  own: ({ view, data, at: { G, A, M }, party, personality, unlike, decode }) => {
+/** The Pokémon of pokeemerald-expansion since 1.8; out of 65536, how many are shiny */
+export const expansionMon =
+  (shinyOdds: number): MonFormat['own'] =>
+  ({ view, data, at: { G, A, M }, party, personality, unlike, decode }) => {
     const moves = [0, 1, 2, 3].map((i) =>
       low(data.getUint16(A + 2 * i, true), IMPERIUM_BITS.moves),
     );
@@ -85,16 +85,21 @@ const FORMAT: MonFormat = {
       language: view.getUint8(0x12) & 7,
       // A mint changes these bits, not the personality
       nature: (personality % 25) ^ (view.getUint8(0x12) >> 3),
-      isShiny: unlike < IMPERIUM_SHINY !== !!(view.getUint8(0x1f) & 0x40),
+      isShiny: unlike < shinyOdds !== !!(view.getUint8(0x1f) & 0x40),
       isEgg: (view.getUint8(0x13) & 4) !== 0,
       abilitySlot: ability === 1 ? 1 : 0,
       hiddenAbility: ability === 2,
       ball: imperiumBall(data.getUint8(G + 10) & 0x3f),
     };
-  },
-};
+  };
 /** Shiny Pokémon are more common than usual: 36 in 65536 */
 export const IMPERIUM_SHINY = 36;
+
+const FORMAT: MonFormat = {
+  pcSections: Array.from({ length: SECTION_COUNT - IMPERIUM_PC }, (_, i) => IMPERIUM_PC + i),
+  dataSize: IMPERIUM_DATA_SIZE,
+  own: expansionMon(IMPERIUM_SHINY),
+};
 
 /** The sections of a save of this game; null: it is not one */
 export const imperiumSections = (view: DataView) => eliteReduxSections(view, SECTION_COUNT);

@@ -1,4 +1,5 @@
 import { starterChoice } from '../shared/rivals';
+import { hasSeaglassBag } from './emerald-seaglass-parser';
 import { EMERALD, isEmeraldLayout, readEmerald } from './run-and-bun-parser';
 import type { ParsedSave } from './save-file-parser';
 
@@ -35,14 +36,15 @@ export const EMERALD_KAIZO_CAPS = [15, 19, 29, 42, 48, 55, 70, 77, 100];
 export function emeraldGame(
   bytes: Uint8Array,
   sections: ReadonlyMap<number, number>,
-): 'run-and-bun' | 'emerald-kaizo' | null {
+): 'run-and-bun' | 'emerald-kaizo' | 'emerald-seaglass' | null {
   if (!isEmeraldLayout(bytes, sections)) return null;
   const view = new DataView(bytes.buffer, bytes.byteOffset);
   const key = view.getUint32(sections.get(0)! + KEY, true);
   const block = sections.get(1)!;
   const money = (view.getUint32(block + MONEY, true) ^ key) >>> 0;
   const coins = view.getUint16(block + COINS, true) ^ (key & 0xffff);
-  return money <= MAX_MONEY && coins <= MAX_COINS ? 'emerald-kaizo' : 'run-and-bun';
+  if (money > MAX_MONEY || coins > MAX_COINS) return 'run-and-bun';
+  return hasSeaglassBag(bytes, sections) ? 'emerald-seaglass' : 'emerald-kaizo';
 }
 
 export function parseEmeraldKaizo(

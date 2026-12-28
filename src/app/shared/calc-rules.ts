@@ -11,7 +11,7 @@ import { SHORTENED_SPECIES } from './shortened-species';
 // game. Unbound: the calc of SkiDY, and the source of the Complete Fire Red Upgrade it is made with.
 // Renegade Platinum: the engine of Platinum, and the type chart read in the ROM. Emerald Kaizo: the
 // engine of Emerald, whose code it leaves as it is. Emerald Imperium: the engine of today, with the
-// abilities it shares with Radical Red.
+// abilities it shares with Radical Red. Emerald Seaglass: the engine of today, read in its code.
 
 /** One move of a Pokémon on another, as the rules see it */
 export interface Shot {
@@ -550,6 +550,33 @@ const EMERALD_IMPERIUM: Rules = {
   chart: RADICAL_RED.chart,
 };
 
+// ---------- Emerald Seaglass: Gen 9 ----------
+/** As the table of the ROM has them */
+const SEAGLASS_KICKS = new Set(
+  (
+    'Double Kick|Mega Kick|Jump Kick|Rolling Kick|Low Kick|High Jump Kick|Triple Kick|Blaze Kick|' +
+    'Trop Kick|Triple Axel|Thunderous Kick|Axe Kick'
+  ).split('|'),
+);
+const EMERALD_SEAGLASS: Rules = {
+  gen: GEN9,
+  newer: GEN8,
+  weathers: ['Sun', 'Rain', 'Sand', 'Snow'],
+  terrains: TERRAINS,
+  arenas: [],
+  names: {
+    'Water Power': 'Water Bubble',
+    'Last Survivor': 'Supreme Overlord',
+    'Nasty Surprise': 'Poison Puppeteer',
+  },
+  moves: {},
+  flags: { pulse: ['Bullet Seed', ''], wind: ['Razor Wind, Silver Wind, Ominous Wind', ''] },
+  power: ({ attacker, move }) =>
+    attacker.ability === ('Athletic' as string) && SEAGLASS_KICKS.has(move.name) ? 1.2 : 1,
+  triggered: new Set(TRIGGERED),
+  startsOn: new Set(),
+};
+
 const RULES: Readonly<Record<Exclude<GameId, 'elite-redux'>, Rules>> = {
   'run-and-bun': RUN_AND_BUN,
   'radical-red': RADICAL_RED,
@@ -557,6 +584,7 @@ const RULES: Readonly<Record<Exclude<GameId, 'elite-redux'>, Rules>> = {
   'renegade-platinum': RENEGADE_PLATINUM,
   'emerald-kaizo': EMERALD_KAIZO,
   'emerald-imperium': EMERALD_IMPERIUM,
+  'emerald-seaglass': EMERALD_SEAGLASS,
 };
 
 /** Elite Redux borrows the names and the moves of Radical Red's generation, not its rules */
