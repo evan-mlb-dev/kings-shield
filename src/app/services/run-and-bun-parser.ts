@@ -129,12 +129,25 @@ function parseMon(
   format: MonFormat,
 ): ParsedPokemon | null {
   const view = new DataView(bytes.buffer, bytes.byteOffset + at);
+  if (!view.getUint32(0, true) && !view.getUint32(4, true)) return null;
+  const data = decrypt(bytes, at);
+  const order = ORDERS[view.getUint32(0, true) % 24];
+  return data && readMon(bytes, at, data, order, party, decode, format.own);
+}
+
+/** A Pokémon once its 48 bytes of data are decrypted, its four parts in this order */
+export function readMon(
+  bytes: Uint8Array,
+  at: number,
+  data: DataView,
+  order: string,
+  party: boolean,
+  decode: (text: Uint8Array) => string,
+  own: MonFormat['own'],
+): ParsedPokemon | null {
+  const view = new DataView(bytes.buffer, bytes.byteOffset + at);
   const personality = view.getUint32(0, true);
   const otId = view.getUint32(4, true);
-  if (!personality && !otId) return null;
-  const data = decrypt(bytes, at);
-  if (!data) return null;
-  const order = ORDERS[personality % 24];
   const [G, A, E, M] = ['G', 'A', 'E', 'M'].map((part) => order.indexOf(part) * 12);
   const speciesId = data.getUint16(G, true);
   if (!speciesId) return null;
@@ -173,7 +186,7 @@ function parseMon(
     isEgg: false,
     abilitySlot: 0,
     isShiny: unlike < 8,
-    ...format.own({ view, data, at: { G, A, M }, party, personality, unlike, decode }),
+    ...own({ view, data, at: { G, A, M }, party, personality, unlike, decode }),
     metLocation: data.getUint8(M + 1),
     ...(party && {
       level: bytes[at + 0x54],

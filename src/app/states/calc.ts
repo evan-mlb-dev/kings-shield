@@ -210,6 +210,13 @@ const GAMES: Readonly<Record<GameId, { modes: readonly Mode[]; megas?: Loader }>
       { id: 'hard', label: 'Hard', load: () => seaglassTrainers().then(harder) },
     ],
   },
+  'soul-gold': {
+    modes: [
+      { id: 'normal', label: 'Normal', load: () => import('../data/soul-gold/trainers.json') },
+      { id: 'hard', label: 'Hard', load: () => import('../data/soul-gold/trainers-hard.json') },
+    ],
+    megas: () => import('../data/soul-gold/megas.json'),
+  },
   'elite-redux': {
     modes: [
       { id: 'ace', label: 'Ace', load: () => import('../data/elite-redux/trainers-ace.json') },
@@ -614,9 +621,9 @@ export class CalcState {
 
   /** These have hundreds of trainers along the way: apart from the bosses, on demand */
   readonly hasRandom = computed(() =>
-    [...['radical-red', 'emerald-kaizo', 'emerald-imperium', 'emerald-seaglass']].includes(
-      this.game(),
-    ),
+    [
+      ...['radical-red', 'emerald-kaizo', 'emerald-imperium', 'emerald-seaglass', 'soul-gold'],
+    ].includes(this.game()),
   );
   readonly showRandom = signal(storedFlag(RANDOM_KEY));
   isRandom(trainer: Trainer): boolean {

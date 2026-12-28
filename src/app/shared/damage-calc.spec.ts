@@ -31,6 +31,7 @@ describe.each<GameId>([
   'run-and-bun',
   'emerald-imperium',
   'emerald-seaglass',
+  'soul-gold',
 ])('Damage in %s', (game) => {
   let db: PokemonDb;
   beforeEach(async () => {
@@ -140,7 +141,9 @@ describe.each<GameId>([
   it('slows a paralysed Pokémon down as much as the game does', () => {
     const speed = (status: Fighter['status']) =>
       attack(mon('Dragonite', { status }), mon('Slowbro'), FIELD, SIDE, SIDE).speed;
-    const quarter = !['radical-red', 'emerald-imperium', 'emerald-seaglass'].includes(game);
+    const quarter = !['radical-red', 'emerald-imperium', 'emerald-seaglass', 'soul-gold'].includes(
+      game,
+    );
     expect(Math.round((speed('par') / speed('')) * 20) / 20).toBe(quarter ? 0.25 : 0.5);
   });
 
@@ -190,6 +193,22 @@ describe.each<GameId>([
     expect(by('Athletic', 'Close Combat')).toBe(by(undefined, 'Close Combat'));
     // Water Bubble under another name
     expect(by('Water Power', 'Surf') / by(undefined, 'Surf')).toBeCloseTo(2, 0);
+  });
+
+  it('knows the new abilities the Pokémon of SoulGold have', () => {
+    if (game !== 'soul-gold') return;
+    const by = (ability: string | undefined, move: string, target = mon('Snorlax')) =>
+      hit(mon('Mew', { ability }), move, target).damage[1];
+    expect(by('Last Stand', 'Surf') / by(undefined, 'Surf')).toBeCloseTo(1.3, 1);
+    expect(by('Burrower', 'Dig') / by(undefined, 'Dig')).toBeCloseTo(1.5, 1);
+    expect(by('Burrower', 'Earthquake')).toBe(by(undefined, 'Earthquake'));
+    expect(by(undefined, 'Earthquake', mon('Chimecho', { ability: 'Mind Float' }))).toBe(0);
+    // Water and Fairy: Steel resists Grass, is weak to Ground, and Poison does nothing to it
+    const taken = (move: string, ability?: string) =>
+      by(undefined, move, mon('Primarina', { ability }));
+    expect(taken('Energy Ball') / taken('Energy Ball', 'Valkyrie')).toBeCloseTo(2, 1);
+    expect(taken('Earthquake', 'Valkyrie')).toBe(taken('Earthquake'));
+    expect(taken('Sludge Bomb', 'Valkyrie')).toBe(0);
   });
 
   it('spreads its damage in doubles', () => {

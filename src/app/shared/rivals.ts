@@ -38,6 +38,11 @@ const RIVALS: Partial<Record<GameId, readonly (readonly number[])[]>> = {
     [526, 599, 527, 528, 663, 535, 769, 536, 537, 666],
     [520, 593, 521, 522, 661, 529, 600, 530, 531, 664],
   ],
+  'soul-gold': [
+    [558, 351, 749, 621, 623, 622, 624],
+    [605, 625, 326, 503, 228, 226, 229],
+    [251, 252, 253, 552, 556, 555, 557],
+  ],
   'elite-redux': [
     [532, 768, 533, 534, 665, 70, 523, 592, 524, 525, 662, 113],
     [535, 769, 536, 537, 666, 87, 526, 599, 527, 528, 663, 122],
@@ -62,8 +67,8 @@ const RIVALS: Partial<Record<GameId, readonly (readonly number[])[]>> = {
 
 /** Met by the player of the other gender only */
 const NOT_MET_BY: Record<TrainerGender, RegExp> = {
-  Boy: /\b(Brendan|Lucas)\b/,
-  Girl: /\b(May|Dawn)\b/,
+  Boy: /\b(Brendan|Lucas|Rival Gold)\b/,
+  Girl: /\b(May|Dawn|Rival Crystal)\b/,
 };
 
 const versionOf = (game: GameId, id: number) =>
@@ -76,9 +81,11 @@ export function isOtherRival(
   { starter, gender }: { starter?: number; gender?: TrainerGender },
 ): boolean {
   const version = versionOf(game, ids[0]);
-  if (version < 0) return false;
+  // Those of SoulGold have the same team whatever the starter
+  if (version < 0 && !/^Rival (Gold|Crystal)$/.test(name)) return false;
   return (
-    (starter !== undefined && version !== starter) || !!(gender && NOT_MET_BY[gender].test(name))
+    (version >= 0 && starter !== undefined && version !== starter) ||
+    !!(gender && NOT_MET_BY[gender].test(name))
   );
 }
 

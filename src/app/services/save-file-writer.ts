@@ -3,6 +3,14 @@ import { imperiumSections } from './emerald-imperium-parser';
 import { emeraldGame } from './emerald-kaizo-parser';
 import { platinumBlocks, SAVE_SIZE, updatePlatinumChecksums } from './platinum-format';
 import { GAME_SIGNATURES } from './save-file-parser';
+import { sectionChecksum } from './section-checksum';
+import {
+  PC_LAST,
+  PC_MIDDLE,
+  soulGoldSections,
+  soulGoldSize,
+  updatePcChecksums,
+} from './soul-gold-format';
 const SECTION_SIZE = 0x1000;
 const SECTIONS_PER_BLOCK = 14;
 const BLOCK_SIZE = SECTIONS_PER_BLOCK * SECTION_SIZE;
@@ -32,11 +40,7 @@ const CHECKSUM_SIZES: Readonly<Record<number, readonly number[]>> = {
   13: SECTION_13_SIZES,
 };
 
-export function sectionChecksum(view: DataView, offset: number, size: number): number {
-  let sum = 0;
-  for (let i = 0; i < size; i += 4) sum = (sum + view.getUint32(offset + i, true)) >>> 0;
-  return ((sum >>> 16) + (sum & 0xffff)) & 0xffff;
-}
+export { sectionChecksum };
 
 export type SaveOpenResult = { ok: true; editor: SaveFileWriter } | { ok: false; reason: string };
 
@@ -53,7 +57,7 @@ export class SaveFileWriter {
     /** Two blocks (general, storage) instead of sections */
     readonly isPlatinum = false,
     /** The game, when it has the Emerald layout and encrypted Pokémon */
-    readonly emerald: ReturnType<typeof emeraldGame> | 'emerald-imperium' = null,
+    readonly emerald: ReturnType<typeof emeraldGame> | 'emerald-imperium' | 'soul-gold' = null,
   ) {
     this.bytes = bytes;
     this.view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -72,6 +76,9 @@ export class SaveFileWriter {
         ? { ok: true, editor: new SaveFileWriter(bytes, blocks, new Map(), false, true) }
         : { ok: false, reason: 'No valid save block found in this file.' };
     }
+
+    const soulGold = soulGoldSections(view);
+    if (soulGold) return SaveFileWriter.openSoulGold(bytes, view, soulGold);
 
     const imperium = imperiumSections(view);
     const eliteRedux = imperium ? null : eliteReduxSections(view);
@@ -109,6 +116,29 @@ export class SaveFileWriter {
     };
   }
 
+  private static openSoulGold(
+    bytes: Uint8Array,
+    view: DataView,
+    sections: ReadonlyMap<number, number>,
+  ): SaveOpenResult {
+    if (!sections.has(PC_LAST) || !sections.has(PC_MIDDLE))
+      return { ok: false, reason: 'The PC of this save is not complete: save once more in game.' };
+    const sizes = new Map([...sections.keys()].map((id) => [id, soulGoldSize(id)]));
+    for (const [id, offset] of sections)
+      if (
+        sectionChecksum(view, offset, sizes.get(id)!) !==
+        view.getUint16(offset + CHECKSUM_OFFSET, true)
+      )
+        return {
+          ok: false,
+          reason: `Section ${id} has a wrong checksum: editing is disabled to protect the save.`,
+        };
+    return {
+      ok: true,
+      editor: new SaveFileWriter(bytes, sections, sizes, false, false, 'soul-gold'),
+    };
+  }
+
   /** Offset in the file of a section of the active block */
   sectionOffset(id: number): number {
     const offset = this.sections.get(id);
@@ -121,6 +151,7 @@ export class SaveFileWriter {
       updatePlatinumChecksums(this.view, this.sections);
       return;
     }
+    if (this.emerald === 'soul-gold') updatePcChecksums(this.view, this.sections);
     for (const [id, offset] of this.sections) {
       const size = this.checksumSizes.get(id)!;
       this.view.setUint16(offset + CHECKSUM_OFFSET, sectionChecksum(this.view, offset, size), true);

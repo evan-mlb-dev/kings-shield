@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { type GameId, SaveFileParser } from '../services/save-file-parser';
+import soulGold from '../data/soul-gold/trainers.json';
 import platinum from '../data/renegade-platinum/trainers.json';
 import radicalRed from '../data/radical-red/trainers-normal.json';
 import eliteRedux from '../data/elite-redux/trainers-ace.json';
@@ -19,6 +20,7 @@ interface Rival {
   party: { species: number }[];
 }
 const HOENN = [252, 255, 258];
+const JOHTO = [152, 155, 158];
 const SINNOH = [387, 390, 393];
 const PSEUDO = [398, 246, 496];
 /** Each game: its trainers, the first of each line of starters, the line of the rival by choice */
@@ -29,6 +31,7 @@ const GAMES: [string, GameId, Rival[], number[], number[]][] = [
   ['Emerald Kaizo', 'emerald-kaizo', emeraldKaizo.trainers, [277, 280, 283], [280, 283, 277]],
   ['Emerald Imperium', 'emerald-imperium', emeraldImperium.trainers, HOENN, [255, 258, 252]],
   ['Emerald Seaglass', 'emerald-seaglass', emeraldSeaglass.trainers, HOENN, [255, 258, 252]],
+  ['SoulGold', 'soul-gold', soulGold.trainers, JOHTO, [155, 158, 152]],
   ['Renegade Platinum', 'renegade-platinum', platinum.trainers, SINNOH, [390, 393, 387]],
   ['Unbound', 'unbound', unbound.trainers, PSEUDO, [496, 398, 246]],
   ['Unbound Insane', 'unbound', unboundInsane.trainers, PSEUDO, [496, 398, 246]],

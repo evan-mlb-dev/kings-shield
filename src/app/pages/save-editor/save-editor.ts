@@ -192,6 +192,7 @@ export class SaveEditorPage {
         'run-and-bun',
         'emerald-kaizo',
         'emerald-seaglass',
+        'soul-gold',
       ].includes(this.db.game()),
   );
 

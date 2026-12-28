@@ -164,6 +164,7 @@ export const ABILITY_ITEMS: Readonly<
   'emerald-kaizo': { pill: null, patch: null },
   'emerald-imperium': { pill: 'Ability Capsule', patch: 'Ability Patch' },
   'emerald-seaglass': { pill: 'Ability Capsule', patch: 'Ability Patch' },
+  'soul-gold': { pill: 'Ability Capsule', patch: 'Ability Patch' },
 };
 
 /** Their bag is read as a whole: the data of the items tells their pocket */
@@ -173,6 +174,7 @@ const EVERY_POCKET: readonly GameId[] = [
   'emerald-kaizo',
   'emerald-imperium',
   'emerald-seaglass',
+  'soul-gold',
 ];
 
 const place = (p: ParsedPokemon) => [p.location, p.box, p.slot].join();

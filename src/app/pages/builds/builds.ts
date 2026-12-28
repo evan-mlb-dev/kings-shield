@@ -51,6 +51,7 @@ const GAME_NAMES: Readonly<Record<GameId, string>> = {
   'emerald-kaizo': 'Emerald Kaizo',
   'emerald-imperium': 'Emerald Imperium',
   'emerald-seaglass': 'Emerald Seaglass',
+  'soul-gold': 'SoulGold',
 };
 const MAX_TYPES = 2;
 

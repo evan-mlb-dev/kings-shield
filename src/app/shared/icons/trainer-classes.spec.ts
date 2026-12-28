@@ -6,6 +6,7 @@ import emeraldSeaglass from '../../data/emerald-seaglass/trainers.json';
 import radicalRed from '../../data/radical-red/trainers-normal.json';
 import renegadePlatinum from '../../data/renegade-platinum/trainers.json';
 import runAndBun from '../../data/run-and-bun/trainers.json';
+import soulGold from '../../data/soul-gold/trainers.json';
 import unbound from '../../data/unbound/trainers-insane.json';
 import { trainerClass } from './trainer-classes';
 
@@ -17,6 +18,7 @@ const GAMES = {
   radicalRed,
   renegadePlatinum,
   runAndBun,
+  soulGold,
   unbound,
 };
 /** Ace Trainers, and those the games themselves draw as one */

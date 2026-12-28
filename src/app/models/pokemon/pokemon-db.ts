@@ -270,6 +270,16 @@ async function loadGameData(game: GameId, edition: GameEdition | null): Promise<
         encounters: encounters.default as unknown as Place[],
       };
     }
+    case 'soul-gold': {
+      const [data, encounters] = await Promise.all([
+        import('../../data/soul-gold/game-data.json'),
+        import('../../data/soul-gold/encounters.json'),
+      ]);
+      return {
+        ...(data.default as unknown as GameData),
+        encounters: encounters.default as unknown as Place[],
+      };
+    }
     default:
       return RADICAL_RED;
   }

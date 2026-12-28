@@ -5,6 +5,7 @@ import { EMERALD_IMPERIUM_CAPS } from '../services/emerald-imperium-parser';
 import { EMERALD_SEAGLASS_CAPS } from '../services/emerald-seaglass-parser';
 import { EMERALD_KAIZO_CAPS } from '../services/emerald-kaizo-parser';
 import { RUN_AND_BUN_CAPS } from '../services/run-and-bun-parser';
+import { SOUL_GOLD_CAPS } from '../services/soul-gold-parser';
 
 /** Elite Redux: by option of the run (Easy, More, Elite), then by highest badge; the League is the 9th */
 export const ELITE_REDUX_CAPS = [
@@ -25,6 +26,7 @@ const OTHER_CAPS: Partial<Record<GameId, number[]>> = {
   'emerald-kaizo': EMERALD_KAIZO_CAPS,
   'emerald-imperium': EMERALD_IMPERIUM_CAPS,
   'emerald-seaglass': EMERALD_SEAGLASS_CAPS,
+  'soul-gold': SOUL_GOLD_CAPS,
 };
 
 /** Level caps of the game one after the other, those of the run when the save tells */

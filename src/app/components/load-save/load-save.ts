@@ -81,7 +81,7 @@ export class LoadSave {
 
           if (!parseResult) {
             alert(
-              `${file.name} is not a Radical Red, Unbound, Elite Redux, Renegade Platinum, Run & Bun, Emerald Kaizo, Emerald Imperium or Emerald Seaglass save. Pick the .sav file of your emulator.`,
+              `${file.name} is not a Radical Red, Unbound, Elite Redux, Renegade Platinum, Run & Bun, Emerald Kaizo, Emerald Imperium, Emerald Seaglass or SoulGold save. Pick the .sav file of your emulator.`,
             );
             return;
           }

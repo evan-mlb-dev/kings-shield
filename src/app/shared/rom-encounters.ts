@@ -10,7 +10,8 @@ export type RomGame =
   | 'run-and-bun'
   | 'emerald-kaizo'
   | 'emerald-imperium'
-  | 'emerald-seaglass';
+  | 'emerald-seaglass'
+  | 'soul-gold';
 
 export interface RomPlace {
   /** Map of the ROM: "group.number", or the number of its encounter file (Platinum) */
@@ -89,6 +90,7 @@ const MAP_GROUPS: Partial<Record<RomGame, number>> = {
   'emerald-kaizo': 0x84aa4,
   'emerald-imperium': 0x1879b0,
   'emerald-seaglass': 0x17839c,
+  'soul-gold': 0x1bf1f8,
 };
 /** Chance of the hidden Pokémon, those of the DexNav */
 const HIDDEN = [34, 33, 33];
@@ -102,13 +104,14 @@ interface Header {
 /**
  * Every list of gWildMonHeaders of the ROM: [map group, map number, 0, 0, land, water, rock smash,
  * fishing], 0xFF at the end; Emerald Imperium adds the hidden ones, so its headers are longer.
+ * SoulGold has these five for each time of the day: morning (used all day), day, evening, night.
  * Each table: [rate, 0, 0, 0, slots]
  */
 function headerLists(rom: Rom, size = 20): Header[][] {
   const { bytes } = rom;
   const isPointer = (value: number) => value >= ROM && value < ROM + bytes.length;
   const headerAt = (at: number): Header | null => {
-    if (bytes[at + 2] !== 0 || bytes[at + 3] !== 0) return null;
+    if (bytes[at] === 0xff || bytes[at + 2] !== 0 || bytes[at + 3] !== 0) return null;
     const tables = Array.from({ length: size / 4 - 1 }, (_, k) => rom.u32(at + 4 + 4 * k));
     const valid = (p: number) => p === 0 || (isPointer(p) && isPointer(rom.u32(p - ROM + 4)));
     return tables.every(valid) ? { id: `${bytes[at]}.${bytes[at + 1]}`, tables } : null;
@@ -158,7 +161,7 @@ function gbaTables(
 
 function gbaPlaces(rom: Rom, game: RomGame): RomPlace[] {
   const hidden = game === 'emerald-imperium' || game === 'emerald-seaglass';
-  const lists = headerLists(rom, hidden ? 24 : 20);
+  const lists = headerLists(rom, game === 'soul-gold' ? 84 : hidden ? 24 : 20);
   const main = lists.reduce((a, b) => (b.length > a.length ? b : a), []);
   const groups = rom.u32(MAP_GROUPS[game] ?? FIRE_RED_GROUPS) - ROM;
   const areaOf = (id: string) => {
@@ -166,7 +169,8 @@ function gbaPlaces(rom: Rom, game: RomGame): RomPlace[] {
     // Unbound scrambles the pointers to its groups
     const maps = rom.u32(groups + 4 * group) ^ (game === 'unbound' ? 0xb749de : 0);
     const header = rom.u32(maps - ROM + 4 * map) - ROM;
-    return rom.bytes[header + 0x14];
+    // SoulGold has more than 256 places
+    return game === 'soul-gold' ? rom.u16(header + 0x14) : rom.bytes[header + 0x14];
   };
   const others = lists
     .filter((list) => list !== main)
@@ -186,11 +190,14 @@ function gbaPlaces(rom: Rom, game: RomGame): RomPlace[] {
     const at = (list?: Map<string, number[]>) => usual.map((t, i) => list?.get(id)?.[i] || t);
     const day = gbaTables(rom, at(days), 'day', merge);
     // shortcut: two maps have other fish or surf at night, only those of the day are given
-    const night = gbaTables(rom, [at(nights)[0], 0, 0, 0], 'night', merge);
+    const nightLand = (game === 'soul-gold' && listed[15]) || at(nights)[0];
+    const night = gbaTables(rom, [nightLand, 0, 0, 0], 'night', merge);
     const { day: byDay, ...rest } = day;
     const same = JSON.stringify(byDay) === JSON.stringify(night.night);
     const tables = same ? { ...(byDay && { land: byDay }), ...rest } : { ...day, ...night };
-    return Object.keys(tables).length ? [{ id, area: areaOf(id), tables }] : [];
+    const area = areaOf(id);
+    // SoulGold has a list for a map that is not there
+    return area !== undefined && Object.keys(tables).length ? [{ id, area, tables }] : [];
   });
 }
 

@@ -28,7 +28,6 @@ import type { ParsedPokemon, ParsedSave, Stats } from './save-file-parser';
 
 const PARTY_MON_SIZE = 100;
 const BOX_MON_SIZE = 80;
-const BOXES = 14;
 const SLOTS_PER_BOX = 30;
 const NICKNAME_LENGTH = 10;
 const OT_NAME_LENGTH = 7;
@@ -115,6 +114,7 @@ export class RunAndBunEditor extends SaveEditor {
   protected readonly bits: Readonly<
     Record<'species' | 'heldItem' | 'experience' | 'moves' | 'pp', number>
   > = { species: 16, heldItem: 16, experience: 32, moves: 16, pp: 8 };
+  protected readonly boxes: number = 14;
   protected readonly pcFirstSection: number = 5;
   protected readonly sectionDataSize: number = 0xf80;
   protected readonly nicknameLength: number = NICKNAME_LENGTH;
@@ -294,20 +294,20 @@ export class RunAndBunEditor extends SaveEditor {
     const free: number[] = [];
     for (const mon of team.filter((p) => p.location === 'box')) {
       const index = this.indexOf(mon);
-      this.store(this.boxOffsets(index), new Uint8Array(BOX_MON_SIZE));
+      this.writeMon(this.boxOffsets(index), new Uint8Array(BOX_MON_SIZE));
       free.push(index);
     }
-    for (let k = 0; k < BOXES * SLOTS_PER_BOX && free.length < leaving.length; k++) {
+    for (let k = 0; k < this.boxes * SLOTS_PER_BOX && free.length < leaving.length; k++) {
       if (!free.includes(k) && this.isEmpty(k)) free.push(k);
     }
     if (free.length < leaving.length) {
       throw new SaveEditError('The PC is full: no room for the Pokémon leaving the team.');
     }
-    leaving.forEach((data, i) => this.store(this.boxOffsets(free[i]), encodeMon(data)));
+    leaving.forEach((data, i) => this.writeMon(this.boxOffsets(free[i]), data));
 
     for (let slot = 0; slot < 6; slot++) {
       const data = party[slot] ?? new Uint8Array(PARTY_MON_SIZE);
-      this.store(this.partyOffsets(slot + 1), encodeMon(data));
+      this.writeMon(this.partyOffsets(slot + 1), data);
     }
     this.writer.view.setUint32(this.writer.sectionOffset(1) + PARTY_COUNT, team.length, true);
   }
@@ -325,9 +325,9 @@ export class RunAndBunEditor extends SaveEditor {
     bytes.setU8(MON.markings, 0);
     bytes.setU8(MON.pokerus, 0);
     bytes.setU8(MON.ppBonuses, 0);
-    for (let k = 0; k < BOXES * SLOTS_PER_BOX; k++) {
+    for (let k = 0; k < this.boxes * SLOTS_PER_BOX; k++) {
       if (!this.isEmpty(k)) continue;
-      this.store(this.boxOffsets(k), encodeMon(data));
+      this.writeMon(this.boxOffsets(k), data);
       return;
     }
     throw new SaveEditError(PC_FULL);
@@ -411,7 +411,7 @@ export class RunAndBunEditor extends SaveEditor {
     const bytes = monBytes(data);
     const edited = change(bytes);
     if (mon.location === 'party') this.refreshStats(bytes, edited);
-    this.store(this.byteOffsets(mon), encodeMon(data));
+    this.writeMon(this.byteOffsets(mon), data);
     return edited;
   }
 
@@ -435,18 +435,27 @@ export class RunAndBunEditor extends SaveEditor {
 
   /** Decrypted bytes of a Pokémon, checked against its personality value */
   private plain(mon: ParsedPokemon): Uint8Array {
-    const data = decodeMon(this.load(this.byteOffsets(mon)));
+    const data = this.readMon(this.byteOffsets(mon));
     if (!data || monBytes(data).getU32(0) !== mon.personality >>> 0) {
       throw new SaveEditError('This Pokémon is not where expected in the save: was it moved?');
     }
     return data;
   }
 
-  private load(offsets: readonly number[]): Uint8Array {
+  /** A Pokémon decrypted, its data in the order of MON; null when its checksum is wrong */
+  protected readMon(offsets: readonly number[]): Uint8Array | null {
+    return decodeMon(this.load(offsets));
+  }
+
+  protected writeMon(offsets: readonly number[], plain: Uint8Array): void {
+    this.store(offsets, encodeMon(plain));
+  }
+
+  protected load(offsets: readonly number[]): Uint8Array {
     return Uint8Array.from(offsets, (o) => this.writer.bytes[o]);
   }
 
-  private store(offsets: readonly number[], data: Uint8Array): void {
+  protected store(offsets: readonly number[], data: Uint8Array): void {
     offsets.forEach((o, i) => (this.writer.bytes[o] = data[i]));
   }
 
@@ -454,13 +463,13 @@ export class RunAndBunEditor extends SaveEditor {
     return ((mon.box ?? 1) - 1) * SLOTS_PER_BOX + mon.slot - 1;
   }
 
-  private partyOffsets(slot: number): number[] {
+  protected partyOffsets(slot: number): number[] {
     const start = this.writer.sectionOffset(1) + PARTY + (slot - 1) * PARTY_MON_SIZE;
     return range(PARTY_MON_SIZE).map((i) => start + i);
   }
 
   /** A PC Pokémon can sit across two sections */
-  private boxOffsets(index: number): number[] {
+  protected boxOffsets(index: number): number[] {
     return range(BOX_MON_SIZE).map((i) => {
       const position = 4 + index * BOX_MON_SIZE + i;
       const section = this.pcFirstSection + Math.floor(position / this.sectionDataSize);

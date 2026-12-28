@@ -11,7 +11,8 @@ import { SHORTENED_SPECIES } from './shortened-species';
 // game. Unbound: the calc of SkiDY, and the source of the Complete Fire Red Upgrade it is made with.
 // Renegade Platinum: the engine of Platinum, and the type chart read in the ROM. Emerald Kaizo: the
 // engine of Emerald, whose code it leaves as it is. Emerald Imperium: the engine of today, with the
-// abilities it shares with Radical Red. Emerald Seaglass: the engine of today, read in its code.
+// abilities it shares with Radical Red. Emerald Seaglass and SoulGold: the engine of today, read in
+// their code.
 
 /** One move of a Pokémon on another, as the rules see it */
 export interface Shot {
@@ -577,6 +578,55 @@ const EMERALD_SEAGLASS: Rules = {
   startsOn: new Set(),
 };
 
+// ---------- SoulGold: Gen 9 ----------
+/** Valkyrie: what Steel resists, but not what it is weak to */
+const valkyrie = (first: string) =>
+  withChart(GEN9, GEN9, (value, type, attack) => {
+    return type === first ? value * Math.min(1, effectOnType(GEN9, attack, 'Steel')) : value;
+  });
+const valkyries = new Map<string, Generation>();
+
+const SOUL_GOLD: Rules = {
+  frostbite: true,
+  gen: GEN9,
+  newer: GEN8,
+  weathers: ['Sun', 'Rain', 'Sand', 'Snow'],
+  terrains: TERRAINS,
+  arenas: [],
+  // shortcut: only the new abilities that Pokémon have, the 200 others are given to none
+  names: {
+    'Mind Float': 'Levitate',
+    'Allseeing Idol': 'Levitate',
+    Voidtouch: 'Infiltrator',
+  },
+  moves: { 'Shadow Blast': { as: 'Shadow Ball', flags: {} } },
+  // As the table of the ROM has them
+  flags: {
+    punch: ['Double Shock', ''],
+    sound: ['Drum Beating', ''],
+    pulse: ['', 'Order Up'],
+    slicing: [
+      'Scratch, Fury Swipes, Metal Claw, Crush Claw, Dragon Claw, Shadow Claw, Water Shuriken, ' +
+        'Precipice Blades, Dire Claw',
+      '',
+    ],
+    wind: ['Razor Wind, Silver Wind, Ominous Wind', ''],
+  },
+  power: ({ attacker, move, name }) => {
+    if (name === 'Facade' && attacker.hasStatus('frz')) return 2;
+    if (attacker.ability === ('Last Stand' as string)) return 1.3;
+    return attacker.ability === ('Burrower' as string) && move.name === 'Dig' ? 1.5 : 1;
+  },
+  triggered: new Set(TRIGGERED),
+  startsOn: new Set(),
+  chart: ({ attacker, defender }) => {
+    if (defender.ability !== ('Valkyrie' as string) || ignoring(attacker)) return GEN9;
+    const first = defender.types[0];
+    if (!valkyries.has(first)) valkyries.set(first, valkyrie(first));
+    return valkyries.get(first)!;
+  },
+};
+
 const RULES: Readonly<Record<Exclude<GameId, 'elite-redux'>, Rules>> = {
   'run-and-bun': RUN_AND_BUN,
   'radical-red': RADICAL_RED,
@@ -585,6 +635,7 @@ const RULES: Readonly<Record<Exclude<GameId, 'elite-redux'>, Rules>> = {
   'emerald-kaizo': EMERALD_KAIZO,
   'emerald-imperium': EMERALD_IMPERIUM,
   'emerald-seaglass': EMERALD_SEAGLASS,
+  'soul-gold': SOUL_GOLD,
 };
 
 /** Elite Redux borrows the names and the moves of Radical Red's generation, not its rules */

@@ -7,6 +7,8 @@ import { eliteReduxData, eliteReduxSections, parseEliteRedux } from './elite-red
 import { imperiumSections, parseEmeraldImperium } from './emerald-imperium-parser';
 import { emeraldGame, parseEmeraldKaizo } from './emerald-kaizo-parser';
 import { parseEmeraldSeaglass } from './emerald-seaglass-parser';
+import { soulGoldSections } from './soul-gold-format';
+import { parseSoulGold } from './soul-gold-parser';
 import { parseRunAndBun } from './run-and-bun-parser';
 import { platinumBlocks, SAVE_SIZE as PLATINUM_SAVE_SIZE } from './platinum-format';
 import { parsePlatinum } from './platinum-parser';
@@ -27,7 +29,8 @@ export type GameId =
   | 'run-and-bun'
   | 'emerald-kaizo'
   | 'emerald-imperium'
-  | 'emerald-seaglass';
+  | 'emerald-seaglass'
+  | 'soul-gold';
 
 export const GAME_NAMES: Readonly<Record<GameId, string>> = {
   'radical-red': 'Radical Red',
@@ -38,6 +41,7 @@ export const GAME_NAMES: Readonly<Record<GameId, string>> = {
   'emerald-kaizo': 'Emerald Kaizo',
   'emerald-imperium': 'Emerald Imperium',
   'emerald-seaglass': 'Emerald Seaglass',
+  'soul-gold': 'SoulGold',
 };
 
 /** Section signature written by each game (Unbound's CFRU build uses its own) */
@@ -66,7 +70,7 @@ export interface ParsedSave {
   beatenTrainers?: number[];
   /** Which of the three starters the player chose, as shared/rivals.ts orders them */
   starter?: number;
-  /** Emerald Imperium, Emerald Seaglass: the difficulty of the run */
+  /** Emerald Imperium, Emerald Seaglass, SoulGold: the difficulty of the run */
   difficulty?: 'normal' | 'easy' | 'hard';
   /** That of the player, when the save tells */
   gender?: TrainerGender;
@@ -204,6 +208,9 @@ export class SaveFileParser {
 
     const bytes = new Uint8Array(arrayBuffer);
     const view = new DataView(arrayBuffer);
+    const soulGold = soulGoldSections(view);
+    if (soulGold) return parseSoulGold(bytes, soulGold, (text) => this.decodeText(text));
+
     // Before Elite Redux: its first 20 sections of 28 can look like all of that one
     const imperium = imperiumSections(view);
     if (imperium) return parseEmeraldImperium(bytes, imperium, (text) => this.decodeText(text));

@@ -7,6 +7,7 @@ import {
 import { EmeraldImperiumEditor } from './emerald-imperium-editor';
 import { EmeraldKaizoEditor } from './emerald-kaizo-editor';
 import { EmeraldSeaglassEditor } from './emerald-seaglass-editor';
+import { SoulGoldEditor } from './soul-gold-editor';
 import { RunAndBunEditor } from './run-and-bun-editor';
 import {
   BOX_COUNT,
@@ -112,6 +113,7 @@ export function createSaveEditor(writer: SaveFileWriter, lookup: PokemonLookup):
   if (writer.isPlatinum) return new PlatinumEditor(writer, lookup);
   if (writer.emerald === 'emerald-imperium') return new EmeraldImperiumEditor(writer, lookup);
   if (writer.emerald === 'emerald-seaglass') return new EmeraldSeaglassEditor(writer, lookup);
+  if (writer.emerald === 'soul-gold') return new SoulGoldEditor(writer, lookup);
   if (writer.emerald === 'emerald-kaizo') return new EmeraldKaizoEditor(writer, lookup);
   if (writer.emerald) return new RunAndBunEditor(writer, lookup);
   return writer.isEliteRedux
